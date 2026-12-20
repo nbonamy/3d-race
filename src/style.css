@@ -479,3 +479,113 @@ body:not(.paused) #break,
     transform: none;
   }
 }
+
+#course {
+  background: #080f1c99;
+  padding: 6px 9px;
+  margin-top: 7px;
+  min-height: 28px;
+}
+#course b {
+  color: var(--acid);
+  font-size: 17px;
+  line-height: 0.7;
+  transform: translateY(-3px);
+}
+#course:hover {
+  background: #151f32;
+}
+[data-track='monaco'] .course i {
+  background: linear-gradient(#ec243c 50%, white 50%);
+}
+[data-track='monza'] .course i {
+  background: linear-gradient(90deg, #00985c 33%, #fff 33% 66%, #e83a49 66%);
+}
+#picker {
+  width: min(440px, 92vw);
+  max-height: 92dvh;
+  padding: 0;
+  background: #0b1524ed;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  box-shadow: 0 12px 70px #0006;
+  color: white;
+  touch-action: pan-y;
+}
+#picker::backdrop {
+  background: #080e1d88;
+  backdrop-filter: blur(7px);
+}
+#picker form,
+#picker a {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 0 20px;
+}
+#picker form {
+  height: clamp(48px, 12vh, 78px);
+}
+#picker h2 {
+  margin: 0 auto 0 0;
+  font-size: 27px;
+}
+#picker button {
+  font: 24px/1 Barlow;
+  padding: 4px 8px;
+}
+#picker a {
+  height: clamp(58px, 17vh, 102px);
+  text-decoration: none;
+  color: inherit;
+  border-top: 1px solid #ffffff1f;
+}
+#picker a[aria-current] {
+  color: var(--acid);
+}
+#picker a:hover,
+#picker a:focus-visible {
+  background: #ffffff12;
+}
+#picker svg {
+  height: 68%;
+  width: 14%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 25;
+  stroke-linejoin: round;
+}
+#picker strong {
+  font: italic 700 clamp(18px, 5vw, 25px)/1 var(--race);
+}
+#picker small {
+  font-size: 11px;
+  color: #b3c6de;
+  display: block;
+  margin-top: 5px;
+}
+#picker div {
+  margin-right: auto;
+}
+#picker em {
+  font: italic 600 18px var(--race);
+}
+#picker b {
+  font-size: 26px;
+}
+@media (max-width: 620px), (max-height: 550px) {
+  #course {
+    padding: 3px 6px;
+    min-height: 23px;
+  }
+  #picker a {
+    gap: 10px;
+    padding: 0 12px;
+  }
+}
+
+#picker :focus-visible {
+  outline: 0;
+  color: var(--acid);
+  background: #ffffff19;
+}

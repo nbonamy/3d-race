@@ -1,7 +1,9 @@
 import './style.css'
+import { lightGallery } from './circuits/harbour.js'
 import { createEngine } from '@nbonamy/3d'
 import { Vector3, Matrix4 } from 'three'
-import { at, point, angle, rail } from './track.js'
+import { setupPicker, bestLap, recordKey } from './selection.js'
+import { circuit, shelter, at, point, angle, rail } from './track.js'
 import { world } from './world.js'
 import { vehicle, positionCar, park } from './car.js'
 import { shutterFraction } from './ride.js'
@@ -14,17 +16,12 @@ import { spray } from './spray.js'
 const cars = [vehicle(), vehicle(true)],
   beads = lens(),
   plume = spray()
-let car = cars[0],
-  race,
-  recordKey
+const picker = el('picker')
+const showTracks = setupPicker()
+let car = cars[new URLSearchParams(location.search).get('car') === 'formula' ? 1 : 0],
+  race
 function selectCar() {
-  // These storage keys are stable across title changes so existing records survive.
-  recordKey = car.open ? 'sillage:brume:formula' : 'sillage:brume:best'
-  let best
-  try {
-    best = Number(localStorage.getItem(recordKey)) || Infinity
-  } catch {}
-  race = new Race(best, car.open)
+  race = new Race(bestLap(circuit.id, car.open), car.open)
   el('car').textContent = car.open ? 'Formula 53' : 'GT 27'
 }
 selectCar()
@@ -60,7 +57,7 @@ const scene = await loadCircuit().catch((err) => {
   el('percent').textContent = ''
   throw err
 })
-park(scene, cars[1])
+park(scene, cars[car.open ? 0 : 1])
 const camera = scene.camera
 let mode = 'drive'
 function resize() {
@@ -83,7 +80,7 @@ let muted = false,
 let azimuth = 0.5,
   elevation = 0.16,
   distance = 6,
-  heading = 0
+  heading = at(0).yaw
 function changeMode(next) {
   const wasPhoto = mode === 'photo'
   mode = next
@@ -97,7 +94,7 @@ function changeMode(next) {
 }
 function restart() {
   race.reset()
-  heading = 0
+  heading = at(0).yaw
   view = 0
   changeMode('drive')
 }
@@ -125,7 +122,17 @@ function switchCar() {
   selectCar()
   restart()
 }
+let returnMode
+function chooseCircuit() {
+  if (mode === 'photo' || picker.open) return
+  returnMode = mode
+  changeMode('pause')
+  showTracks(car.open)
+}
+picker.onclose = () => changeMode(returnMode)
 const actions = {
+  course: chooseCircuit,
+  tracks: chooseCircuit,
   car: switchCar,
   pause,
   photo,
@@ -144,7 +151,15 @@ const actions = {
 }
 for (const [id, fn] of Object.entries(actions)) el(id).onclick = fn
 
-const shortcuts = { KeyV: switchCar, Escape: pause, KeyP: photo, KeyM: sound, KeyC: cycle, KeyR: restart }
+const shortcuts = {
+  KeyT: chooseCircuit,
+  KeyV: switchCar,
+  Escape: pause,
+  KeyP: photo,
+  KeyM: sound,
+  KeyC: cycle,
+  KeyR: restart,
+}
 const inputs = {
   KeyW: 'ArrowUp',
   KeyS: 'ArrowDown',
@@ -158,7 +173,7 @@ function press(code) {
   if (!audio && window.AudioContext) audio = createSound()
 }
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (picker.open || e.ctrlKey || e.altKey || e.metaKey) return
   const code = inputs[e.code] || e.code
   if (code.startsWith('Arrow') || shortcuts[code]) e.preventDefault()
   if (e.repeat) return
@@ -225,11 +240,16 @@ function follow(dt) {
   const sway = hood || orbit ? 0 : ride.sway
   camera.position.x -= sway * Math.cos(road.yaw)
   camera.position.z -= sway * Math.sin(road.yaw)
-  const lateral = race.offset - d * Math.sin(yaw - road.yaw) - sway
+  // Account for the corner's sagitta behind the car, especially on the hairpin.
+  const behind = at(race.s - d * Math.cos(yaw - road.yaw))
+  const lateral =
+    (camera.position.x - behind.x) * Math.cos(behind.yaw) +
+    (camera.position.z - behind.z) * Math.sin(behind.yaw)
   const correction = clamp(lateral, -rail + 0.6, rail - 0.6) - lateral
-  camera.position.x += correction * Math.cos(road.yaw)
-  camera.position.z += correction * Math.sin(road.yaw)
+  camera.position.x += correction * Math.cos(behind.yaw)
+  camera.position.z += correction * Math.sin(behind.yaw)
   camera.position.y += height - road.pitch * d * Math.cos(yaw - road.yaw)
+  if (orbit && shelter(race.s)) camera.position.y = Math.min(camera.position.y, p.y + 4.4)
   camera.position.y += race.impact * 0.05 * Math.sin(seconds * 93)
   if (hood) {
     p.addScaledVector(back, -12)
@@ -253,7 +273,7 @@ function frame(now) {
     for (let t = 0; t < dt; t += 1 / 120) race.step(Math.min(dt - t, 1 / 120), gas, steer)
     if (race.best < old)
       try {
-        localStorage.setItem(recordKey, race.best)
+        localStorage.setItem(recordKey(circuit.id, car.open), race.best)
       } catch {}
     for (const rotor of rotors) {
       const transform = new Matrix4()
@@ -262,12 +282,13 @@ function frame(now) {
       scene.model.updateTransform(rotor, transform)
     }
     base = positionCar(scene, car, race)
+    if (circuit.id === 'monaco') lightGallery(scene, race.s)
     hud(race)
   }
   audio?.(race, gas, mode === 'drive' && !muted)
   follow(dt)
   if (base) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds)
-  beads(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo')
+  beads(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
   scene.uniforms.motionBlur.value = mode === 'drive' ? shutterFraction(race.speed, dt) : 0
   scene.render(seconds)
   if (loading.isConnected) {

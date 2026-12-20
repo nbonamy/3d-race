@@ -1,12 +1,14 @@
-import { length, at, halfWidth } from './track.js'
+import { outline } from './selection.js'
+import { circuit, length, at, halfWidth } from './track.js'
 import { formatTime, gear, rpm } from './race.js'
 
 export const el = (id) => document.getElementById(id)
-const route = Array.from({ length: 400 }, (_, i) => {
-  const { x, z } = at((length * i) / 400)
-  return [x, z].join(',')
-})
-for (const id of ['route', 'done']) el(id).setAttribute('d', 'M' + route.join('L') + 'Z')
+const { path, map } = outline(circuit)
+for (const id of ['route', 'done']) el(id).setAttribute('d', path)
+el('line').setAttribute(
+  'transform',
+  'translate(' + map(at(0)).join(' ') + ') rotate(' + (at(0).yaw * 180) / Math.PI + ')',
+)
 el('done').setAttribute('pathLength', length)
 const ticks = Array.from({ length: 49 }, (_, i) => {
   const bar = document.createElementNS('http://www.w3.org/2000/svg', 'path')
@@ -21,8 +23,9 @@ function label(id, value) {
 }
 export function hud(race) {
   const pos = at(race.s)
-  el('dot').setAttribute('cx', pos.x)
-  el('dot').setAttribute('cy', pos.z)
+  const [x, y] = map(pos)
+  el('dot').setAttribute('cx', x)
+  el('dot').setAttribute('cy', y)
   el('done').setAttribute('stroke-dasharray', Math.max(0, race.s) + ' ' + length)
   const n = Math.floor((rpm(race.speed) * ticks.length) / 8500)
   for (const [i, t] of ticks.entries()) {

@@ -1,4 +1,4 @@
-import { wheelHeight } from './pavement.js'
+import { wheelHeight, kerbContact } from './pavement.js'
 
 export const axleZ = (open) => (open ? [-1.588, 1.55] : [-1.42, 1.37])
 export const halfTrack = (open) => (open ? 0.884 : 0.849)
@@ -18,6 +18,7 @@ export class Ride {
     this.axles = axleZ(open)
     this.width = halfTrack(open)
     this.contact = [0, 0, 0, 0]
+    this.kerbs = [0, 0, 0, 0]
     this.pitch = this.roll = this.height = this.chase = this.sway = 0
     this.rates = { pitch: 0, roll: 0, height: 0, chase: 0, sway: 0 }
     this.sample(0, 0, 0)
@@ -29,7 +30,10 @@ export class Ride {
     for (let i = 0; i < 4; i++) {
       const z = this.axles[i % 2],
         x = i < 2 ? -this.width : this.width
-      this.contact[i] = wheelHeight(s - x * sn - z * cs, offset + x * cs - z * sn)
+      const along = s - x * sn - z * cs,
+        lateral = offset + x * cs - z * sn
+      this.kerbs[i] = kerbContact(along, lateral)
+      this.contact[i] = wheelHeight(along, lateral, this.kerbs[i])
     }
   }
   spring(key, target, w, damping, dt) {

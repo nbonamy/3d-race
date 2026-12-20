@@ -1,7 +1,8 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
 
-export const halfWidth = 6.6,
-  rail = 10.5
+import monaco from './circuits/monaco.js'
+import monza from './circuits/monza.js'
+
 // Survey stations in metres, clockwise from the start lights.
 const path = new CatmullRomCurve3(
   [
@@ -33,16 +34,142 @@ const path = new CatmullRomCurve3(
   true,
 )
 path.arcLengthDivisions = 5000
-export const length = Math.round(path.getLength())
-const wrap = (s) => ((s % length) + length) % length
 export const angle = (x) => Math.atan2(Math.sin(x), Math.cos(x))
-const stations = Array.from({ length }, (_, i) => {
-  const { x, y, z } = path.getPointAt(i / length)
-  const t = path.getTangentAt(i / length)
-  return { x, y, z, yaw: Math.atan2(t.x, -t.z), pitch: Math.asin(t.y) }
-})
-for (let i = 0; i < length; i++) {
-  stations[i].curve = angle(stations[wrap(i + 3)].yaw - stations[wrap(i - 3)].yaw) / 6
+
+// The GPS outlines supply plan coordinates only. These height profiles are
+// art-directed in metres relative to the line, with smooth grades at crests.
+function survey(points, metres, levels, sigma) {
+  const outline = new CatmullRomCurve3(
+    points.map(([x, z]) => new Vector3(x, 0, z)),
+    true,
+  )
+  outline.arcLengthDivisions = metres * 4
+  const samples = Array.from({ length: metres }, (_, i) => {
+    const p = outline.getPointAt(i / metres)
+    const j = levels.findIndex(([s]) => s > i)
+    const [s, y] = levels[j - 1],
+      [t, h] = levels[j]
+    p.y = y + ((h - y) * (i - s)) / (t - s)
+    return p
+  })
+  // Smooth GPS kinks in arc distance, particularly around the hotel hairpin.
+  const stations = []
+  for (let i = 0; i < metres; i += 3) {
+    const p = new Vector3()
+    let weight = 0
+    for (let d = -3 * sigma; d <= 3 * sigma; d++) {
+      const w = Math.exp(-0.5 * (d / sigma) ** 2)
+      p.addScaledVector(samples[(i + d + metres) % metres], w)
+      weight += w
+    }
+    stations.push(p.multiplyScalar(1 / weight))
+  }
+  const start = stations[0].clone()
+  const route = new CatmullRomCurve3(stations, true)
+  route.arcLengthDivisions = metres * 4
+  const scale = metres / route.getLength()
+  for (const p of stations) p.sub(start).multiplyScalar(scale)
+  route.updateArcLengths()
+  return route
+}
+export const circuits = [
+  {
+    id: 'brume',
+    name: 'Col de Brume',
+    country: 'France',
+    length: Math.round(path.getLength()),
+    halfWidth: 6.6,
+    rail: 10.5,
+    route: path,
+    stops: [174, 453, 589, 1040, 1135, 1426, 1752, 1876, 1975],
+  },
+  {
+    id: 'monaco',
+    name: 'Monaco',
+    country: 'Monaco',
+    length: 3337,
+    halfWidth: 4.7,
+    rail: 5.48,
+    stops: [138, 675, 844, 1053, 1186, 1276, 1371, 2015, 2300, 2450, 2620, 2835, 2942],
+    route: survey(
+      monaco,
+      3337,
+      [
+        [0, 0],
+        [150, 2],
+        [235, 7],
+        [443, 27],
+        [611, 38],
+        [720, 42],
+        [856, 40],
+        [945, 36],
+        [1070, 27],
+        [1110, 25],
+        [1190, 18],
+        [1250, 15],
+        [1380, 8],
+        [1430, 7],
+        [1640, 8],
+        [1710, 7],
+        [1910, 1],
+        [2020, -2],
+        [2800, -2],
+        [2980, 0],
+        [3337, 0],
+      ],
+      5,
+    ),
+  },
+  {
+    id: 'monza',
+    name: 'Monza',
+    country: 'Italy',
+    length: 5793,
+    halfWidth: 6.6,
+    rail: 10.5,
+    stops: [617, 1823, 2186, 2542, 3624, 4815],
+    route: survey(
+      monza,
+      5793,
+      [
+        [0, 0],
+        [940, 4],
+        [1740, 8],
+        [2260, 10],
+        [2540, 8],
+        [3320, 1],
+        [3640, 0],
+        [3960, 1],
+        [4800, -2],
+        [5300, -2],
+        [5793, 0],
+      ],
+      8,
+    ),
+  },
+]
+export let circuit, length, halfWidth, rail
+let stations
+const wrap = (s) => ((s % length) + length) % length
+export function selectCircuit(id) {
+  circuit = circuits.find((c) => c.id === id) ?? circuits[0]
+  ;({ length, halfWidth, rail } = circuit)
+  const { route } = circuit
+  stations = Array.from({ length }, (_, i) => {
+    const { x, y, z } = route.getPointAt(i / length)
+    const t = route.getTangentAt(i / length)
+    return { x, y, z, yaw: Math.atan2(t.x, -t.z), pitch: Math.asin(t.y) }
+  })
+  for (let i = 0; i < length; i++) {
+    stations[i].curve = angle(stations[wrap(i + 3)].yaw - stations[wrap(i - 3)].yaw) / 6
+  }
+}
+selectCircuit(new URLSearchParams(globalThis.location?.search).get('circuit'))
+export const tunnel = [1480, 1900]
+export function shelter(s) {
+  if (circuit.id !== 'monaco') return 0
+  const d = wrap(s)
+  return Math.max(0, Math.min(1, (d - tunnel[0]) / 9, (tunnel[1] - d) / 9))
 }
 export function at(s) {
   const d = wrap(s),

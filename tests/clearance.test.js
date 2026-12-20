@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Box3, Vector3, Triangle } from 'three'
+import { createModelBuilder } from '@nbonamy/3d'
+import { selectCircuit, point, length, rail } from '../src/track.js'
+import { monaco } from '../src/circuits/harbour.js'
+import { monza } from '../src/circuits/park.js'
+// Bucket one-metre samples so each scenery triangle is only tested against
+// nearby sections, including adjacent roads at different heights.
+for (const [id, build] of Object.entries({ monaco, monza }))
+  test(id + ' scenery clears the car and chase camera', () => {
+    selectCircuit(id)
+    const b = createModelBuilder(1, { seed: 67 })
+    const sample = new Map()
+    const key = (x, z) => Math.floor(x / 8) + 4096 * Math.floor(z / 8)
+    const width = rail - 1.07
+    for (let s = 0; s < length; s++) {
+      for (let offset = -width; offset <= width + 0.01; offset += width / Math.ceil(width)) {
+        // Allow signboards over the last metre near each guardrail.
+        const h = Math.abs(offset) > rail - 1.75 ? 1.42 : 3.21
+        const p = point(s, offset, 0.15 + h / 2)
+        const k = key(p.x, p.z)
+        if (!sample.has(k)) sample.set(k, [])
+        sample.get(k).push({ s, box: new Box3().setFromCenterAndSize(p, new Vector3(0.94, h, 0.94)) })
+      }
+    }
+    build(b)
+    const { geometry: g } = b.finish()
+    const tri = new Triangle(),
+      bounds = new Box3()
+    const { position } = g.attributes
+
+    for (let j = 0; j < g.index.count; j += 3) {
+      tri.a.fromBufferAttribute(position, g.index.getX(j))
+      tri.b.fromBufferAttribute(position, g.index.getX(j + 1))
+      tri.c.fromBufferAttribute(position, g.index.getX(j + 2))
+      bounds.setFromPoints([tri.a, tri.b, tri.c])
+      for (let x = Math.floor((bounds.min.x - 0.6) / 8); x <= Math.floor((bounds.max.x + 0.6) / 8); x++)
+        for (let z = Math.floor((bounds.min.z - 0.6) / 8); z <= Math.floor((bounds.max.z + 0.6) / 8); z++) {
+          const points = sample.get(x + 4096 * z)
+          if (!points) continue
+          for (const { s, box } of points) {
+            if (bounds.intersectsBox(box) && box.intersectsTriangle(tri)) {
+              assert.fail(
+                `Obstruction at ${s} m, triangle index ${j}, vertex ${tri.a.toArray().map(Math.round)}`,
+              )
+            }
+          }
+        }
+    }
+  })

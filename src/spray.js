@@ -1,3 +1,4 @@
+import { shelter } from './track.js'
 import { surfaceWater } from './pavement.js'
 import { Matrix3, Vector3 } from 'three'
 import { clamp } from './race.js'
@@ -97,7 +98,8 @@ export function spray() {
     for (const p of particles) advance(p, dt)
     particles = particles.filter((p) => p.life > 0)
     const speed = Math.max(0, race.speed - 2)
-    const rate = Math.min(rateLimit, speed * (85 + clamp(speed - 2, 0, 19) * 11))
+    const cover = shelter(race.s ?? 0)
+    const rate = (1 - 0.94 * cover) * Math.min(rateLimit, speed * (85 + clamp(speed - 2, 0, 19) * 11))
     carry += dt * rate
     rotation.setFromMatrix4(base)
     const amount = Math.min(1, speed / 12)
@@ -145,6 +147,8 @@ export function spray() {
         particles.push(p)
       }
     }
-    scene.setSprites(particles.concat(rain(scene.camera, time, base, race.speed)))
+    const falling = cover === 1 ? [] : rain(scene.camera, time, base, race.speed)
+    if (cover > 0) for (const d of falling) d.opacity *= 1 - cover
+    scene.setSprites(particles.concat(falling))
   }
 }

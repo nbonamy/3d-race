@@ -6,7 +6,7 @@ export function driveLap(open = false) {
   const race = new Race(Infinity, open),
     inputs = []
   let maxOffset = 0
-  for (let i = 0; i < 1200 && race.lap === 1; i++) {
+  for (let i = 0; i < 2300 && race.lap === 1; i++) {
     const road = at(race.s + race.speed * 0.19)
     let limit = 65
     for (let j = 0; j < 125; j += 5) {

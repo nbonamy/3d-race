@@ -3,6 +3,8 @@ import { PNG } from 'pngjs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
+import { selectCircuit } from '../src/track.js'
+import { createKerbSound } from '../src/sound.js'
 import { driveLap } from './lap.js'
 import { formatTime } from '../src/race.js'
 
@@ -14,6 +16,37 @@ const args =
 const browser = await chromium.launch({ args })
 try {
   const page = await browser.newPage({ viewport: { width: 1140, height: 680 } })
+  // Render the actual Web Audio graph in isolation so engine noise cannot
+  // mask the stereo position or pulse rate of a single kerb strike.
+  await page.addScriptTag({ content: createKerbSound.toString() })
+  const sound = await page.evaluate(async () => {
+    async function render(speed, contact) {
+      const ctx = new OfflineAudioContext(2, 48000, 48000)
+      window.createKerbSound(ctx, ctx.destination)(speed, contact)
+      const buffer = await ctx.startRendering()
+      const rms = (data) => Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length)
+      const left = buffer.getChannelData(0),
+        right = buffer.getChannelData(1)
+      let pulses = 0,
+        last = -1000
+      for (let i = 24000; i < left.length; i++) {
+        if (Math.abs(left[i] + right[i]) > 0.37 && i - last > 480) pulses++
+        if (Math.abs(left[i] + right[i]) > 0.37) last = i
+      }
+      return [rms(left), rms(right), pulses]
+    }
+    const left = [1, 0, 0, 0]
+    return {
+      slow: await render(15, left),
+      fast: await render(30, [0, 0, 0, 1]),
+      stopped: await render(0, left),
+      clear: await render(40, [0, 0, 0, 0]),
+    }
+  })
+  assert.deepEqual(sound.stopped, [0, 0, 0])
+  assert.deepEqual(sound.clear, [0, 0, 0])
+  assert.ok(sound.slow[0] > 2 * sound.slow[1] && sound.fast[1] > 2 * sound.fast[0])
+  assert.ok(Math.abs(sound.slow[2] - 12) <= 1 && Math.abs(sound.fast[2] - 24) <= 1, JSON.stringify(sound))
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -36,8 +69,7 @@ try {
       for (const fn of now) fn(time)
     }
   })
-  const load = async () => {
-    await page.goto(server.resolvedUrls.local[0])
+  const waitForGrid = async () => {
     await page.waitForFunction(
       () => {
         window.tick()
@@ -57,6 +89,10 @@ try {
       for (let i = 0; i < 10; i++) window.tick()
     })
   }
+  const load = async () => {
+    await page.goto(server.resolvedUrls.local[0])
+    await waitForGrid()
+  }
   const shot = async (label) => {
     if (process.env.SHOTS)
       await page.screenshot({ path: process.env.SHOTS + '/' + label + '.jpg', quality: 94 })
@@ -71,13 +107,9 @@ try {
     await shot(view)
   }
   const records = []
-  for (const open of [false, true]) {
-    if (open) {
-      await page.keyboard.press('v')
-      await page.evaluate(() => window.tick())
-      assert.equal(await page.textContent('#best'), formatTime(Infinity))
-      await shot('formula')
-    }
+  async function lap(open, id = 'brume') {
+    selectCircuit(id)
+    const prefix = id === 'brume' ? '' : id + '-'
     const { inputs, race } = driveLap(open)
     records.push(formatTime(race.best))
     const held = new Set()
@@ -100,11 +132,11 @@ try {
       }
       await page.evaluate(() => window.tick())
       if ([55, 94, 186, 270, 352, 460, 522, 601, 710].includes(i))
-        await shot((open ? 'formula' : 'corner') + i)
+        await shot(prefix + (open ? 'formula' : 'corner') + i)
     }
     assert.equal(await page.textContent('#lap'), 'LAP 02')
     assert.equal(await page.textContent('#best'), formatTime(race.best))
-    await shot(open ? 'finish-formula' : 'finish')
+    await shot(prefix + (open ? 'finish-formula' : 'finish'))
     for (const key of held) await page.keyboard.up(key)
     await page.keyboard.press('Escape')
     const time = await page.textContent('#time')
@@ -114,6 +146,15 @@ try {
     await page.keyboard.press('r')
     await page.evaluate(() => window.tick())
     assert.equal(await page.textContent('#time'), '0:00.000')
+  }
+  for (const open of [false, true]) {
+    if (open) {
+      await page.keyboard.press('v')
+      await page.evaluate(() => window.tick())
+      assert.equal(await page.textContent('#best'), formatTime(Infinity))
+      await shot('formula')
+    }
+    await lap(open)
   }
   await page.keyboard.press('p')
   await page.mouse.move(550, 340)
@@ -135,6 +176,29 @@ try {
   await page.keyboard.press('p')
   await page.evaluate(() => window.tick())
   assert.equal(await page.locator('canvas').evaluate((c) => c.width), 1140)
+  for (const id of ['monaco', 'monza']) {
+    const open = id === 'monaco'
+    if (open) await page.keyboard.press('t')
+    else {
+      await page.keyboard.press('v')
+      await page.keyboard.press('Escape')
+      await page.evaluate(() => document.querySelector('#tracks').click())
+    }
+    await shot('choose-' + id)
+    const link = '#picker a[href*="circuit=' + id + '"]'
+    const url = await page.getAttribute(link, 'href')
+    await Promise.all([page.waitForURL(url), page.evaluate((s) => document.querySelector(s).click(), link)])
+    await waitForGrid()
+    assert.equal(await page.textContent('#car'), open ? 'Formula 53' : 'GT 27')
+    assert.equal(await page.textContent('#best'), formatTime(Infinity))
+    await shot(id)
+    await lap(open, id)
+    await page.evaluate(() => document.querySelector('#course').click())
+    const record = await page.textContent('#picker [aria-current] em')
+    assert.equal(record, records.at(-1))
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.body.classList.contains('paused'), null, { polling: 20 })
+  }
   await page.setViewportSize({ width: 390, height: 844 })
   await load()
   assert.equal(await page.textContent('#best'), records[0])
@@ -171,7 +235,7 @@ try {
   await shot('basic')
   assert.deepEqual(errors, [])
   console.log(
-    'Verified loading progress, both keyboard laps, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
+    'Verified loading progress, four keyboard laps on three circuits, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
     records,
   )
 } finally {

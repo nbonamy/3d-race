@@ -1,7 +1,7 @@
 // Rebuild the linear material maps with "node tools/textures.js".
 import { PNG } from 'pngjs'
 import { writeFileSync } from 'node:fs'
-import { length, halfWidth } from '../src/track.js'
+import { length, halfWidth, circuits, selectCircuit, shelter } from '../src/track.js'
 import { racingLine, drainage } from '../src/pavement.js'
 
 let seed = 8097
@@ -63,35 +63,59 @@ texture('mist', 256, (x, y) => {
 
 // One UV unwrap of the whole circuit. AsphaltWear uses linear channels for
 // tire rubber, drainage and roughness. The image origin is at the top left.
-const wear = new PNG({ width: 384, height: 4096 })
-const stops = [174, 453, 589, 1040, 1135, 1426, 1752, 1876, 1975]
-for (let j = 0; j < wear.height; j++) {
-  const s = length * (1 - (j + 0.5) / wear.height),
-    line = racingLine(s)
-  const braking = stops.reduce((v, t) => Math.max(v, Math.exp(-((s - t) ** 2) / 1140)), 0)
-  const flare = Math.sin(s * 0.046) * 0.61
-  for (let i = 0; i < wear.width; i++) {
-    const x = halfWidth * ((2 * (i + 0.5)) / wear.width - 1)
-    const lane = x - line
-    const streak = noise(lane / 4 + 1, (s / length) * 5, 157)
-    const patches = noise(x / 34, (s / length) * 11, 79)
-    const tyre = drainage(lane + 0.07 * patches)
-    const band = Math.exp(-lane * lane * 0.37)
-    const skid = Math.max(0, 1 - Math.abs(Math.abs(lane - flare) - 0.85) * 6)
-    const joint = Math.max(0, 1 - Math.abs(Math.abs(x + 0.02 * patches) - 3.28) * 19)
-    const flecks = rand() ** 7
-    const rubber =
-      (tyre * (0.34 + 0.36 * braking) + 0.19 * band + skid * braking * 0.82) *
-        (0.91 + 0.72 * streak + 0.38 * patches) +
-      0.212 * joint +
-      flecks * 0.22 * Math.max(0, Math.abs(x) - 4.5)
-    const dry = tyre * (0.5 + 0.32 * patches + 0.31 * streak) + 0.093 * band
-    const rough =
-      0.029 + 0.26 * patches + 0.231 * joint + 0.22 * flecks + 0.16 * Math.max(0, Math.abs(x) - 5.25)
-    const idx = 4 * (i + j * wear.width)
-    for (const [k, value] of [rubber, dry, rough].entries())
-      wear.data[idx + k] = Math.round(63 * clamp(value)) * 4
-    wear.data[idx + 3] = 255
+for (const { id, stops } of circuits) {
+  selectCircuit(id)
+  const wear = new PNG({ width: id === 'brume' ? 384 : 256, height: 4096 })
+
+  for (let j = 0; j < wear.height; j++) {
+    const s = length * (1 - (j + 0.5) / wear.height),
+      line = racingLine(s)
+    const braking = stops.reduce((v, t) => Math.max(v, Math.exp(-((s - t) ** 2) / 1140)), 0)
+    const flare = Math.sin(s * 0.046) * 0.61
+    for (let i = 0; i < wear.width; i++) {
+      const x = halfWidth * ((2 * (i + 0.5)) / wear.width - 1)
+      const lane = x - line
+      const streak = noise(lane / 4 + 1, (s / length) * 5, 157)
+      const patches = noise(x / 34, (s / length) * 11, 79)
+      const tyre = drainage(lane + 0.07 * patches)
+      const band = Math.exp(-lane * lane * 0.37)
+      const skid = Math.max(0, 1 - Math.abs(Math.abs(lane - flare) - 0.85) * 6)
+      const joint = Math.max(0, 1 - Math.abs(Math.abs(x + 0.02 * patches) - 3.28) * 19)
+      const flecks = rand() ** 7
+      const rubber =
+        (tyre * (0.34 + 0.36 * braking) + 0.19 * band + skid * braking * 0.82) *
+          (0.91 + 0.72 * streak + 0.38 * patches) +
+        0.212 * joint +
+        flecks * 0.22 * Math.max(0, Math.abs(x) - 4.5)
+      const dry = shelter(s) * 0.97 + tyre * (0.5 + 0.32 * patches + 0.31 * streak) + 0.093 * band
+      const rough =
+        0.029 + 0.26 * patches + 0.231 * joint + 0.22 * flecks + 0.16 * Math.max(0, Math.abs(x) - 5.25)
+      const idx = 4 * (i + j * wear.width)
+      for (const [k, value] of [rubber, dry, rough].entries())
+        wear.data[idx + k] = Math.round(63 * clamp(value)) * 4
+      wear.data[idx + 3] = 255
+    }
   }
+  writeFileSync(
+    new URL('../public/' + (id === 'brume' ? 'wear' : id) + '.png', import.meta.url),
+    PNG.sync.write(wear),
+  )
 }
-writeFileSync(new URL('../public/wear.png', import.meta.url), PNG.sync.write(wear))
+
+// One concrete ceiling bay. Formwork joints and recessed tie holes follow
+// the curve with the mesh UVs. Keep the aggregate subtle at driving speed.
+texture('concrete', 512, (u, v) => {
+  const x = u * 15.4 - 8.5
+  const z = (v - 0.5) * 12
+  const seam = (d, period) => Math.abs(d - Math.round(d / period) * period)
+  const dx = seam(x, 2.4),
+    dz = seam(z, 3)
+  const joints = Math.min(dx, dz)
+  const hole = Math.hypot(dx - 0.21, dz - 0.27)
+  const grain =
+    0.079 * noise(u, v, 8) + 0.065 * noise(u, v, 35) + 0.062 * noise(u, v, 129) + 0.074 * (rand() - 0.5)
+  const edge = 0.05 * Math.exp(-10 * joints) + (joints < 0.021 ? 0.19 : 0)
+  const dirt = 0.04 * Math.exp(-Math.abs(Math.abs(x) - 4.5) * 3)
+  const n = 0.79 + grain - edge - dirt - (hole < 0.04 ? 0.29 : 0)
+  return [n, n, n]
+})

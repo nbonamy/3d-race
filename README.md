@@ -1,6 +1,14 @@
 # Rainline
 
-Race the 2.39 km Col de Brume circuit at dusk. Select the GT 27 or Formula 53 on the grid, then accelerate to start the clock. Each car keeps its own best lap in this browser.
+Race at dusk on Col de Brume, Monaco or Monza. Click the circuit name or press **T** to choose a track. Select the GT 27 or Formula 53 on the grid, then accelerate to start the clock. Each car keeps a separate best lap for every circuit in this browser.
+
+| Circuit | Length | Highlights |
+| --- | ---: | --- |
+| [Col de Brume](http://127.0.0.1:5187/?circuit=brume) | 2.39 km | Hill crests, sweeping bends and a wet downhill braking zone |
+| [Monaco](http://127.0.0.1:5187/?circuit=monaco) | 3.337 km | Casino Square, the hotel hairpin, the tunnel and Port Hercule |
+| [Monza](http://127.0.0.1:5187/?circuit=monza) | 5.793 km | Parkland straights, tight chicanes and the banking overpass before Ascari |
+
+Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
 
 ## Local play
 
@@ -14,6 +22,7 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 | --- | --- |
 | Arrow keys or WASD | Accelerate, brake and steer |
 | Hold brake after stopping | Reverse |
+| T | Choose a circuit from the grid or during a lap |
 | V | Switch cars on the grid |
 | C | Cycle chase, wide and hood views |
 | R | Restart at the grid |
@@ -25,6 +34,10 @@ Touch controls appear on small screens and touch devices.
 
 ## Checks
 
-Run `npm test` for handling and timing tests. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive both cars in the production build. Set `SHOTS` to an existing directory to save screenshots.
+Run `npm test` for handling and timing tests. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive both cars and all three circuits in the production build. Set `SHOTS` to an existing directory to save screenshots.
 
-Run `node tools/textures.js` to regenerate the original road, terrain and spray textures. Run `node tools/atlas.js` with Playwright Chromium installed to regenerate the foliage and lettering.
+Run `node tools/textures.js` to regenerate the original road, terrain, tunnel and spray textures. Run `node tools/atlas.js` with Playwright Chromium installed to regenerate the foliage and lettering. Run `node tools/facades.js` to regenerate the window and grandstand textures.
+
+## Circuit sources
+
+Monaco and Monza use smoothed outlines adapted from Tomislav Bacinger’s [F1 circuits dataset](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2) under the [MIT license](public/circuits-LICENSE.txt). Lap lengths follow the Formula 1 guides for [Monaco](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-circuit-de-monaco.vFsmfGHr6RWyLFtxi58wi) and [Monza](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-autodromo-nazionale-monza.51PKqBRlxNs0fzLWQzsnd0). The [Monaco event map](https://api.fia.com/sites/default/files/dossier_media_2025_gb_-_bat2.pdf#page=9) informed the placement of landmarks. Elevation, road widths and scenery are artistic approximations.

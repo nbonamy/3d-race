@@ -1,4 +1,37 @@
+import { shelter } from './track.js'
 import { rpm } from './race.js'
+
+// Sixteen ridges in ten metres. Replaying a short physical knock per
+// ridge keeps the rhythm continuous even when frames arrive unevenly.
+export function createKerbSound(ctx, output) {
+  const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.4), ctx.sampleRate)
+  const samples = buffer.getChannelData(0)
+  for (let i = 0; i < samples.length; i++) {
+    const t = ((i * 16) / samples.length) % 1
+    const knock = Math.sin(t * 13.4) + 0.47 * Math.sin(t * 30)
+    const grit = 0.45 * (Math.random() - 0.5)
+    samples[i] = (knock + grit) * Math.exp(-5 * t) * (1 - Math.exp(-90 * t))
+  }
+  const wheels = Array.from({ length: 4 }, (_, i) => {
+    const source = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      pan = ctx.createStereoPanner()
+    source.buffer = buffer
+    source.loop = true
+    gain.gain.value = 0
+    pan.pan.value = i < 2 ? -0.52 : 0.52
+    source.connect(gain).connect(pan).connect(output)
+    source.start(0, i * 0.083)
+    return { source, gain }
+  })
+  return (speed, contacts) => {
+    const v = Math.abs(speed)
+    for (const [i, { source, gain }] of wheels.entries()) {
+      source.playbackRate.setTargetAtTime(Math.max(0.12, v / 25), ctx.currentTime, 0.018)
+      gain.gain.setTargetAtTime(0.62 * contacts[i] * Math.min(1, v / 15), ctx.currentTime, 0.011)
+    }
+  }
+}
 
 // Cross-fade firing harmonics, intake growl and filtered tyre noise.
 export function createSound() {
@@ -8,6 +41,12 @@ export function createSound() {
   master.gain.value = 0
   master.connect(ctx.destination)
   tone.connect(master)
+  const delay = ctx.createDelay(),
+    echo = ctx.createGain()
+  delay.delayTime.value = 0.089
+  echo.gain.value = 0
+  tone.connect(delay).connect(echo).connect(master)
+  echo.connect(delay)
   const voices = [1, 2.01, 3, 6.03].map((multiple, i) => {
     const source = ctx.createOscillator(),
       amp = ctx.createGain()
@@ -27,14 +66,18 @@ export function createSound() {
   road.loop = true
   road.connect(filter).connect(hiss).connect(master)
   road.start()
+  const kerbs = createKerbSound(ctx, master)
   return (race, gas, enabled) => {
     const set = (p, v) => p.setTargetAtTime(v, ctx.currentTime, 0.045)
+    const cover = shelter(race.s)
+    set(echo.gain, cover * 0.39)
     set(master.gain, enabled && race.started ? 0.27 : 0)
     set(tone.frequency, gas > 0 ? 990 : 360)
     const hz = rpm(race.speed) / (race.open ? 39 : 60)
     for (const { source, multiple } of voices) set(source.frequency, hz * multiple)
     const speed = Math.abs(race.speed)
+    kerbs(speed, race.ride.kerbs)
     set(filter.frequency, 900 + speed * 24)
-    set(hiss.gain, 0.003 * speed + (race.braking ? 0.09 : 0) + race.impact * 0.63)
+    set(hiss.gain, 0.003 * speed * (1 - 0.82 * cover) + (race.braking ? 0.09 : 0) + race.impact * 0.63)
   }
 }

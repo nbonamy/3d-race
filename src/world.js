@@ -6,7 +6,10 @@ import { horizon } from './horizon.js'
 import { lettering } from './lettering.js'
 import { createModelBuilder } from '@nbonamy/3d'
 import { grove } from './grove.js'
-import { length, at, point, halfWidth, rail } from './track.js'
+import { monaco, galleryLights } from './circuits/harbour.js'
+import { monza } from './circuits/park.js'
+import { ribbon as strip } from './circuits/raceway.js'
+import { circuit, length, at, point, halfWidth, rail } from './track.js'
 import { buildCar } from './car.js'
 
 const white = [0.87, 0.91, 0.94, 9],
@@ -19,20 +22,8 @@ const ink = [0.009, 0.013, 0.024, 8],
 const asphalt = [0.081, 0.08, 0.084, 26]
 const sides = [-1, 1]
 
-// Continuous ribbons share cross sections even on cambers and crests.
-function strip(b, coordinates, material, start = 0, end = length, spacing = 3) {
-  const n = Math.ceil((end - start) / spacing)
-  b.patch(
-    coordinates.length - 1,
-    n,
-    (u, v) => {
-      const [x, y] = coordinates[Math.round(u * (coordinates.length - 1))]
-      return point(start + (end - start) * v, x, y).toArray()
-    },
-    material,
-  )
-}
 function road(b) {
+  const street = circuit.id === 'monaco'
   b.patch(
     18,
     length,
@@ -55,23 +46,35 @@ function road(b) {
       )
     edge(
       [
-        [6.44, 0.009],
-        [6.53, 0.009],
+        [halfWidth - 0.16, 0.009],
+        [halfWidth - 0.07, 0.009],
       ],
       paint,
     )
-    edge(
-      [
-        [6.59, -0.005],
-        [7.6, -0.005],
-        [11, -0.06],
-        [15, -0.14],
-        [23, -0.52],
-        [38, -2],
-        [65, -9],
-      ],
-      [0.147, 0.149, 0.061, 0],
-    )
+    if (circuit.id === 'monza')
+      edge(
+        [
+          [6.59, -0.005],
+          [7.6, -0.005],
+          [14, -0.066],
+          [28, -0.35],
+          [55, -1.23],
+        ],
+        [0.109, 0.185, 0.049, 0],
+      )
+    if (circuit.id === 'brume')
+      edge(
+        [
+          [6.59, -0.005],
+          [7.6, -0.005],
+          [11, -0.06],
+          [15, -0.14],
+          [23, -0.52],
+          [38, -2],
+          [65, -9],
+        ],
+        [0.147, 0.149, 0.061, 0],
+      )
     // Corrugated galvanized barrier, with a bright lip above each recessed fold.
     for (let j = 0; j < 4; j++) {
       const y = 0.115 + j * 0.185
@@ -98,14 +101,15 @@ function road(b) {
       ],
       zinc,
     )
-    edge(
-      [
-        [7.6, 0.001],
-        [7.81, -0.009],
-        [8.18, -0.016],
-      ],
-      [0.235, 0.206, 0.155, 0],
-    )
+    if (!street)
+      edge(
+        [
+          [7.6, 0.001],
+          [7.81, -0.009],
+          [8.18, -0.016],
+        ],
+        [0.235, 0.206, 0.155, 0],
+      )
     for (let i = 0; i < length; i += 6) {
       const p = point(i, side * (rail + 0.15), 0.3)
       b.box(...p.toArray(), 0.16, 0.83, 0.16, ink)
@@ -113,6 +117,23 @@ function road(b) {
         const q = point(i, side * rail, 0.88)
         b.box(...q.toArray(), 0.116, 0.072, 0.078, side < 0 ? [0.8, 0.08, 0.008, 5] : [0.5, 0.57, 0.65, 5])
       }
+    }
+    if (street) {
+      for (let i = 0; i < length; i += 2) {
+        if (hasKerb(i, side))
+          edge(
+            [
+              [4.7, 0.009],
+              [4.82, 0.045],
+              [5.23, 0.049],
+              [5.36, 0.009],
+            ],
+            i % 4 ? red : paint,
+            i,
+            i + 1.99,
+          )
+      }
+      continue
     }
     for (let i = 0; i < length; i += 3) {
       if (hasKerb(i, side))
@@ -134,20 +155,20 @@ function road(b) {
       strip(
         b,
         [
-          [i * 0.4, 0.014],
-          [(i + 1) * 0.4, 0.014],
+          [(i * halfWidth) / 16, 0.033],
+          [((i + 1) * halfWidth) / 16, 0.033],
         ],
         (i + j) % 2 ? paint : ink,
         j * 0.4,
         j * 0.4 + 0.4,
       )
   for (let i = -110; i < 1; i += 12) {
-    const x = i % 24 === -14 ? -3 : 3
+    const x = (i % 24 === -14 ? -1 : 1) * halfWidth * 0.45
     strip(
       b,
       [
-        [x - 1.25, 0.012],
-        [x + 1.25, 0.012],
+        [x - 1.25, 0.033],
+        [x + 1.25, 0.033],
       ],
       paint,
       i,
@@ -157,8 +178,8 @@ function road(b) {
       strip(
         b,
         [
-          [x + side * 1.25, 0.012],
-          [x + side * 1.13, 0.012],
+          [x + side * 1.25, 0.033],
+          [x + side * 1.13, 0.033],
         ],
         paint,
         i - 0.85,
@@ -311,34 +332,41 @@ function hills(b, rotors) {
   }
 }
 export function world(cars, rotors) {
+  const street = circuit.id === 'monaco',
+    original = circuit.id === 'brume'
+  const lamps = street ? galleryLights : []
   const spot = { direction: [0, -0.045, -1], inner: 6, outer: 17, range: [20, 40] }
   return {
     build() {
       const b = createModelBuilder(1, { seed: 67 })
       road(b)
-      hills(b, rotors)
-      trackside(b)
+      if (street) monaco(b)
+      else if (original) {
+        hills(b, rotors)
+        trackside(b)
+      } else monza(b)
       for (const car of cars) buildCar(b, car)
       return b.finish()
     },
     textures: {
       cutout: 'atlas.png',
-      stone: 'ground.png',
+      stone: street ? 'concrete.png' : 'ground.png',
       asphalt: 'aggregate.png',
-      asphaltWear: 'wear.png',
+      asphaltWear: original ? 'wear.png' : circuit.id + '.png',
+      ...(!original && { facades: 'facades.png' }),
       sprite: 'mist.png',
     },
     sky: horizon,
     aperture: 0,
     atmosphere: { cover: 0.67, offset: 0.26 },
-    environment: { center: [0, 4, -54], exclude: 24, resolution: 512, far: 500 },
+    environment: { center: street ? [171, 9, -126] : [0, 4, -54], exclude: 24, resolution: 512, far: 500 },
     lighting: {
       sun: [-0.48, 0.074, -1],
       sunlight: [0.24, 0.151, 0.121],
-      ambient: 0.405,
+      ambient: street ? 0.62 : 0.405,
       skyTint: [0.57, 0.608, 0.74],
       exposure: 0.9,
-      lamps: Array.from({ length: 4 }, () => [0, 0, 0]),
+      lamps: Array.from({ length: 4 + lamps.length }, () => [0, 0, 0]),
       lampRange: [0.85, 4],
       shadowRadius: 96,
       shadowCenter: [0, 0, 0],
@@ -346,11 +374,17 @@ export function world(cars, rotors) {
     rendering: {
       basicSky: true,
       camera: { near: 0.19, far: 1000, fov: 48 },
-      shadow: { size: 2048, distance: 700, far: 1400 },
-      lighting: { fixtures: { roughness: 0.36, lights: [{ cone: 1 }, { cone: 1 }, { spot }, { spot }] } },
+      shadow: { size: 2048, distance: 700, far: 2600 },
+      lighting: {
+        fixtures: { roughness: 0.36, lights: [{ cone: 1 }, { cone: 1 }, { spot }, { spot }, ...lamps] },
+      },
       hemisphere: 0.55,
       glassOpacity: 0.49,
       materials: {
+        surfaces: [
+          ...(original ? [] : [{ id: 31, texture: 'facades', emission: 2.4 }]),
+          ...(street ? [{ id: 23, texture: 'stone', roughness: 0.96, relief: 0.002 }] : []),
+        ],
         layers: [
           { id: 26, mask: 'asphaltWear' },
           { id: 27, flakes: 0.4, beads: 0.6 },
@@ -366,7 +400,11 @@ export function world(cars, rotors) {
           tintedGlass: 30,
         },
       },
-      haze: { color: [0.044, 0.066, 0.108], density: 0.0066, sunGlow: 0.27 },
+      haze: {
+        color: [0.044, 0.066, 0.108],
+        density: street ? 0.00365 : original ? 0.0066 : 0.0047,
+        sunGlow: 0.27,
+      },
       groundShadow: { size: [2.22, 4.7], opacity: 0.93 },
       lens: { capacity: lensCapacity },
       reflections: { distance: 52, ripple: 1.42, scatter: true },

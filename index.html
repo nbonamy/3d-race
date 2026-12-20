@@ -30,7 +30,7 @@
             /></svg
           >RAINLINE
         </h1>
-        <div class="course"><i></i>Col de Brume<span>2.39 km</span></div>
+        <button id="course" class="course" title="Choose circuit (T)" aria-haspopup="dialog"></button>
       </header>
       <section class="clock">
         <div><b id="lap">LAP 01</b><time id="time">0:00.000</time></div>
@@ -61,10 +61,10 @@
           <svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14" /></svg>
         </button>
       </nav>
-      <svg id="map" viewBox="-45 -500 680 795">
+      <svg id="map" viewBox="0 0 680 795">
         <path id="route" />
         <path id="done" />
-        <path d="M-26 0H26" stroke-width="9" stroke="white" />
+        <path id="line" d="M-26 0H26" stroke-width="9" stroke="white" />
         <circle id="dot" r="28" />
       </svg>
       <section id="gauge">
@@ -84,11 +84,19 @@
     <section id="break">
       <h2>Paused</h2>
       <button id="resume">Resume</button><button id="restart">Restart</button>
+      <button id="tracks">Choose circuit</button>
     </section>
     <section id="studio">
       <button id="back">Back to track</button><span>Drag to orbit · Scroll to zoom</span
       ><button id="save">Save photo</button>
     </section>
+    <dialog id="picker" aria-labelledby="picker-title">
+      <form method="dialog">
+        <h2 id="picker-title">Circuits</h2>
+        <small></small><button aria-label="Close">×</button>
+      </form>
+      <section></section>
+    </dialog>
     <div id="loading">
       <strong
         ><svg viewBox="0 0 42 25" aria-hidden="true"><use href="#stripes" /></svg>Rainline</strong

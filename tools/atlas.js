@@ -14,6 +14,11 @@ function paintAtlas() {
     ['50', 1.72, 'bold 126px Arial'],
     ['GT', 1.94, 'italic bold 126px Arial'],
     ['KESTREL', 9.4, 'italic 900 128px Arial'],
+    ['MONACO', 6.5, 'bold 124px Georgia'],
+    ['MONZA', 5.1, 'italic 900 126px Arial'],
+    ['CASINO', 5.3, 'bold 124px Georgia'],
+    ['RASCASSE', 7.4, 'bold 120px Georgia'],
+    ['200', 2.52, 'bold 126px Arial'],
   ]
   const markings = {}
   function paintLettering(ctx) {

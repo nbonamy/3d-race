@@ -1,4 +1,4 @@
-import { at, length, halfWidth } from './track.js'
+import { at, length, halfWidth, circuits, circuit, shelter } from './track.js'
 
 // Survey the line from outside entry to late apex. Use the same wheel paths
 // to draw the rubber map and to meter the spray from each tire.
@@ -29,11 +29,15 @@ const stations = [
   [2050, 3.7],
   [2140, 1.5],
   [2220, 3.9],
-  [length, 0],
+  [circuits[0].length, 0],
 ]
 const wrap = (s) => ((s % length) + length) % length
 export function racingLine(s) {
   const pos = wrap(s)
+  if (circuit.id !== 'brume') {
+    const bend = (d) => Math.tanh(48 * at(pos + d).curve)
+    return (bend(0) - 0.69 * bend(27) - 0.31 * bend(-29)) * halfWidth * 0.42
+  }
   const i = stations.findIndex(([end]) => end > pos)
   const [a, x] = stations[i - 1],
     [b, y] = stations[i]
@@ -46,7 +50,7 @@ export function drainage(offset) {
 export function surfaceWater(s, x) {
   const phase = (s * Math.PI * 2) / length
   const wet = 0.87 + 0.12 * Math.sin(phase * 111 + x * 0.15) + 0.15 * Math.sin(phase * 53 + x * 0.29)
-  return wet * (1 - 0.48 * drainage(x - racingLine(s)))
+  return wet * (1 - 0.96 * shelter(s)) * (1 - 0.48 * drainage(x - racingLine(s)))
 }
 export function roadHeight(s, x) {
   const a = (s * 2 * Math.PI) / length
@@ -60,19 +64,30 @@ export function roadHeight(s, x) {
   )
 }
 export function hasKerb(s, side) {
-  const pos = 3 * Math.floor(wrap(s) / 3)
+  const segment = circuit.id === 'monaco' ? 2 : 3
+  const pos = segment * Math.floor(wrap(s) / segment)
   const curve = at(pos).curve
-  return curve * side > 0.004 || Math.abs(curve) > 0.012 || (pos < 122 && side === -1)
+  return (
+    curve * side > 0.004 || Math.abs(curve) > 0.012 || (circuit.id === 'brume' && pos < 122 && side === -1)
+  )
 }
-export function wheelHeight(s, x) {
+// The outside edge of the white line is still asphalt. Ramp in as
+// the tread climbs the painted bevel, and taper off at the far shoulder.
+export function kerbContact(s, x) {
   const d = Math.abs(x)
-  if (d < 6.59) return roadHeight(s, x)
-  if (d < 7.68 && hasKerb(s, x < 0 ? -1 : 1)) {
-    return (
-      0.062 *
-      Math.min(1, (d - 6.59) / 0.23, (7.68 - d) / 0.13) *
-      (0.93 + 0.07 * Math.cos((2 * Math.PI * s) / 3))
-    )
+  const street = circuit.id === 'monaco'
+  const outer = street ? 5.36 : 7.68
+  if (d <= halfWidth || d >= outer || !hasKerb(s, Math.sign(x))) return 0
+  return Math.min(1, (d - halfWidth) / (street ? 0.12 : 0.22), (outer - d) / 0.13)
+}
+export function wheelHeight(s, x, kerb = kerbContact(s, x)) {
+  const d = Math.abs(x)
+  if (d < halfWidth) return roadHeight(s, x)
+  if (kerb) {
+    const street = circuit.id === 'monaco'
+    const wave = Math.cos((2 * Math.PI * s) / (street ? 2 : 3))
+    return (street ? 0.048 : 0.062) * kerb * (0.93 + 0.07 * wave)
   }
+  if (circuit.id === 'monaco') return 0
   return -0.005 - 0.013 * Math.max(0, d - 7.6) + 0.012 * Math.sin(5.5 * s + 2 * x)
 }
