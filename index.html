@@ -51,6 +51,16 @@
             <path d="m15 10 7-4v12l-7-4z" />
           </svg>
         </button>
+        <button
+          id="guide"
+          title="Racing line and braking points (L)"
+          aria-label="Racing line"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M2 21 7 3m15 18L17 3M9 17l3-3 3 3m-5-7 2-2 2 2" />
+          </svg>
+        </button>
         <button id="photo" title="Photo mode (P)" aria-label="Photo mode">
           <svg viewBox="0 0 24 24">
             <path d="M2 7h5l2-3h6l2 3h5v13H2z" />
@@ -68,6 +78,7 @@
         <circle id="dot" r="28" />
       </svg>
       <section id="gauge">
+        <span id="braking"></span>
         <svg viewBox="0 0 202 160"><g id="ticks"></g></svg>
         <output id="speed">0</output><small>km/h</small><b id="gear">1</b>
       </section>
@@ -84,6 +95,7 @@
     <section id="break">
       <h2>Paused</h2>
       <button id="resume">Resume</button><button id="restart">Restart</button>
+      <button id="guideOption" aria-pressed="false">Racing line <b>Off</b></button>
       <button id="tracks">Choose circuit</button>
     </section>
     <section id="studio">

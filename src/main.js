@@ -5,14 +5,16 @@ import { Vector3, Matrix4 } from 'three'
 import { setupPicker, bestLap, recordKey } from './selection.js'
 import { circuit, shelter, at, point, angle, rail } from './track.js'
 import { world } from './world.js'
-import { vehicle, positionCar, park } from './car.js'
+import { vehicle, positionCar, park, mountPod } from './car.js'
 import { shutterFraction } from './ride.js'
+import { racingGuide } from './guide.js'
 import { Race, clamp } from './race.js'
 import { el, hud } from './hud.js'
 import { createSound } from './sound.js'
 import { lens } from './lens.js'
 import { spray } from './spray.js'
 
+const guide = racingGuide()
 const cars = [vehicle(), vehicle(true)],
   beads = lens(),
   plume = spray()
@@ -39,7 +41,7 @@ async function loadCircuit() {
   progress(8, 'Starting graphics')
   await paint()
   const engine = createEngine(canvas)
-  const circuit = world(cars, rotors)
+  const circuit = world(cars, rotors, guide)
   progress(18, 'Loading circuit')
   await paint()
   const scene = await engine.load(circuit, {
@@ -72,6 +74,7 @@ function resize() {
 resize()
 addEventListener('resize', resize)
 const keys = new Set()
+const views = ['Chase', 'Wide', 'Hood', 'TV Pod']
 let muted = false,
   audio,
   view = 0,
@@ -95,7 +98,7 @@ function changeMode(next) {
 function restart() {
   race.reset()
   heading = at(0).yaw
-  view = 0
+  setView(0)
   changeMode('drive')
 }
 function photo() {
@@ -110,8 +113,33 @@ function sound() {
   muted = !muted
   el('sound').setAttribute('aria-pressed', String(!muted))
 }
+let guidance = false
+const guideKey = 'rainline:guide'
+try {
+  guidance = localStorage.getItem(guideKey) === 'true'
+} catch {}
+function syncGuide() {
+  for (const id of ['guide', 'guideOption']) el(id).setAttribute('aria-pressed', String(guidance))
+  el('guideOption').querySelector('b').textContent = guidance ? 'On' : 'Off'
+}
+syncGuide()
+function toggleGuide() {
+  guidance = !guidance
+  syncGuide()
+  try {
+    localStorage.setItem(guideKey, String(guidance))
+  } catch {}
+  scene.reset()
+}
+function setView(index) {
+  view = index
+  const label = 'Change camera (C) · ' + views[view]
+  el('view').title = label
+  el('view').setAttribute('aria-label', label)
+}
+setView(0)
 function cycle() {
-  view = (view + 1) % 3
+  setView((view + 1) % views.length)
   scene.reset()
 }
 const pause = () => changeMode(mode === 'drive' ? 'pause' : 'drive')
@@ -131,6 +159,8 @@ function chooseCircuit() {
 }
 picker.onclose = () => changeMode(returnMode)
 const actions = {
+  guide: toggleGuide,
+  guideOption: toggleGuide,
   course: chooseCircuit,
   tracks: chooseCircuit,
   car: switchCar,
@@ -152,6 +182,7 @@ const actions = {
 for (const [id, fn] of Object.entries(actions)) el(id).onclick = fn
 
 const shortcuts = {
+  KeyL: toggleGuide,
   KeyT: chooseCircuit,
   KeyV: switchCar,
   Escape: pause,
@@ -219,6 +250,7 @@ function follow(dt) {
     hood = view === 2 && !orbit
   const target = road.yaw + race.heading
   if (mode === 'drive') heading += angle(target - heading) * (1 - Math.exp(-dt * 8))
+  if (view === 3 && !orbit) return mountPod(camera, car)
   const yaw = orbit ? target + azimuth : hood ? target : heading - intro * (0.32 - portrait * 0.18)
   const { ride } = race
   const d = orbit
@@ -283,8 +315,9 @@ function frame(now) {
     }
     base = positionCar(scene, car, race)
     if (circuit.id === 'monaco') lightGallery(scene, race.s)
-    hud(race)
   }
+  const brakeIn = guide.update(scene.model, race, guidance && mode !== 'photo' && race.speed >= 0)
+  if (mode === 'drive') hud(race, brakeIn)
   audio?.(race, gas, mode === 'drive' && !muted)
   follow(dt)
   if (base) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds)

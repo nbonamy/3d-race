@@ -1,3 +1,4 @@
+import { brakeNow } from './guide.js'
 import { outline } from './selection.js'
 import { circuit, length, at, halfWidth } from './track.js'
 import { formatTime, gear, rpm } from './race.js'
@@ -21,7 +22,11 @@ const ticks = Array.from({ length: 49 }, (_, i) => {
 function label(id, value) {
   if (el(id).textContent !== value) el(id).textContent = value
 }
-export function hud(race) {
+export function hud(race, brakeIn) {
+  const braking = race.speed > 4 && brakeIn <= race.speed * 2.35
+  const now = brakeNow(race.speed, brakeIn)
+  label('braking', !braking ? '' : now ? 'Brake' : 'Brake in ' + Math.ceil(brakeIn / 5) * 5 + ' m')
+  el('braking').classList.toggle('now', now)
   const pos = at(race.s)
   const [x, y] = map(pos)
   el('dot').setAttribute('cx', x)

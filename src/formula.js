@@ -1,3 +1,4 @@
+import { CatmullRomCurve3, Vector3 } from 'three'
 import { lettering, wrapLettering } from './lettering.js'
 
 const carbon = [0.016, 0.02, 0.025, 9],
@@ -256,25 +257,74 @@ export function formula(b) {
   b.oval(0, 0.749, 0.08, 0.23, 0.118, 0.254, carbon)
   b.oval(0, 0.856, 0.115, 0.165, 0.191, 0.167, ivory)
   b.oval(0, 0.892, 0.058, 0.173, 0.089, 0.16, [0.006, 0.032, 0.052, 27])
-  b.oval(0, 0.996, 0.112, 0.127, 0.063, 0.133, flame)
+  b.oval(0, 0.996, 0.112, 0.127, 0.063, 0.133, flame, null, 48)
+  // Pinstripes over the driver's crown, visible under the T-cam.
+  for (const side of sides) {
+    for (const [a, width, material] of [
+      [0.15, 0.27, ivory],
+      [0.44, 0.08, carbon],
+    ]) {
+      b.patch(
+        5,
+        32,
+        (u, v) => {
+          const x = side * (a + u * width)
+          const r = Math.sqrt(1 - x * x)
+          return [
+            0.127 * x,
+            0.996 + 0.064 * r * Math.sin(Math.PI * v),
+            0.112 + 0.134 * r * Math.cos(Math.PI * v),
+          ]
+        },
+        material,
+      )
+    }
+  }
   b.oval(0, 1.058, 0.426, 0.152, 0.117, 0.092, flame)
   b.oval(0, 1.058, 0.398, 0.128, 0.093, 0.08, black)
-  b.rod([0, 0.66, -0.533], [0, 0.91, -0.373], 0.022, carbon)
+  // Curved cockpit guard and centre support.
+  b.rod([0, 0.66, -0.533], [0, 0.989, -0.41], 0.019, carbon, 0.015)
+  const guard = [
+    [-0.306, 0.762, 0.306],
+    [-0.315, 0.925, -0.17],
+    [-0.195, 0.972, -0.353],
+    [0, 0.989, -0.41],
+    [0.195, 0.972, -0.353],
+    [0.315, 0.925, -0.17],
+    [0.306, 0.762, 0.306],
+  ]
+  b.tube(guard, 0.034, carbon, false, 64)
   b.tube(
-    [
-      [-0.306, 0.762, 0.306],
-      [-0.281, 0.87, -0.172],
-      [0, 0.91, -0.373],
-      [0.281, 0.87, -0.172],
-      [0.306, 0.762, 0.306],
-    ],
-    0.031,
-    carbon,
+    guard.map(([x, y, z]) => [x, y + 0.032, z]),
+    0.004,
+    flame,
+    false,
+    64,
   )
+  const arch = new CatmullRomCurve3(guard.map((p) => new Vector3(...p)))
+  wrapLettering(
+    b,
+    'KESTREL',
+    (u, v) => {
+      const { x, y, z } = arch.getPointAt(0.5 + (u - 0.5) * 0.178)
+      const a = 0.46 + (v - 0.5) * 0.92
+      return [x, y + 0.036 * Math.sin(a), z + 0.036 * Math.cos(a)]
+    },
+    [2.2, 1.94, 1.46],
+  )
+  // Reinforced mounting foot and instrument binnacle below the halo.
+  b.round(0, 0.708, -0.51, 0.104, 0.05, 0.108, 0.022, carbon)
+  b.round(0, 0.751, -0.359, 0.353, 0.135, 0.116, 0.044, black, [-0.32, 0, 0])
+  b.round(0, 0.817, -0.321, 0.192, 0.052, 0.035, 0.016, graphite, [-0.52, 0, 0])
+  b.round(0, 0.825, -0.304, 0.178, 0.04, 0.014, 0.006, black, [-0.52, 0, 0])
   for (const s of sides) {
-    b.rod([s * 0.316, 0.61, -0.32], [s * 0.531, 0.757, -0.33], 0.016, chrome)
-    b.round(s * 0.572, 0.754, -0.33, 0.168, 0.075, 0.106, 0.028, ivory)
-    b.round(s * 0.572, 0.754, -0.274, 0.148, 0.066, 0.015, 0.007, [1.32, 1.51, 1.77, 9])
+    // Two-piece stalks, a dark bevel and an inset, angled mirror face.
+    b.rod([s * 0.24, 0.651, -0.452], [s * 0.495, 0.79, -0.49], 0.017, carbon)
+    b.rod([s * 0.495, 0.79, -0.49], [s * 0.515, 0.862, -0.49], 0.013, graphite)
+    const mirror = [-0.16, -s * 0.23, 0]
+    b.round(s * 0.535, 0.873, -0.49, 0.214, 0.084, 0.093, 0.028, flame, mirror)
+    b.round(s * 0.526, 0.88, -0.449, 0.217, 0.088, 0.018, 0.009, carbon, mirror)
+    b.round(s * 0.523, 0.882, -0.438, 0.199, 0.071, 0.009, 0.004, [0.65, 0.73, 0.84, 24], mirror)
     b.rod([s * 0.043, 1.263, 0.548], [s * 0.101, 1.256, 0.554], 0.012, ivory)
     const z = -1.588
     // Taper both wishbones to the upright, with pickups inside the nose.
@@ -364,4 +414,12 @@ export function formula(b) {
   b.round(0, 0.855, 2.133, 1.32, 0.157, 0.208, 0.016, [0.008, 0.013, 0.024, 8], [-0.068, 0, 0])
   b.round(0, 0.936, 2.144, 1.32, 0.016, 0.217, 0.007, flame)
   lettering(b, 'KESTREL', 0, 0.855, 2.248, 0.113, [3, 2.12, 0.46])
+}
+
+// A recessed row of shift lights along the top of the instrument panel.
+export function shiftLights(b, lights) {
+  lights.forEach((light, i) => {
+    const colour = i < 5 ? [0.02, 1.35, 0.51, 5] : i < 10 ? [2, 0.038, 0.013, 5] : [0.2, 0.64, 2.1, 5]
+    b.movable(light, () => b.oval((i - 6) * 0.012, 0.834, -0.299, 0.0045, 0.0045, 0.0045, colour, null, 8))
+  })
 }

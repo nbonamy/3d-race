@@ -1,5 +1,6 @@
 import { axleZ, halfTrack } from './ride.js'
-import { formula, slick } from './formula.js'
+import { rpm } from './race.js'
+import { formula, slick, shiftLights } from './formula.js'
 import { Euler, Matrix4 } from 'three'
 import { lettering } from './lettering.js'
 import { at, point } from './track.js'
@@ -18,7 +19,13 @@ const sides = [-1, 1],
   half = Math.PI / 2
 export function vehicle(open = false) {
   const axles = axleZ(open)
-  return { open, body: {}, wheels: sides.flatMap((side) => axles.map((z) => ({ side, z, blur: {} }))) }
+  return {
+    open,
+    body: {},
+    pose: new Matrix4(),
+    lights: Array.from({ length: open ? 13 : 0 }, () => ({})),
+    wheels: sides.flatMap((side) => axles.map((z) => ({ side, z, blur: {} }))),
+  }
 }
 const bell = (v, w) => Math.exp(-(v * v) / (w * w))
 const width = (z) => 0.933 + 0.106 * bell(Math.abs(z) - 1.4, 0.51) - 0.15 * (Math.abs(z) / 2.23) ** 10
@@ -510,6 +517,7 @@ export function buildCar(b, car) {
     canopy(b)
     tail(b)
   })
+  if (car.open) shiftLights(b, car.lights)
   for (const w of car.wheels) {
     b.movable(w, () => (car.open ? slick(b, w.side) : wheel(b, w.side)))
     // At speed a concentric face replaces individual spokes in the exposure.
@@ -521,9 +529,9 @@ export function buildCar(b, car) {
     })
   }
 }
+const below = new Matrix4().makeTranslation(0, -100, 0)
 export function park(scene, car) {
-  const below = new Matrix4().makeTranslation(0, -100, 0)
-  for (const part of [car.body, ...car.wheels, ...car.wheels.map((w) => w.blur)])
+  for (const part of [car.body, ...car.lights, ...car.wheels, ...car.wheels.map((w) => w.blur)])
     scene.model.updateTransform(part, below)
 }
 export function positionCar(scene, car, race) {
@@ -536,7 +544,13 @@ export function positionCar(scene, car, race) {
   const tilt = new Matrix4()
     .makeRotationFromEuler(new Euler(ride.pitch, 0, ride.roll))
     .setPosition(0, ride.height, 0)
-  scene.model.updateTransform(car.body, base.clone().multiply(tilt))
+  car.pose.multiplyMatrices(base, tilt)
+  scene.model.updateTransform(car.body, car.pose)
+  if (car.open) {
+    const count = Math.floor((rpm(race.speed) - 4800) / 235)
+    for (const [i, light] of car.lights.entries())
+      scene.model.updateTransform(light, i < count ? car.pose : below)
+  }
   for (const [i, w] of car.wheels.entries()) {
     const rotation = new Euler(-race.spin, w.z < 0 ? -race.steer * 0.28 : 0, 0, 'YXZ')
     const wheelMatrix = new Matrix4()
@@ -544,10 +558,7 @@ export function positionCar(scene, car, race) {
       .setPosition(w.side * halfTrack(car.open), 0.352 + ride.contact[i], w.z)
     const pose = base.clone().multiply(wheelMatrix)
     scene.model.updateTransform(w, pose)
-    scene.model.updateTransform(
-      w.blur,
-      Math.abs(race.speed) > 11 ? pose : new Matrix4().makeTranslation(0, -100, 0),
-    )
+    scene.model.updateTransform(w.blur, Math.abs(race.speed) > 11 ? pose : below)
   }
   scene.uniforms.groundTransform?.value.copy(base)
   scene.uniforms.ledIntensity.value = race.braking ? 19 : 6.2
@@ -565,4 +576,16 @@ export function positionCar(scene, car, race) {
     fixtureDirection.value[i + 2].set(s * 0.054, -0.045, -1).transformDirection(base)
   }
   return base
+}
+
+// Body-local T-cam above the helmet, or a roof mount on the coupé.
+// Widen the vertical field on narrow screens to keep both front tyres in shot.
+export function mountPod(camera, car) {
+  const { open, pose } = car
+  camera.position.set(0, open ? 1.31 : 1.63, open ? 0.41 : 0.04).applyMatrix4(pose)
+  camera.quaternion.setFromRotationMatrix(pose)
+  camera.rotateX((-(open ? 9 : 8) * Math.PI) / 180)
+  const vertical = (360 / Math.PI) * Math.atan(0.74 / camera.aspect)
+  camera.fov = Math.max(open ? 56 : 59, Math.min(105, vertical))
+  camera.updateProjectionMatrix()
 }

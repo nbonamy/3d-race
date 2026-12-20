@@ -3,6 +3,8 @@ import { at, length, angle, halfWidth, rail } from './track.js'
 
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
+export const brakeForce = (open) => (open ? 16 : 13)
+export const thrust = (open, v) => (open ? 11.2 : 9.6) / (1 + 0.012 * v)
 export const shifts = [0, 20, 32, 44, 55, 66, 79]
 export const gear = (v) => (v < -0.05 ? 'R' : shifts.findIndex((limit) => limit > Math.max(0, v)))
 export function rpm(v) {
@@ -48,8 +50,8 @@ export class Race {
     if (this.braking) this.reverseDelay = 0.45
     else this.reverseDelay = gas < 0 ? Math.max(0, this.reverseDelay - dt) : 0
     let drive = 0
-    if (gas > 0) drive = v < 0 ? 13 : (this.open ? 11.2 : 9.6) / (1 + 0.012 * v)
-    else if (this.braking) drive = this.open ? -16 : -13
+    if (gas > 0) drive = v < 0 ? 13 : thrust(this.open, v)
+    else if (this.braking) drive = -brakeForce(this.open)
     else if (gas < 0 && !this.reverseDelay) drive = -4
     const drag = 0.32 + 0.00085 * v * v + (dirt ? Math.abs(v) * 0.52 : 0)
     let next = v + dt * (drive - Math.sign(v) * drag - 9.81 * Math.sin(road.pitch))

@@ -331,7 +331,7 @@ function hills(b, rotors) {
     })
   }
 }
-export function world(cars, rotors) {
+export function world(cars, rotors, guide) {
   const street = circuit.id === 'monaco',
     original = circuit.id === 'brume'
   const lamps = street ? galleryLights : []
@@ -346,6 +346,7 @@ export function world(cars, rotors) {
         trackside(b)
       } else monza(b)
       for (const car of cars) buildCar(b, car)
+      guide.build(b)
       return b.finish()
     },
     textures: {

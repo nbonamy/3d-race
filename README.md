@@ -8,6 +8,8 @@ Race at dusk on Col de Brume, Monaco or Monza. Click the circuit name or press *
 | [Monaco](http://127.0.0.1:5187/?circuit=monaco) | 3.337 km | Casino Square, the hotel hairpin, the tunnel and Port Hercule |
 | [Monza](http://127.0.0.1:5187/?circuit=monza) | 5.793 km | Parkland straights, tight chicanes and the banking overpass before Ascari |
 
+Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed and car. Your browser remembers the setting across circuits.
+
 Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
 
 ## Local play
@@ -24,7 +26,8 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 | Hold brake after stopping | Reverse |
 | T | Choose a circuit from the grid or during a lap |
 | V | Switch cars on the grid |
-| C | Cycle chase, wide and hood views |
+| C | Cycle chase, wide, hood and TV Pod views |
+| L | Toggle the racing line and braking points |
 | R | Restart at the grid |
 | Esc | Pause or resume |
 | M | Toggle audio |

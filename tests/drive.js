@@ -99,12 +99,19 @@ try {
   }
   await load()
   await shot('grid')
-  for (const view of ['wide', 'hood', 'chase']) {
+  const guideOn = async () => (await page.getAttribute('#guide', 'aria-pressed')) === 'true'
+  assert.equal(await guideOn(), false)
+  await page.keyboard.press('l')
+  await page.evaluate(() => window.tick())
+  assert.equal(await guideOn(), true)
+  await shot('grid-guide')
+  for (const view of ['Wide', 'Hood', 'TV Pod', 'Chase']) {
     await page.keyboard.press('c')
     await page.evaluate(() => {
       for (let i = 0; i < 6; i++) window.tick()
     })
-    await shot(view)
+    assert.ok((await page.getAttribute('#view', 'title')).endsWith(view))
+    await shot(view.toLowerCase().replace(' ', '-'))
   }
   const records = []
   async function lap(open, id = 'brume') {
@@ -113,6 +120,9 @@ try {
     const { inputs, race } = driveLap(open)
     records.push(formatTime(race.best))
     const held = new Set()
+    assert.equal(await guideOn(), true)
+    let warned = false,
+      braking = false
     for (let i = 0; i < inputs.length; i++) {
       const [gas, steer] = inputs[i]
       for (const [key, active] of Object.entries({
@@ -130,16 +140,27 @@ try {
           held.delete(key)
         }
       }
-      await page.evaluate(() => window.tick())
+      const message = await page.evaluate(() => {
+        window.tick()
+        return document.querySelector('#braking').textContent
+      })
+      if (/^Brake in [0-9]+ m$/.test(message)) warned = true
+      if (message === 'Brake' && warned) braking = true
       if ([55, 94, 186, 270, 352, 460, 522, 601, 710].includes(i))
         await shot(prefix + (open ? 'formula' : 'corner') + i)
     }
+    assert.ok(braking, id + ' should count down to a braking point')
     assert.equal(await page.textContent('#lap'), 'LAP 02')
     assert.equal(await page.textContent('#best'), formatTime(race.best))
     await shot(prefix + (open ? 'finish-formula' : 'finish'))
     for (const key of held) await page.keyboard.up(key)
     await page.keyboard.press('Escape')
     const time = await page.textContent('#time')
+    await page.evaluate(() => document.querySelector('#guideOption').click())
+    assert.equal(await guideOn(), false)
+    assert.equal(await page.textContent('#guideOption b'), 'Off')
+    await page.keyboard.press('l')
+    assert.equal(await page.textContent('#guideOption b'), 'On')
     await page.evaluate(() => window.tick())
     assert.equal(await page.textContent('#time'), time)
     await page.keyboard.press('Escape')
@@ -191,8 +212,14 @@ try {
     await waitForGrid()
     assert.equal(await page.textContent('#car'), open ? 'Formula 53' : 'GT 27')
     assert.equal(await page.textContent('#best'), formatTime(Infinity))
+    if (open) {
+      for (let i = 0; i < 3; i++) await page.evaluate(() => document.querySelector('#view').click())
+      await page.evaluate(() => window.tick())
+      assert.ok((await page.getAttribute('#view', 'title')).endsWith('TV Pod'))
+    }
     await shot(id)
     await lap(open, id)
+    assert.ok((await page.getAttribute('#view', 'title')).endsWith('Chase'))
     await page.evaluate(() => document.querySelector('#course').click())
     const record = await page.textContent('#picker [aria-current] em')
     assert.equal(record, records.at(-1))
@@ -203,11 +230,17 @@ try {
   await load()
   assert.equal(await page.textContent('#best'), records[0])
   await shot('mobile')
+  const toggle = await page.locator('#guide').boundingBox()
+  await page.mouse.click(toggle.x + 10, toggle.y + 10)
+  assert.equal(await guideOn(), false)
+  await page.mouse.click(toggle.x + 10, toggle.y + 10)
+  assert.equal(await guideOn(), true)
   await page.evaluate(() => {
     document.querySelector('#car').click()
     window.tick()
   })
   assert.equal(await page.textContent('#best'), records[1])
+  for (let i = 0; i < 3; i++) await page.keyboard.press('c')
   const pedal = await page.locator('[data-key="ArrowUp"]').boundingBox()
   await page.mouse.move(pedal.x + 5, pedal.y + 5)
   await page.mouse.down()
@@ -235,7 +268,7 @@ try {
   await shot('basic')
   assert.deepEqual(errors, [])
   console.log(
-    'Verified loading progress, four keyboard laps on three circuits, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
+    'Verified loading progress, TV Pod, racing line and braking cues, four keyboard laps on three circuits, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
     records,
   )
 } finally {
