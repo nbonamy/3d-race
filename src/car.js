@@ -567,7 +567,7 @@ export function positionCar(scene, car, race) {
   const base = new Matrix4()
     .makeRotationFromEuler(new Euler(road.pitch, -road.yaw, 0, 'YXZ'))
     .setPosition(point(race.s, race.offset, 0.001))
-    .multiply(new Matrix4().makeRotationY(-race.heading - race.turn * 0.081))
+    .multiply(new Matrix4().makeRotationY(-race.bodyHeading))
   const { ride } = race
   const tilt = new Matrix4()
     .makeRotationFromEuler(new Euler(ride.pitch, 0, ride.roll))
@@ -576,7 +576,9 @@ export function positionCar(scene, car, race) {
   scene.model.updateTransform(car.body, car.pose)
   if (car.open) {
     const cockpit = car.steeringPose.makeRotationX(-0.56).setPosition(0, 0.819, -0.348)
-    cockpit.multiply(new Matrix4().makeRotationZ(-race.steer * 1.1)).premultiply(car.pose)
+    cockpit
+      .multiply(new Matrix4().makeRotationZ(-race.steer * Math.min(1.1, 10 * race.steeringLock)))
+      .premultiply(car.pose)
     scene.model.updateTransform(car.steering, cockpit)
     const digit = digits[gear(race.speed, true)]
     for (const [i, segment] of car.segments.entries())
@@ -598,7 +600,12 @@ export function positionCar(scene, car, race) {
   }
   for (const [i, w] of car.wheels.entries()) {
     const radius = car.open ? tyreRadius(w.z < 0) : 0.352
-    const rotation = new Euler((-race.spin * 0.352) / radius, w.z < 0 ? -race.steer * 0.28 : 0, 0, 'YXZ')
+    const rotation = new Euler(
+      (-race.spin * 0.352) / radius,
+      w.z < 0 ? -race.steer * race.steeringLock : 0,
+      0,
+      'YXZ',
+    )
     const wheelMatrix = new Matrix4()
       .makeRotationFromEuler(rotation)
       .setPosition(w.side * halfTrack(car.open, w.z < 0), radius + ride.contact[i], w.z)

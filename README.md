@@ -14,7 +14,7 @@ Press **L** or select **Racing line** in the pause menu to see the suggested pat
 
 Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
 
-Try [Formula 53 at Monaco in the sun](http://127.0.0.1:5187/?car=formula&circuit=monaco&weather=sunny). Press **C** three times for TV Pod. Watch the gear display and shift lights on the steering wheel. Both wings flatten automatically on fast straights and return to cornering mode when you lift, brake or steer.
+Try [Formula 53 at Monaco in the sun](http://127.0.0.1:5187/?car=formula&circuit=monaco&weather=sunny). Press **C** three times for TV Pod. Watch the gear display and shift lights on the steering wheel. At [Monaco](https://www.formula1.com/en/latest/article/the-risk-perspective-how-f1-drivers-engineers-and-strategists-tackle-the-monaco-grand-prix.2GImf5MWJqGNRgUx7ZhNh8), the wings stay in corner mode for the whole lap. At Monza and Col de Brume they flatten on fast straights and return to corner mode when you lift, brake or steer.
 
 ## Local play
 
@@ -47,8 +47,12 @@ Run `node tools/textures.js` to regenerate the original road, terrain, tunnel an
 
 ## Formula 53
 
-Rainline’s original single-seater draws on the [2026 FIA technical regulations](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_17_-_2026-04-28.pdf) and [Pirelli’s tyre specifications](https://press.pirelli.com/pirelli-reveals-2026-f1-tyres-a-fresh-logo-design-and-new-compounds/). It has a 3.4 m wheelbase, a 1.9 m stance, eight forward gears, active wings and three rear lights. The simplified hybrid model tapers electric power at high speed. Acceleration and handling are tuned for time trials.
+Rainline’s original single-seater draws on the [2026 FIA technical regulations](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_17_-_2026-04-28.pdf) and [Pirelli’s tyre specifications](https://press.pirelli.com/pirelli-reveals-2026-f1-tyres-a-fresh-logo-design-and-new-compounds/). It has a 3.4 m wheelbase, a 1.9 m stance, eight forward gears, active wings and three rear lights. The simplified hybrid model tapers electric power at high speed. Downforce increases grip in fast corners. Braking and turning share the tyres’ available grip, so brake hardest while straight. In rain, the drained wheel tracks have more grip than the surrounding asphalt. The racing line accounts for both the water and the speed of the car.
+
+The handling model is tuned for time trials. Reference points include [Brembo’s 2026 Monaco braking simulations](https://www.brembo.com/en/motorsport/formula1/2026/facts-monaco-2026), [Pirelli’s wet tyre descriptions](https://www.pirelli.com/tyres/en-ww/motorsport/car/formula-1) and [cornering estimates from public telemetry](https://datafield.dev/formula-one-analytics/part-01/chapter-03/).
 
 ## Circuit sources
+
+The Formula 53 guide follows reconstructions of the 2026 pole laps by [Kimi Antonelli in Monaco](https://www.youtube.com/watch?v=h42iD4tm4OA) and [Pierre Gasly at Monza](https://www.youtube.com/watch?v=EITo7M9RKMA). The onboards show the drivers’ positioning, with [OpenF1 pedal traces](https://openf1.org/docs/#car-data) providing timing references. Rainline fits the paths to its road widths and calculates braking cues from your speed and available grip. The GT 27 and Col de Brume guides follow the rubber on the road.
 
 Monaco and Monza use smoothed outlines adapted from Tomislav Bacinger’s [F1 circuits dataset](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2) under the [MIT license](public/circuits-LICENSE.txt). Lap lengths follow the Formula 1 guides for [Monaco](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-circuit-de-monaco.vFsmfGHr6RWyLFtxi58wi) and [Monza](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-autodromo-nazionale-monza.51PKqBRlxNs0fzLWQzsnd0). The [Monaco event map](https://api.fia.com/sites/default/files/dossier_media_2025_gb_-_bat2.pdf#page=9) informed the placement of landmarks. Elevation, road widths and scenery are artistic approximations.

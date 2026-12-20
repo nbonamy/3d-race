@@ -1,3 +1,4 @@
+import { racingLine } from '../src/pavement.js'
 import test from 'node:test'
 import { driveLap } from './lap.js'
 import assert from 'node:assert/strict'
@@ -82,3 +83,106 @@ for (const { id } of circuits)
         }
       },
     )
+
+test('Formula follows the 2026 pole lap approaches, apexes and exits on the real circuits', () => {
+  for (const [id, stations] of Object.entries({
+    monza: [
+      [520, -4],
+      [624, 3.8],
+      [660, -3.6],
+      [760, 4],
+      [1140, 3.5],
+      [1700, 4],
+      [1835, -3.5],
+      [1875, 3.6],
+      [2070, -4],
+      [2260, 3.5],
+      [2420, -4],
+      [2570, 3.5],
+      [3560, 4],
+      [3640, -3.7],
+      [3740, 3.3],
+      [3830, -3.7],
+      [3970, 4],
+      [4700, -4],
+      [4860, 3.6],
+      [5030, -3],
+    ],
+    monaco: [
+      [101, -2.5],
+      [137, 2.4],
+      [200, -2.5],
+      [585, 2.5],
+      [704, -2.4],
+      [835, 2.5],
+      [1010, -2.5],
+      [1063, 2.5],
+      [1160, 2.4],
+      [1197, -2.5],
+      [1280, 2.4],
+      [1330, -2.4],
+      [1370, 2.4],
+      [1450, -2.5],
+      [1810, 2.4],
+      [1950, 2.5],
+      [2029, -2],
+      [2050, 2],
+      [2230, 2.5],
+      [2310, -2.5],
+      [2465, -2.4],
+      [2506, 2.4],
+      [2633, 2.1],
+      [2661, -2.1],
+      [2820, -2.3],
+      [2858, 2.4],
+      [2946, 2.4],
+      [2976, -2.2],
+    ],
+  })) {
+    selectCircuit(id)
+    const guide = createGuide()
+    for (const [s, expected] of stations) {
+      const offset = guide.offset(s, true)
+      assert.ok(offset * Math.sign(expected) >= Math.abs(expected), id + ' at ' + s + ' m, offset ' + offset)
+    }
+    for (let i = 0; i < length; i++) {
+      const x = guide.offset(i, true)
+      assert.ok(Math.abs(x) < halfWidth - 1.1)
+      assert.ok(Math.abs(x - guide.offset(i - 1, true)) < 0.42)
+    }
+    assert.equal(guide.offset(-1, true), guide.offset(length - 1, true))
+    assert.equal(guide.offset(0, true), guide.offset(length, true))
+  }
+})
+
+test('GT and both cars at Brume retain the rubber-based guide', () => {
+  for (const { id } of circuits) {
+    selectCircuit(id)
+    const guide = createGuide()
+    for (let s = 0; s < length; s += 19) {
+      let x = 0
+      for (let i = -21; i <= 21; i++) x += racingLine(s + i) * (22 - Math.abs(i))
+      assert.ok(Math.abs(guide.offset(s, false) - x / 484) < 1e-5)
+      if (id === 'brume') assert.equal(guide.offset(s, true), guide.offset(s, false))
+    }
+  }
+})
+
+test('switching cars on the grid moves the guide even when all arrows stay green', () => {
+  selectCircuit('monza')
+  const guide = racingGuide()
+  const b = createModelBuilder(1)
+  guide.build(b)
+  const model = b.finish()
+  const positions = model.geometry.attributes.position.array
+  const race = { s: 0, speed: 0, open: false, sunny: true }
+  guide.update(model, race, true)
+  const gt = positions.slice()
+  race.open = true
+  guide.update(model, race, true)
+  assert.ok(positions.some((x, i) => Math.abs(x - gt[i]) > 3))
+  race.open = false
+  guide.update(model, race, true)
+  assert.deepEqual(positions, gt)
+  model.geometry.dispose()
+})

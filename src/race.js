@@ -1,10 +1,11 @@
+import { film, lateralGrip, brakingGrip, straightMode } from './tyres.js'
 import { Ride } from './ride.js'
 import { at, length, angle, halfWidth, rail } from './track.js'
 
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
 export const gripFactor = (sunny) => (sunny ? 1.14 : 1)
-export const brakeForce = (open, sunny = false) => (open ? 18 : 13) * gripFactor(sunny)
+export const gtBrakes = (sunny) => 13 * gripFactor(sunny)
 export const topSpeed = (open) => (open ? 96 : 76)
 
 // Solo time trial. Use the normal 2026 electrical power ceiling without overtake mode.
@@ -54,11 +55,16 @@ export class Race {
   reset() {
     this.s = this.offset = this.heading = this.steer = this.speed = this.turn = this.spin = 0
     this.aero = 0
+    this.steeringLock = 0.28
     this.time = this.reverseDelay = this.impact = this.acceleration = 0
     this.ride = new Ride(this.open)
     this.lap = 1
     this.last = null
     this.started = this.braking = false
+  }
+
+  get bodyHeading() {
+    return this.heading + this.turn * (this.open ? 0.032 : 0.081)
   }
 
   // Integrate in the road's tangent frame. Distance remains unwrapped when reversing.
@@ -71,35 +77,46 @@ export class Race {
     this.braking = gas < 0 && v > 0
     if (this.braking) this.reverseDelay = 0.45
     else this.reverseDelay = gas < 0 ? Math.max(0, this.reverseDelay - dt) : 0
+    const formula = this.open && !dirt
+    const v2 = v * v
+    const water = formula && !this.sunny ? film(this.s, this.offset) : 0
+    const straight =
+      formula &&
+      gas > 0 &&
+      !input &&
+      Math.abs(this.steer) < 0.08 &&
+      straightMode(v2, road.curve, at(this.s + 25).curve)
+    this.aero = ease(this.aero, straight ? 1 : 0, straight ? 10 : 22, dt)
+    this.steer = ease(this.steer, input, formula ? (input ? 11 : 19) : input ? 7 : 11, dt)
+    const grip = dirt ? 8 : formula ? lateralGrip(v2, water, this.aero) : 16.5 * gripFactor(this.sunny)
+    const lateral = grip * (this.braking ? (formula ? 0.81 : 0.83) : 1)
+    const limit = Math.min(Math.abs(v) * 0.14, lateral / Math.max(1, Math.abs(v)))
+    // Keep steering taps precise and unwind the yaw quickly on release.
+    // Bicycle steering angle at the current cornering limit, plus tyre slip.
+    if (this.open) this.steeringLock = Math.min(0.28, Math.atan((3.4 * lateral) / Math.max(1, v2)) + 0.052)
+
+    const target =
+      this.steer * Math.sign(v) * limit * (formula ? 1.28 : 1.45) +
+      road.curve * v * 0.34 -
+      this.heading * 1.28
+    this.turn = ease(this.turn, clamp(target, -limit, limit), dirt ? 4 : formula ? 18 : 9, dt)
     let drive = 0
     if (gas > 0) drive = v < 0 ? 13 : thrust(this.open, v)
-    else if (this.braking) drive = -brakeForce(this.open, this.sunny)
+    else if (this.braking) drive = -(this.open ? brakingGrip(v2, water, this.aero) : gtBrakes(this.sunny))
     else if (gas < 0 && !this.reverseDelay) drive = -4
-    // Flatten both wings on fast straights and close them for braking and turn-in.
-    const straight =
-      this.open &&
-      gas > 0 &&
-      v > 42 &&
-      !input &&
-      Math.abs(road.curve) < 0.0025 &&
-      Math.abs(at(this.s + 25).curve) < 0.004
-    this.aero = ease(this.aero, straight ? 1 : 0, straight ? 10 : 22, dt)
-    const drag = resistance(v * v, this.aero) + (dirt ? Math.abs(v) * 0.52 : 0)
+    if (formula && v > 0) {
+      // Friction ellipse. Ease pedal force as the tyres take cornering load.
+      const share = Math.min(1, Math.abs(this.turn * v) / grip)
+      const remaining = Math.sqrt(1 - share * share)
+      if (this.braking) drive *= remaining
+      else if (gas > 0) drive = Math.min(drive, grip * remaining)
+    }
+    const drag = resistance(v2, this.aero) + (dirt ? Math.abs(v) * 0.52 : 0)
     let next = v + dt * (drive - Math.sign(v) * drag - 9.81 * Math.sin(road.pitch))
     if ((!gas || this.braking || this.reverseDelay) && (v * next <= 0 || Math.abs(next) < 0.04)) next = 0
     this.speed = clamp(next, -9, topSpeed(this.open))
     this.acceleration = ease(this.acceleration, (this.speed - v) / dt, 6, dt)
 
-    this.steer = ease(this.steer, input, input ? 7 : 11, dt)
-    // Tyre grip limits yaw rate. A mild self-aligning torque helps keyboard tap steering.
-    const grip =
-      (dirt
-        ? 8
-        : (this.open ? 17.5 + (0.0027 - 0.0008 * this.aero) * v * v : 16.5) * gripFactor(this.sunny)) *
-      (this.braking ? 0.83 : 1)
-    const limit = Math.min(Math.abs(v) * 0.14, grip / Math.max(1, Math.abs(v)))
-    const target = this.steer * Math.sign(v) * limit * 1.45 + road.curve * v * 0.34 - this.heading * 1.28
-    this.turn = ease(this.turn, clamp(target, -limit, limit), dirt ? 4 : 9, dt)
     const ds = (v * Math.cos(this.heading) * dt) / (1 - road.curve * this.offset)
     this.heading = clamp(this.heading + this.turn * dt - angle(at(this.s + ds).yaw - road.yaw), -0.95, 0.95)
     this.offset += v * Math.sin(this.heading) * dt

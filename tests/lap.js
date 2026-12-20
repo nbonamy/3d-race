@@ -15,7 +15,7 @@ export function driveLap(open = false, guide = null, sunny = false) {
     if (guide) {
       // Drive using just the displayed brake call and the line ahead.
       gas = brakeNow(race.speed, guide.predict(race.s, race.speed, open)) ? -1 : 1
-      target = guide.offset(race.s + race.speed * 0.55)
+      target = guide.offset(race.s + race.speed * 0.55, open)
     } else {
       let limit = 65
       for (let j = 0; j < 125; j += 5) {

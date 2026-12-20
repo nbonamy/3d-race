@@ -45,7 +45,7 @@ export class Ride {
     this[key] += this.rates[key] * dt
   }
   update(race, dt) {
-    this.sample(race.s, race.offset, race.heading + race.turn * 0.081)
+    this.sample(race.s, race.offset, race.bodyHeading)
     const [lf, lr, rf, rr] = this.contact
     const load = race.turn * race.speed
     const w = race.open ? 22 : 14
@@ -62,6 +62,6 @@ export class Ride {
     this.spring('pitch', dive + accel * (race.open ? 0.00091 : 0.00215), w, 0.57, dt)
     this.spring('roll', bank + load * (race.open ? 0.00086 : 0.0026), w * 0.96, 0.56, dt)
     this.spring('chase', accel * 0.024, 8, 0.78, dt)
-    this.spring('sway', load * 0.019, 7.5, 0.83, dt)
+    this.spring('sway', load * (race.open ? 0.011 : 0.019), race.open ? 10 : 7.5, 0.83, dt)
   }
 }

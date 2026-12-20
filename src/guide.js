@@ -1,7 +1,9 @@
 import { Euler, Matrix4 } from 'three'
-import { at, length, point, angle } from './track.js'
+import { poleLine } from './circuits/pole-lines.js'
+import { circuit, at, length, point, angle } from './track.js'
 import { racingLine, roadHeight } from './pavement.js'
-import { brakeForce, thrust, topSpeed, gripFactor, resistance } from './race.js'
+import { lateralGrip, brakingGrip, straightMode, film } from './tyres.js'
+import { gtBrakes, thrust, topSpeed, gripFactor, resistance } from './race.js'
 
 export const cue = { go: 0, prepare: 1, brake: 2 }
 const horizon = 160
@@ -17,9 +19,11 @@ export function createGuide(sunny = false) {
     for (let j = 1 - radius; j < radius; j++) x += rubber[wrap(i + j)] * (radius - Math.abs(j))
     return x / (radius * radius)
   })
-  function offset(s) {
+  const pole = poleLine(circuit.id)
+  function offset(s, open = false) {
+    const path = open && pole ? pole : offsets
     const i = Math.floor(s)
-    return offsets[wrap(i)] * (1 - (s - i)) + offsets[wrap(i + 1)] * (s - i)
+    return path[wrap(i)] * (1 - (s - i)) + path[wrap(i + 1)] * (s - i)
   }
   const grade = Float32Array.from({ length }, (_, i) => 9.81 * Math.sin(at(i).pitch))
   // Keep the corner speed through the apex, including the last few metres
@@ -29,24 +33,55 @@ export function createGuide(sunny = false) {
     for (let j = 0; j <= 6; j++) k = Math.max(k, Math.abs(at(i + j).curve))
     return k
   })
+  // Measure the Formula path itself, including the distance saved crossing a
+  // chicane. Sample a car length either side to suppress survey noise.
+  const path = pole && Array.from(pole, (x, i) => point(i, x))
+  const metres = path && Float32Array.from(path, (p, i) => p.distanceTo(path[wrap(i + 1)]))
+  const bends =
+    path &&
+    Float32Array.from(path, (b, i) => {
+      const a = path[wrap(i - 6)],
+        c = path[wrap(i + 6)]
+      const ab = Math.atan2(b.x - a.x, a.z - b.z),
+        bc = Math.atan2(c.x - b.x, b.z - c.z)
+      return (Math.abs(angle(bc - ab)) * 2) / (a.distanceTo(b) + b.distanceTo(c))
+    })
+  const water = Float32Array.from({ length }, (_, i) => (sunny ? 0 : film(i, (pole ?? offsets)[i])))
+  // Find the speed at which corner demand meets available grip. Leave room
+  // for changing direction and small corrections through an apex.
+  function cornerLimit(curve, wet) {
+    let lo = 0,
+      hi = topSpeed(true) ** 2
+    for (let i = 0; i < 14; i++) {
+      const v2 = (lo + hi) * 0.5
+      if (curve * v2 > 0.925 * lateralGrip(v2, wet)) hi = v2
+      else lo = v2
+    }
+    return lo
+  }
   // Squared speed makes the braking calculation linear in distance.
   // Carry the next lap's limits backwards across the line. Leave grip
   // for steering under braking and settle the car before turn-in.
   function profile(open) {
     const limit = new Float32Array(length)
-    const lateral = (open ? 16 : 13) * gripFactor(sunny)
-    const brake = brakeForce(open, sunny) * 0.8
+    const traced = open && pole
+
     let next = topSpeed(open) ** 2
     for (let s = length + 400; s >= 0; s--) {
       const i = s % length
       // Resolve broad bends over the distance travelled during turn-in.
       // Short GPS kinks would otherwise erase the Formula car's downforce advantage.
-      const k = curvature[i]
+      let k = curvature[i]
+      if (traced) {
+        k = 0
+        for (let j = 0; j <= 6; j++) k = Math.max(k, bends[wrap(i + j)])
+      }
       const sweep = open && k < 0.01 ? Math.abs(angle(at(i + 41).yaw - at(i - 35).yaw)) / 76 : k
-      const lift = open ? 0.00255 * gripFactor(sunny) : 0
-      const turn = lateral / Math.max(0.0001, Math.min(k, Math.max(k * 0.54, sweep)) - lift)
-      const decel = open ? brake + 0.00075 * next : brake
-      next = Math.min(topSpeed(open) ** 2, turn, next + 2 * (decel + grade[i]))
+      const turn = open
+        ? cornerLimit(Math.min(k, Math.max(k * 0.54, sweep)), water[i])
+        : (13 * gripFactor(sunny)) / Math.max(0.0001, k)
+      const decel = open ? 0.8 * brakingGrip(next, water[i]) + resistance(next) : gtBrakes(sunny) * 0.8
+      next = Math.min(topSpeed(open) ** 2, turn, next + 2 * (decel + grade[i]) * (traced ? metres[i] : 1))
       limit[i] = next
     }
     return limit
@@ -66,12 +101,11 @@ export function createGuide(sunny = false) {
       marks[d] = brake ? cue.brake : cue.go
       const acceleration =
         thrust(open, Math.sqrt(v2)) -
-        resistance(v2, open && v2 > 42 ** 2 && curvature[i] < 0.0025 ? 1 : 0) -
+        resistance(v2, open && straightMode(v2, curvature[i], curvature[(i + 25) % length]) ? 1 : 0) -
         grade[i]
-      v2 = Math.max(
-        v2 - 2 * (brakeForce(open, sunny) + grade[i]),
-        Math.min(limit[next], v2 + 2 * acceleration),
-      )
+      const ds = open && metres ? metres[i] : 1
+      const braking = open ? brakingGrip(v2, water[i]) + resistance(v2) : gtBrakes(sunny)
+      v2 = Math.max(v2 - 2 * ds * (braking + grade[i]), Math.min(limit[next], v2 + 2 * ds * acceleration))
       i = next
     }
     const warning = Math.max(10, v * 0.65)
@@ -128,17 +162,18 @@ export function racingGuide() {
         })
       })
   }
-  function show(model, marker, s, colour) {
-    if (marker.station === s && marker.colour === colour) return
+  function show(model, marker, s, colour, open) {
+    if (marker.station === s && marker.colour === colour && marker.open === open) return
     if (marker.colour !== null && marker.colour !== colour)
       model.updateTransform(marker.shapes[marker.colour], parked)
+    marker.open = open
     marker.station = s
     marker.colour = colour
     if (colour === null) return
-    const x = line.offset(s)
+    const x = line.offset(s, open)
     const p = point(s, x, roadHeight(s, x) + 0.063)
-    const tangent = point(s + 1, line.offset(s + 1))
-      .sub(point(s - 1, line.offset(s - 1)))
+    const tangent = point(s + 1, line.offset(s + 1, open))
+      .sub(point(s - 1, line.offset(s - 1, open)))
       .normalize()
     rotation.set(Math.asin(tangent.y), -Math.atan2(tangent.x, -tangent.z), 0)
     pose.makeRotationFromEuler(rotation).setPosition(p).multiply(lift)
@@ -157,7 +192,7 @@ export function racingGuide() {
     const first = Math.ceil((race.s + start) / step)
     for (let i = first; i < first + slots; i++) {
       const s = i * step
-      show(model, markers[((i % slots) + slots) % slots], s, line.state(s - race.s))
+      show(model, markers[((i % slots) + slots) % slots], s, line.state(s - race.s), race.open)
     }
     return brakeIn
   }
