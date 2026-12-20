@@ -1,0 +1,481 @@
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow/latin-800-italic.css';
+@import '@fontsource/barlow-condensed/latin-600-italic.css';
+@import '@fontsource/barlow-condensed/latin-700-italic.css';
+:root {
+  --acid: #deff3d;
+  --pad: clamp(18px, 3vw, 58px);
+  --race: 'Barlow Condensed', sans-serif;
+  color: #fff;
+  font:
+    600 14px Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  user-select: none;
+  touch-action: none;
+}
+body {
+  overflow: hidden;
+}
+main,
+#loading,
+#break {
+  position: fixed;
+  inset: 0;
+}
+main {
+  pointer-events: none;
+  background: linear-gradient(#05081577, transparent 23% 67%, #04081299);
+  text-shadow: 0 2px 6px #0508118a;
+}
+header,
+nav,
+.clock,
+#map,
+#gauge,
+footer,
+#notice,
+#touch {
+  position: absolute;
+}
+header,
+.clock {
+  top: var(--pad);
+}
+header,
+#map {
+  left: var(--pad);
+}
+h1,
+h2 {
+  font:
+    italic 800 32px/0.94 Barlow,
+    sans-serif;
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+h1 svg {
+  height: 0.74em;
+  color: var(--acid);
+  margin-right: 0.24em;
+}
+.course,
+footer,
+.record,
+nav,
+.clock div,
+#studio {
+  display: flex;
+  align-items: center;
+}
+.course {
+  gap: 10px;
+  font-size: 12px;
+  margin-top: 12px;
+}
+.course i {
+  width: 18px;
+  height: 12px;
+  background: linear-gradient(90deg, #3069d2 33%, #fff 33% 66%, #ff4a56 66%);
+}
+.course span {
+  color: #ced5e1;
+  border-left: 1px solid #ffffff66;
+  padding-left: 10px;
+}
+nav {
+  left: var(--pad);
+  top: calc(var(--pad) + 77px);
+  gap: 5px;
+}
+button {
+  border: none;
+  background: #0a122363;
+  color: white;
+  cursor: pointer;
+  pointer-events: auto;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  padding: 12px 18px;
+  border-radius: 4px;
+  touch-action: none;
+}
+nav button {
+  height: 35px;
+  width: 35px;
+  padding: 8px;
+}
+button:not([data-key]):hover,
+button.held,
+#resume,
+#save {
+  background: var(--acid);
+  color: #101823;
+}
+button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+[aria-pressed='true'] .off,
+[aria-pressed='false'] .on {
+  display: none;
+}
+.clock {
+  right: var(--pad);
+  text-align: right;
+}
+.clock div {
+  justify-content: flex-end;
+  gap: 16px;
+}
+.clock b,
+#gear {
+  background: var(--acid);
+  color: #090e18;
+  text-shadow: none;
+  transform: skew(-9deg);
+}
+.clock b {
+  font: italic 800 14px Barlow;
+  letter-spacing: 0.03em;
+  padding: 4px 9px;
+}
+time {
+  font: italic 600 40px/0.95 var(--race);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.record {
+  margin-top: 11px;
+  font-size: 12px;
+  color: #d4deeb;
+}
+.record time {
+  font-size: 23px;
+}
+#map {
+  width: clamp(110px, 11vw, 194px);
+  bottom: var(--pad);
+  filter: drop-shadow(0 1px 5px #000b);
+}
+#route,
+#done {
+  fill: none;
+  stroke: #ffffffaf;
+  stroke-width: 15;
+  stroke-linejoin: round;
+}
+#done {
+  stroke: var(--acid);
+}
+#dot {
+  fill: var(--acid);
+  stroke: #101622;
+  stroke-width: 8;
+}
+#gauge {
+  right: var(--pad);
+  bottom: var(--pad);
+  width: clamp(180px, 16vw, 285px);
+  font-size: clamp(18px, 1.6vw, 28.5px);
+  height: 7.92em;
+}
+#gauge svg {
+  width: 100%;
+  filter: drop-shadow(0 1px 4px #0008);
+}
+#speed {
+  position: absolute;
+  right: 39%;
+  bottom: 1.2rem;
+  font: italic 700 4.1em/1 var(--race);
+  letter-spacing: -0.025em;
+}
+#gauge small {
+  position: absolute;
+  right: 40%;
+  bottom: 0;
+  font-size: 0.58em;
+}
+#gear {
+  position: absolute;
+  bottom: 1.25em;
+  left: 67%;
+  padding: 0 0.2em 0.06em;
+  font: italic 700 1.48em/1.12 var(--race);
+  min-width: 0.63em;
+  text-align: center;
+  border-radius: 2px;
+}
+footer,
+#notice {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+footer {
+  gap: 25px;
+  bottom: calc(var(--pad) + 5px);
+  font-size: 12px;
+  transition: opacity 0.4s;
+}
+.driving footer {
+  opacity: 0;
+}
+kbd {
+  display: inline-block;
+  font: 600 16px/25px Barlow;
+  border-radius: 4px;
+  border: 1px solid #fff9;
+  background: #09132261;
+  min-width: 25px;
+  text-align: center;
+  margin-right: 4px;
+}
+#notice {
+  top: 13%;
+  font: italic 600 26px var(--race);
+  color: var(--acid);
+}
+#loading,
+#break {
+  display: grid;
+  place-content: center;
+  background: #090e18;
+  gap: 12px;
+}
+#loading {
+  background:
+    radial-gradient(ellipse at 38% 20%, #243855 0, transparent 70%),
+    linear-gradient(155deg, #141f32, #060a12 82%);
+  gap: 14px;
+}
+#loading strong {
+  display: flex;
+  align-items: center;
+  gap: 0.14em;
+  font:
+    italic 800 min(17vw, 22vh, 104px)/1 Barlow,
+    sans-serif;
+  letter-spacing: -0.04em;
+  margin-bottom: 0.09em;
+}
+#loading svg {
+  height: 0.69em;
+  color: var(--acid);
+}
+#loading progress {
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  transform: skewX(-24deg);
+  background: #ffffff24;
+  border: none;
+}
+#loading progress::-webkit-progress-bar {
+  background: transparent;
+}
+#loading progress::-webkit-progress-value {
+  background: var(--acid);
+}
+#loading progress::-moz-progress-bar {
+  background: var(--acid);
+}
+#loading div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: #c7d7e9;
+  font-size: clamp(11px, 1vw, 14px);
+}
+#percent {
+  font: italic 700 1.4em var(--race);
+  color: var(--acid);
+}
+#break {
+  background: #080e1dc9;
+  text-align: center;
+}
+h2 {
+  margin-bottom: 18px;
+}
+#studio {
+  position: fixed;
+  bottom: var(--pad);
+  left: var(--pad);
+  right: var(--pad);
+  justify-content: space-between;
+  font-size: 12px;
+  text-shadow: 0 1px 4px #030913;
+}
+body:not(.photo) #studio,
+body:not(.paused) #break,
+.photo main,
+.paused main,
+#touch {
+  display: none;
+}
+.photo canvas {
+  cursor: grab;
+}
+@media (max-width: 980px) {
+  footer {
+    gap: 10px;
+    font-size: 10px;
+  }
+  kbd {
+    min-width: 19px;
+    line-height: 20px;
+    font-size: 14px;
+  }
+  #gauge {
+    font-size: 15px;
+    width: 150px;
+  }
+  #map {
+    width: 90px;
+  }
+}
+@media (pointer: coarse), (max-width: 740px) {
+  #touch {
+    display: flex;
+    bottom: 16px;
+    justify-content: space-between;
+    left: 12px;
+    right: 12px;
+  }
+  #touch button {
+    background: #0b122699;
+    border: 1px solid #fff5;
+    width: 65px;
+    height: 56px;
+    padding: 0;
+    vertical-align: middle;
+    font-size: 12px;
+  }
+  #touch button.held {
+    background: var(--acid);
+    color: #101823;
+  }
+  #touch div:first-child button {
+    font-size: 25px;
+  }
+  #map,
+  #gauge {
+    bottom: 86px;
+  }
+  footer,
+  #studio span,
+  .course span {
+    display: none;
+  }
+}
+@media (max-height: 550px), (max-width: 620px) {
+  :root {
+    --pad: 14px;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  time {
+    font-size: 26px;
+  }
+  .clock div {
+    gap: 7px;
+  }
+  .record time {
+    font-size: 18px;
+  }
+  .clock b,
+  .record,
+  .course {
+    font-size: 10px;
+  }
+  .course,
+  .record {
+    margin-top: 7px;
+  }
+  nav {
+    top: 68px;
+  }
+  nav button {
+    width: 29px;
+    height: 29px;
+    padding: 6px;
+  }
+  #map {
+    width: 68px;
+  }
+  #gauge {
+    width: 114px;
+    font-size: 11.4px;
+  }
+  #speed {
+    bottom: 11px;
+  }
+  #notice {
+    top: 26%;
+    font-size: 17px;
+  }
+}
+#car {
+  width: auto;
+  padding: 0 10px;
+  font-size: 12px;
+}
+#car:after {
+  content: ' ⇄';
+  font-size: 15px;
+}
+.driving #car {
+  display: none;
+}
+
+/* Keep the circuit visible in the chase view. */
+.driving {
+  --pad: clamp(14px, 1.55vw, 36px);
+}
+.driving header {
+  display: none;
+}
+.driving nav {
+  top: var(--pad);
+}
+.driving nav button {
+  background: #070d1866;
+}
+.driving nav button:hover {
+  color: var(--acid);
+}
+.driving #map {
+  transform: scale(0.71);
+  transform-origin: bottom left;
+}
+.driving #gauge {
+  transform: scale(0.84);
+  transform-origin: bottom right;
+}
+.driving .clock {
+  transform: scale(0.82);
+  transform-origin: top right;
+}
+.driving .record {
+  margin-top: 6px;
+}
+.driving main {
+  background: linear-gradient(#05081541, transparent 19% 73%, #04081255);
+}
+@media (max-width: 620px) {
+  .driving nav {
+    gap: 3px;
+  }
+  .driving #gauge,
+  .driving #map {
+    transform: none;
+  }
+}

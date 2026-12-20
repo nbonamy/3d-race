@@ -1,0 +1,367 @@
+import { lettering, wrapLettering } from './lettering.js'
+
+const carbon = [0.016, 0.02, 0.025, 9],
+  black = [0.003, 0.003, 0.004, 8],
+  chrome = [0.72, 0.76, 0.81, 24],
+  graphite = [0.208, 0.224, 0.256, 24]
+const flame = [1.14, 0.103, 0.015, 27],
+  ivory = [1, 0.86, 0.65, 27],
+  lamp = [4.6, 0.073, 0.042, 28]
+const sides = [-1, 1],
+  axle = [0, 0, Math.PI / 2]
+
+export function slick(b, s) {
+  // Rounded wet tires with five longitudinal rain channels and fine side ribs.
+  const profile = [
+    [-0.186, 0.235],
+    [-0.186, 0.304],
+    [-0.178, 0.33],
+    [-0.158, 0.346],
+    [-0.146, 0.349],
+  ]
+  for (let i = -2; i <= 2; i++) {
+    const x = i * 0.056
+    profile.push([x - 0.009, 0.352], [x - 0.004, 0.345], [x + 0.004, 0.345], [x + 0.009, 0.352])
+  }
+  profile.push([0.146, 0.35], [0.158, 0.346], [0.178, 0.33], [0.186, 0.304], [0.186, 0.235])
+  b.patch(
+    80,
+    profile.length - 1,
+    (u, v) => {
+      const [x, r] = profile[Math.round(v * (profile.length - 1))]
+      return [x, r * Math.sin(u * Math.PI * 2), r * Math.cos(u * Math.PI * 2)]
+    },
+    [0.166, 0.152, 0.14, 24],
+  )
+  for (let i = -2; i <= 2; i++) {
+    b.ring(i * 0.056, 0, 0, 0.346, 0.0045, [0.024, 0.025, 0.027, 8], [0, Math.PI / 2, 0], 48)
+  }
+  b.ring(s * 0.188, 0, 0, 0.285, 0.004, ivory, [0, Math.PI / 2, 0])
+  b.cyl(-s * 0.163, 0, 0, 0.242, 0.028, carbon, 0.242, axle, 36)
+  b.cyl(s * 0.17, 0, 0, 0.245, 0.024, carbon, 0.245, axle, 36)
+  b.ring(s * 0.18, 0, 0, 0.216, 0.013, chrome, [0, Math.PI / 2, 0])
+  for (let i = 0; i < 9; i++) {
+    const a = (2 * Math.PI * i) / 9
+    b.box(s * 0.18, 0.123 * Math.cos(a), 0.123 * Math.sin(a), 0.02, 0.185, 0.021, chrome, 0, [a + 0.19, 0, 0])
+  }
+  for (const r of [0.246, 0.267, 0.305]) b.ring(s * 0.187, 0, 0, r, 0.0025, black, [0, Math.PI / 2, 0], 64)
+  b.cyl(s * 0.191, 0, 0, 0.059, 0.028, graphite, 0.059, axle, 16)
+  b.cyl(s * 0.206, 0, 0, 0.041, 0.018, flame, 0.041, axle, 6)
+  b.cyl(s * 0.217, 0, 0, 0.022, 0.008, chrome, 0.022, axle, 12)
+  b.cyl(s * 0.223, 0, 0, 0.014, 0.006, black, 0.014, axle, 12)
+}
+
+// Sweep an asymmetric section over the intakes and into the coke-bottle tail.
+function sidepod(b, s) {
+  const skin = (u, t, raise = 0) => {
+    const a = 2 * Math.PI * u
+    const signed = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.62)
+    const w = 0.232 + 0.041 * Math.sin(Math.PI * t) - 0.066 * t ** 6
+    const x = 0.49 - 0.026 * t - 0.071 * t ** 6 + w * signed(Math.cos(a))
+    const y =
+      0.462 +
+      0.06 * t +
+      0.055 * Math.sin(t * 2.35) +
+      (0.262 + 0.038 * t) * signed(Math.sin(a)) -
+      0.073 * t ** 7
+    return [s * x, y + raise, -0.43 + 1.695 * t]
+  }
+  b.patch(48, 24, skin, flame)
+  for (const [a, w, mat] of [
+    [0.301, 0.04, ivory],
+    [0.345, 0.012, carbon],
+    [0.03, 0.024, ivory],
+  ]) {
+    b.patch(5, 24, (u, t) => skin(a + u * w, t, 0.005), mat)
+  }
+  for (const t of [0, 1]) {
+    b.patch(
+      48,
+      1,
+      (u, v) => {
+        const [x, y, z] = skin(u, t)
+        return [x * v + s * (t ? 0.39 : 0.49) * (1 - v), y * v + (t ? 0.49 : 0.462) * (1 - v), z]
+      },
+      carbon,
+    )
+  }
+  b.round(s * 0.492, 0.485, -0.434, 0.377, 0.332, 0.036, 0.017, black)
+  for (let i = -3; i <= 3; i++) b.box(s * 0.492 + 0.046 * i, 0.488, -0.455, 0.007, 0.302, 0.018, carbon)
+  b.round(s * 0.426, 0.637, 1.26, 0.322, 0.232, 0.057, 0.027, black)
+  for (let i = 0; i < 5; i++)
+    b.round(s * 0.426, 0.553 + i * 0.04, 1.296, 0.284, 0.012, 0.059, 0.006, graphite, [-0.28, 0, 0])
+  for (let i = 0; i < 7; i++) {
+    const t = 0.29 + i * 0.039
+    b.patch(9, 1, (u, v) => skin(0.158 + 0.113 * u, t + 0.024 * v, 0.005), black)
+    b.patch(9, 1, (u, v) => skin(0.158 + 0.113 * u, t + 0.024 + 0.007 * v, 0.012 - 0.009 * v), graphite)
+  }
+  wrapLettering(
+    b,
+    '53',
+    (u, v) => skin(0.25 - s * (u - 0.5) * 0.136, 0.821 - v * 0.183, 0.007),
+    [2.2, 2.2, 2.2],
+  )
+  wrapLettering(
+    b,
+    'KESTREL',
+    (u, v) => {
+      const t = 0.397 - s * (u - 0.5) * 0.59
+      const [x, y, z] = skin(0, t)
+      return [x + s * 0.004, y + (v - 0.5) * 0.135, z]
+    },
+    ivory,
+  )
+  // Rear nacelle surrounds the louvred cooler outlet.
+  b.patch(
+    28,
+    9,
+    (u, t) => {
+      const a = 2 * Math.PI * u,
+        w = 0.208 - 0.137 * t
+      return [
+        s * (0.395 - 0.166 * t + w * Math.cos(a)),
+        0.518 - 0.035 * t + (0.224 - 0.088 * t) * Math.sin(a),
+        1.241 + t * 0.446,
+      ]
+    },
+    flame,
+  )
+  b.round(s * 0.439, 0.777, 1.303, 0.288, 0.137, 0.129, 0.054, black)
+  for (let i = 0; i < 3; i++)
+    b.box(s * 0.439, 0.734 + 0.032 * i, 1.379, 0.259, 0.009, 0.042, graphite, 0, [-0.3, 0, 0])
+}
+
+function transaxle(b) {
+  // Gearcase, dampers, heat shields and the inner pickup points.
+  b.round(0, 0.394, 1.809, 0.354, 0.405, 0.42, 0.076, graphite)
+  b.round(0, 0.495, 2.018, 0.302, 0.173, 0.073, 0.03, carbon)
+  b.round(0, 0.487, 2.062, 0.224, 0.103, 0.02, 0.009, graphite)
+  b.ring(0, 0.496, 2.078, 0.031, 0.006, chrome, [Math.PI / 2, 0, 0], 16)
+  for (const s of sides) {
+    b.rod([s * 0.09, 0.569, 1.779], [s * 0.101, 0.582, 1.986], 0.018, chrome)
+    b.rod([s * 0.146, 0.38, 1.959], [s * 0.294, 0.38, 1.93], 0.044, chrome)
+    b.rod([s * 0.295, 0.38, 1.93], [s * 0.659, 0.36, 1.75], 0.022, graphite)
+    b.rod([s * 0.659, 0.36, 1.75], [s * 0.715, 0.36, 1.72], 0.024, chrome)
+    for (const y of [0.442, 0.544])
+      b.cyl(s * 0.122, y, 2.062, 0.012, 0.016, chrome, 0.012, [Math.PI / 2, 0, 0], 6)
+    b.rod([s * 0.128, 0.355, 1.736], [s * 0.726, 0.352, 1.55], 0.035, graphite)
+    b.rod([s * 0.218, 0.373, 1.946], [s * 0.28, 0.373, 1.938], 0.047, [0.25, 0.285, 0.34, 9])
+    b.rod([s * 0.27, 0.373, 1.94], [s * 0.28, 0.373, 1.938], 0.049, chrome)
+    b.rod([s * 0.169, 0.355, 1.736], [s * 0.24, 0.355, 1.714], 0.048, chrome)
+    for (const y of [0.24, 0.49]) {
+      const end = [s * 0.728, y, 1.606]
+      const root = [s * 0.154, y + 0.063, 1.926]
+      b.rod(root, end, 0.024, graphite, 0.014)
+      b.rod(root, [s * 0.218, y + 0.056, 1.89], 0.027, chrome)
+      b.rod([s * 0.673, y + 0.006, 1.636], end, 0.017, chrome)
+      b.rod([s * 0.15, y, 1.147], end, 0.017, carbon)
+      b.oval(...end, 0.035, 0.038, 0.036, chrome, null, 8)
+    }
+    b.rod([s * 0.177, 0.594, 1.844], [s * 0.711, 0.239, 1.61], 0.012, chrome)
+    b.rod([s * 0.165, 0.589, 1.84], [s * 0.318, 0.5, 1.779], 0.028, graphite)
+    b.rod([s * 0.091, 0.317, 2.054], [s * 0.632, 0.216, 1.889], 0.012, chrome)
+    b.rod([s * 0.066, 0.211, 2.093], [s * 0.617, 0.369, 1.888], 0.011, graphite)
+    b.rod([s * 0.137, 0.455, 1.856], [s * 0.244, 0.746, 1.928], 0.022, carbon)
+    b.rod([s * 0.24, 0.723, 1.924], [s * 0.248, 0.768, 1.936], 0.026, chrome)
+    b.cyl(s * 0.225, 0.595, 1.62, 0.061, 0.252, chrome, 0.054, [Math.PI / 2, 0, 0])
+    b.cyl(s * 0.225, 0.595, 1.751, 0.048, 0.016, black, 0.048, [Math.PI / 2, 0, 0])
+    b.ring(s * 0.225, 0.595, 1.749, 0.053, 0.005, [0.47, 0.34, 0.188, 24], [Math.PI / 2, 0, 0])
+    b.box(s * 0.36, 0.281, 1.81, 0.59, 0.018, 0.349, carbon, 0, [-0.114, 0, 0])
+  }
+  b.round(0, 0.297, 2.041, 0.148, 0.247, 0.155, 0.023, graphite)
+  b.round(0, 0.297, 2.12, 0.121, 0.207, 0.019, 0.009, [0.124, 0.004, 0.002, 9])
+  for (let i = -1; i <= 1; i++)
+    for (let j = 0; j < 6; j++)
+      b.cyl(i * 0.035, 0.214 + j * 0.033, 2.136, 0.0115, 0.014, lamp, 0.0115, [Math.PI / 2, 0, 0], 10)
+  const ramp = (x, v) => 0.071 + v * v * (0.05 + 0.064 * Math.sin(5.2 * x) ** 2)
+  b.patch(
+    32,
+    8,
+    (u, v) => {
+      const x = (2 * u - 1) * 0.674
+      return [x, ramp(x, v), 1.2 + v * 0.913]
+    },
+    carbon,
+  )
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.215
+    b.patch(1, 8, (u, v) => [x, 0.036 + u * (ramp(x, v) - 0.036), 1.2 + v * 0.913], carbon)
+  }
+}
+
+export function formula(b) {
+  b.round(0, 0.098, 0.28, 1.56, 0.084, 2.38, 0.038, carbon)
+  b.round(0, 0.29, 0.12, 0.646, 0.414, 3.54, 0.12, carbon)
+  // Nose cap, wing stays and recessed front hubs.
+  b.oval(0, 0.23, -2.55, 0.105, 0.09, 0.058, flame)
+  for (const s of sides) {
+    b.box(s * 0.085, 0.15, -2.445, 0.029, 0.16, 0.185, carbon, 0, [-0.21, 0, 0])
+    b.cyl(s * 0.71, 0.352, -1.588, 0.13, 0.087, carbon, 0.13, axle, 28)
+    b.box(s * 0.93, 0.279, -2.41, 0.039, 0.022, 0.43, ivory, 0, [0.1, 0, 0])
+    for (let i = 0; i < 3; i++) {
+      b.box(s * (0.636 + i * 0.084), 0.139, -2.48, 0.014, 0.094, 0.27, carbon, 0, [0.16, 0, 0])
+      b.box(s * (0.427 + i * 0.048), 0.308, -0.54, 0.023, 0.228, 0.033, carbon, 0, [-0.28, 0, 0])
+    }
+  }
+  // Tailored monocoque cross sections from the tapered nose to the gearbox.
+  const stations = [
+    [-2.55, 0.105, 0.23, 0.09],
+    [-2.41, 0.138, 0.26, 0.115],
+    [-1.42, 0.192, 0.421, 0.196],
+    [-0.62, 0.31, 0.491, 0.21],
+    [-0.32, 0.37, 0.474, 0.21],
+    [0.26, 0.377, 0.51, 0.229],
+    [0.45, 0.341, 0.615, 0.426],
+    [0.548, 0.305, 0.656, 0.523],
+    [0.777, 0.273, 0.674, 0.478],
+    [1.56, 0.156, 0.475, 0.25],
+    [1.97, 0.115, 0.39, 0.115],
+  ]
+  b.patch(
+    40,
+    stations.length - 1,
+    (u, v) => {
+      const [z, w, h, r] = stations[Math.round(v * (stations.length - 1))]
+      const a = u * Math.PI * 2
+      return [w * Math.cos(a), h + r * Math.sin(a), z]
+    },
+    flame,
+  )
+  for (const side of sides) {
+    for (const [angle, span, mat] of [
+      [0.66, 0.35, ivory],
+      [1.025, 0.046, carbon],
+    ]) {
+      b.patch(
+        5,
+        stations.length - 1,
+        (u, v) => {
+          const [z, w, h, r] = stations[Math.round(v * (stations.length - 1))]
+          const a = angle + u * span
+          return [side * (w + 0.004) * Math.cos(a), h + (r + 0.004) * Math.sin(a), z]
+        },
+        mat,
+      )
+    }
+    sidepod(b, side)
+  }
+  transaxle(b)
+  b.rod([0, 1.08, 0.506], [0, 1.274, 0.54], 0.035, carbon)
+  b.cyl(0, 1.278, 0.609, 0.017, 0.024, [0.13, 0.14, 0.15, 8], 0.017, [Math.PI / 2, 0, 0], 10)
+  b.round(0, 1.278, 0.54, 0.308, 0.055, 0.12, 0.021, black)
+  // The number sits on the sloping centre fin.
+  b.round(0, 1.014, 1.003, 0.174, 0.087, 0.171, 0.01, carbon, [0.502, 0, 0])
+  lettering(b, '53', 0, 1.056, 1.026, 0.082, [2.8, 2.6, 2.35], -1.068)
+  b.round(0, 0.687, -0.012, 0.507, 0.178, 0.794, 0.088, black)
+  b.oval(0, 0.749, 0.08, 0.23, 0.118, 0.254, carbon)
+  b.oval(0, 0.856, 0.115, 0.165, 0.191, 0.167, ivory)
+  b.oval(0, 0.892, 0.058, 0.173, 0.089, 0.16, [0.006, 0.032, 0.052, 27])
+  b.oval(0, 0.996, 0.112, 0.127, 0.063, 0.133, flame)
+  b.oval(0, 1.058, 0.426, 0.152, 0.117, 0.092, flame)
+  b.oval(0, 1.058, 0.398, 0.128, 0.093, 0.08, black)
+  b.rod([0, 0.66, -0.533], [0, 0.91, -0.373], 0.022, carbon)
+  b.tube(
+    [
+      [-0.306, 0.762, 0.306],
+      [-0.281, 0.87, -0.172],
+      [0, 0.91, -0.373],
+      [0.281, 0.87, -0.172],
+      [0.306, 0.762, 0.306],
+    ],
+    0.031,
+    carbon,
+  )
+  for (const s of sides) {
+    b.rod([s * 0.316, 0.61, -0.32], [s * 0.531, 0.757, -0.33], 0.016, chrome)
+    b.round(s * 0.572, 0.754, -0.33, 0.168, 0.075, 0.106, 0.028, ivory)
+    b.round(s * 0.572, 0.754, -0.274, 0.148, 0.066, 0.015, 0.007, [1.32, 1.51, 1.77, 9])
+    b.rod([s * 0.043, 1.263, 0.548], [s * 0.101, 1.256, 0.554], 0.012, ivory)
+    const z = -1.588
+    // Taper both wishbones to the upright, with pickups inside the nose.
+    for (const level of [0, 1]) {
+      const upright = [s * 0.717, 0.244 + level * 0.205, z]
+      const mounts = [
+        [s * 0.09, 0.24 + level * 0.153, z - 0.454],
+        [s * 0.094, 0.282 + level * 0.212, z + 0.398],
+      ]
+      for (const root of mounts) {
+        b.rod(root, upright, 0.022, carbon, 0.016)
+        const collar = root.map((v, i) => v + 0.16 * (upright[i] - v))
+        b.rod(root, collar, 0.026, graphite)
+      }
+      b.oval(...upright, 0.05, 0.034, 0.033, graphite, null, 10)
+    }
+    const pushrod = [s * 0.111, 0.536, z + 0.16]
+    b.rod(pushrod, [s * 0.715, 0.246, z], 0.017, graphite)
+    b.rod(pushrod, [s * 0.193, 0.497, z + 0.138], 0.024, chrome)
+    b.rod([s * 0.133, 0.388, z + 0.256], [s * 0.708, 0.345, z + 0.07], 0.011, chrome)
+    b.round(s * 0.94, 0.186, -2.36, 0.031, 0.233, 0.52, 0.014, flame, [0.093, 0, 0])
+    b.group(s * 0.958, 0.181, -2.366, (s * Math.PI) / 2, () => lettering(b, '53', 0, 0, 0.002, 0.122, ivory))
+    // Taper the endplates into the main plane, leaving a louvred outer edge.
+    b.patch(
+      1,
+      12,
+      (u, v) => [
+        s * (0.65 + 0.026 * v),
+        0.51 + 0.457 * v + 0.05 * (1 - u),
+        1.806 - 0.139 * v + u * (0.39 + 0.186 * v),
+      ],
+      carbon,
+    )
+    for (let i = 0; i < 4; i++)
+      b.box(s * 0.673, 0.828 + i * 0.037, 1.926, 0.019, 0.011, 0.319, graphite, 0, [0.101, 0, 0])
+    for (const y of [0.816, 0.91])
+      b.cyl(s * 0.61, y, 2.256, 0.009, 0.012, chrome, 0.009, [Math.PI / 2, 0, 0], 6)
+  }
+  // Swept multi-element front wing. The centre section dips under the crash structure.
+  for (let i = 0; i < 3; i++) {
+    b.patch(
+      40,
+      18,
+      (u, v) => {
+        const x = (u - 0.5) * 1.88,
+          a = 2 * Math.PI * v
+        const lift = 0.034 * Math.sin(3.2 * x) ** 2
+        const edge = Math.cos(a)
+        return [
+          x,
+          0.093 + i * 0.052 + 0.017 * Math.sin(a) + (0.029 + 0.008 * i) * edge + lift,
+          -2.523 + i * 0.14 + 0.105 * edge + 0.031 * x * x,
+        ]
+      },
+      i === 1 ? ivory : carbon,
+    )
+  }
+  // Wrap the number over the inclined nose between two measured stations.
+  wrapLettering(
+    b,
+    '53',
+    (u, v) => {
+      const a = Math.PI / 2 + (u - 0.5) * 1.27,
+        t = 0.208 + 0.193 * v
+      return [
+        (0.144 + 0.054 * t) * Math.cos(a),
+        0.26 + 0.161 * t + (0.123 + 0.081 * t) * Math.sin(a),
+        -2.41 + 0.99 * t,
+      ]
+    },
+    [0.023, 0.024, 0.038],
+  )
+  b.patch(
+    24,
+    18,
+    (u, v) => {
+      const x = 1.328 * (u - 0.5),
+        a = 2 * Math.PI * v
+      return [
+        x,
+        0.736 + 0.024 * Math.sin(a) + 0.045 * Math.cos(a) + x * x * 0.039,
+        1.928 + 0.234 * Math.cos(a),
+      ]
+    },
+    graphite,
+  )
+  b.round(0, 0.855, 2.133, 1.32, 0.157, 0.208, 0.016, [0.008, 0.013, 0.024, 8], [-0.068, 0, 0])
+  b.round(0, 0.936, 2.144, 1.32, 0.016, 0.217, 0.007, flame)
+  lettering(b, 'KESTREL', 0, 0.855, 2.248, 0.113, [3, 2.12, 0.46])
+}
