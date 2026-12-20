@@ -67,12 +67,18 @@ test('disabling the line removes all markers and clears the braking prompt', () 
 })
 
 for (const { id } of circuits)
-  test(id + ' can be driven using only the racing line and brake prompts for both cars', () => {
-    selectCircuit(id)
-    const guide = createGuide()
-    for (const open of [false, true]) {
-      const { race, maxOffset } = driveLap(open, guide)
-      assert.equal(race.lap, 2)
-      assert.ok(maxOffset < halfWidth - 1, 'keep all four wheels on the road, peak offset ' + maxOffset)
-    }
-  })
+  for (const sunny of [true, false])
+    test(
+      id +
+        (sunny ? ' dry' : ' wet') +
+        ' can be driven using only the racing line and brake prompts for both cars',
+      () => {
+        selectCircuit(id)
+        const guide = createGuide(sunny)
+        for (const open of [false, true]) {
+          const { race, maxOffset } = driveLap(open, guide, sunny)
+          assert.equal(race.lap, 2)
+          assert.ok(maxOffset < halfWidth - 1, 'keep all four wheels on the road, peak offset ' + maxOffset)
+        }
+      },
+    )

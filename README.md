@@ -1,16 +1,20 @@
 # Rainline
 
-Race at dusk on Col de Brume, Monaco or Monza. Click the circuit name or press **T** to choose a track. Select the GT 27 or Formula 53 on the grid, then accelerate to start the clock. Each car keeps a separate best lap for every circuit in this browser.
+Choose your car, circuit and weather, then select **Start race**. Accelerate to start the clock. Press **T** or click the circuit name to set up a new time trial.
+
+**Sunny** gives you a dry track with more grip and later braking points. **Rain** brings wet tarmac, spray and a twilight sky. **Random** picks one when the race loads. Restarting keeps the same conditions. Your browser saves separate best laps for each car, circuit and weather combination.
 
 | Circuit | Length | Highlights |
 | --- | ---: | --- |
-| [Col de Brume](http://127.0.0.1:5187/?circuit=brume) | 2.39 km | Hill crests, sweeping bends and a wet downhill braking zone |
+| [Col de Brume](http://127.0.0.1:5187/?circuit=brume) | 2.39 km | Hill crests, sweeping bends and a downhill braking zone |
 | [Monaco](http://127.0.0.1:5187/?circuit=monaco) | 3.337 km | Casino Square, the hotel hairpin, the tunnel and Port Hercule |
 | [Monza](http://127.0.0.1:5187/?circuit=monza) | 5.793 km | Parkland straights, tight chicanes and the banking overpass before Ascari |
 
-Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed and car. Your browser remembers the setting across circuits.
+Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits.
 
 Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
+
+Try [Formula 53 at Monaco in the sun](http://127.0.0.1:5187/?car=formula&circuit=monaco&weather=sunny). Press **C** three times for TV Pod. Watch the gear display and shift lights on the steering wheel. Both wings flatten automatically on fast straights and return to cornering mode when you lift, brake or steer.
 
 ## Local play
 
@@ -24,7 +28,7 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 | --- | --- |
 | Arrow keys or WASD | Accelerate, brake and steer |
 | Hold brake after stopping | Reverse |
-| T | Choose a circuit from the grid or during a lap |
+| T | Set up a new game |
 | V | Switch cars on the grid |
 | C | Cycle chase, wide, hood and TV Pod views |
 | L | Toggle the racing line and braking points |
@@ -40,6 +44,10 @@ Touch controls appear on small screens and touch devices.
 Run `npm test` for handling and timing tests. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive both cars and all three circuits in the production build. Set `SHOTS` to an existing directory to save screenshots.
 
 Run `node tools/textures.js` to regenerate the original road, terrain, tunnel and spray textures. Run `node tools/atlas.js` with Playwright Chromium installed to regenerate the foliage and lettering. Run `node tools/facades.js` to regenerate the window and grandstand textures.
+
+## Formula 53
+
+Rainline’s original single-seater draws on the [2026 FIA technical regulations](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_17_-_2026-04-28.pdf) and [Pirelli’s tyre specifications](https://press.pirelli.com/pirelli-reveals-2026-f1-tyres-a-fresh-logo-design-and-new-compounds/). It has a 3.4 m wheelbase, a 1.9 m stance, eight forward gears, active wings and three rear lights. The simplified hybrid model tapers electric power at high speed. Acceleration and handling are tuned for time trials.
 
 ## Circuit sources
 

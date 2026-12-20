@@ -1,7 +1,7 @@
-import { axleZ, halfTrack } from './ride.js'
-import { rpm } from './race.js'
-import { formula, slick, shiftLights } from './formula.js'
-import { Euler, Matrix4 } from 'three'
+import { axleZ, halfTrack, tyreWidth, tyreRadius } from './ride.js'
+import { gear, rpm } from './race.js'
+import { formula, slick, shiftLights, sleeve, gearDisplay, steeringWheel, wingFlaps } from './formula.js'
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { lettering } from './lettering.js'
 import { at, point } from './track.js'
 
@@ -23,6 +23,12 @@ export function vehicle(open = false) {
     open,
     body: {},
     pose: new Matrix4(),
+    steering: {},
+    steeringPose: new Matrix4(),
+    frontFlap: {},
+    rearFlap: {},
+    arms: sides.map((side) => ({ side })),
+    segments: Array.from({ length: 7 }, () => ({})),
     lights: Array.from({ length: open ? 13 : 0 }, () => ({})),
     wheels: sides.flatMap((side) => axles.map((z) => ({ side, z, blur: {} }))),
   }
@@ -510,28 +516,50 @@ function wheel(b, s) {
   b.cyl(s * 0.192, 0, 0, 0.032, 0.014, lime, 0.032, axle, 6)
   b.cyl(s * 0.201, 0, 0, 0.017, 0.007, carbon, 0.017, axle, 12)
 }
-export function buildCar(b, car) {
+export function buildCar(b, car, sunny = false) {
   b.movable(car.body, () => {
     if (car.open) return formula(b)
     shell(b)
     canopy(b)
     tail(b)
   })
-  if (car.open) shiftLights(b, car.lights)
+  if (car.open) {
+    b.movable(car.steering, () => steeringWheel(b))
+    for (const arm of car.arms) b.movable(arm, () => sleeve(b))
+    gearDisplay(b, car.segments)
+    wingFlaps(b, car)
+    shiftLights(b, car.lights)
+  }
   for (const w of car.wheels) {
-    b.movable(w, () => (car.open ? slick(b, w.side) : wheel(b, w.side)))
+    b.movable(w, () => (car.open ? slick(b, w.side, w.z < 0, sunny) : wheel(b, w.side)))
     // At speed a concentric face replaces individual spokes in the exposure.
     b.movable(w.blur, () => {
       const radius = car.open ? 0.205 : 0.251
-      const x = w.side * (car.open ? 0.194 : 0.177)
+      const x = w.side * (car.open ? tyreWidth(w.z < 0) / 2 - 0.011 : 0.177)
       b.cyl(x, 0, 0, radius, 0.006, [0.104, 0.112, 0.128, 3], radius, [0, 0, half], 48)
       for (const f of [0.4, 0.64, 0.76, 0.9]) b.ring(x, 0, 0, radius * f, 0.004, carbon, [0, half, 0])
     })
   }
 }
+// Seven-segment instrument, clockwise from the top bar with the centre bar last.
+const digits = {
+  1: 'bc',
+  2: 'abdeg',
+  3: 'abcdg',
+  4: 'bcfg',
+  5: 'acdfg',
+  6: 'acdefg',
+  7: 'abc',
+  8: 'abcdefg',
+  R: 'eg',
+}
+const up = new Vector3(0, 1, 0)
 const below = new Matrix4().makeTranslation(0, -100, 0)
 export function park(scene, car) {
-  for (const part of [car.body, ...car.lights, ...car.wheels, ...car.wheels.map((w) => w.blur)])
+  const cockpit = car.open
+    ? [car.steering, car.frontFlap, car.rearFlap, ...car.arms, ...car.segments, ...car.lights]
+    : []
+  for (const part of [car.body, ...cockpit, ...car.wheels, ...car.wheels.map((w) => w.blur)])
     scene.model.updateTransform(part, below)
 }
 export function positionCar(scene, car, race) {
@@ -547,15 +575,33 @@ export function positionCar(scene, car, race) {
   car.pose.multiplyMatrices(base, tilt)
   scene.model.updateTransform(car.body, car.pose)
   if (car.open) {
-    const count = Math.floor((rpm(race.speed) - 4800) / 235)
+    const cockpit = car.steeringPose.makeRotationX(-0.56).setPosition(0, 0.819, -0.348)
+    cockpit.multiply(new Matrix4().makeRotationZ(-race.steer * 1.1)).premultiply(car.pose)
+    scene.model.updateTransform(car.steering, cockpit)
+    const digit = digits[gear(race.speed, true)]
+    for (const [i, segment] of car.segments.entries())
+      scene.model.updateTransform(segment, digit.includes('abcdefg'[i]) ? cockpit : below)
+    for (const arm of car.arms) {
+      // Each wrist follows the wheel while the elbow pivots back into the cockpit.
+      const wrist = new Vector3(arm.side * 0.169, -0.029, 0.041).applyMatrix4(cockpit)
+      const elbow = new Vector3(arm.side * 0.201, 0.62, -0.056).applyMatrix4(car.pose)
+      const rotation = new Quaternion().setFromUnitVectors(up, elbow.sub(wrist).normalize())
+      scene.model.updateTransform(arm, new Matrix4().makeRotationFromQuaternion(rotation).setPosition(wrist))
+    }
+    const front = new Matrix4().makeRotationX(race.aero * 0.32).setPosition(0, 0.17, -2.482)
+    const rear = new Matrix4().makeRotationX(0.26 + race.aero * 1.14).setPosition(0, 0.815, 2.139)
+    scene.model.updateTransform(car.frontFlap, front.premultiply(car.pose))
+    scene.model.updateTransform(car.rearFlap, rear.premultiply(car.pose))
+    const count = Math.floor((rpm(race.speed, true) - 8700) / 285)
     for (const [i, light] of car.lights.entries())
-      scene.model.updateTransform(light, i < count ? car.pose : below)
+      scene.model.updateTransform(light, i < count ? cockpit : below)
   }
   for (const [i, w] of car.wheels.entries()) {
-    const rotation = new Euler(-race.spin, w.z < 0 ? -race.steer * 0.28 : 0, 0, 'YXZ')
+    const radius = car.open ? tyreRadius(w.z < 0) : 0.352
+    const rotation = new Euler((-race.spin * 0.352) / radius, w.z < 0 ? -race.steer * 0.28 : 0, 0, 'YXZ')
     const wheelMatrix = new Matrix4()
       .makeRotationFromEuler(rotation)
-      .setPosition(w.side * halfTrack(car.open), 0.352 + ride.contact[i], w.z)
+      .setPosition(w.side * halfTrack(car.open, w.z < 0), radius + ride.contact[i], w.z)
     const pose = base.clone().multiply(wheelMatrix)
     scene.model.updateTransform(w, pose)
     scene.model.updateTransform(w.blur, Math.abs(race.speed) > 11 ? pose : below)
@@ -567,7 +613,7 @@ export function positionCar(scene, car, race) {
   if (!lamps || !lampColor || !fixtureColor || !fixtureDirection) return base // Basic rendering only supports the LED material.
   lampColor.value.set(1, 1, 1)
   const spread = car.open ? 0.034 : 0.613
-  const beam = car.open ? 0 : 680
+  const beam = car.open || race.sunny ? 0 : 680
   for (const [i, s] of sides.entries()) {
     lamps.value[i].set(s * spread, car.open ? 0.31 : 0.53, car.open ? 2.19 : 2.39).applyMatrix4(base)
     fixtureColor.value[i].set(race.braking ? 0.94 : 0.34, 0.002, 0.001, 1)

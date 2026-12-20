@@ -73,11 +73,16 @@ export function createSound() {
     set(echo.gain, cover * 0.39)
     set(master.gain, enabled && race.started ? 0.27 : 0)
     set(tone.frequency, gas > 0 ? 990 : 360)
-    const hz = rpm(race.speed) / (race.open ? 39 : 60)
+    const hz = rpm(race.speed, race.open) / (race.open ? 49 : 60)
     for (const { source, multiple } of voices) set(source.frequency, hz * multiple)
     const speed = Math.abs(race.speed)
     kerbs(speed, race.ride.kerbs)
     set(filter.frequency, 900 + speed * 24)
-    set(hiss.gain, 0.003 * speed * (1 - 0.82 * cover) + (race.braking ? 0.09 : 0) + race.impact * 0.63)
+    set(
+      hiss.gain,
+      (race.sunny ? 0.0016 : 0.003) * speed * (1 - 0.82 * cover) +
+        (race.braking ? 0.09 : 0) +
+        race.impact * 0.63,
+    )
   }
 }

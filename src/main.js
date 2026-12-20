@@ -2,31 +2,31 @@ import './style.css'
 import { lightGallery } from './circuits/harbour.js'
 import { createEngine } from '@nbonamy/3d'
 import { Vector3, Matrix4 } from 'three'
-import { setupPicker, bestLap, recordKey } from './selection.js'
-import { circuit, shelter, at, point, angle, rail } from './track.js'
+import { setupPicker, bestLap, recordKey, resolveWeather, updateCourse } from './selection.js'
+import { selectCircuit, circuit, shelter, at, point, angle, rail } from './track.js'
 import { world } from './world.js'
 import { vehicle, positionCar, park, mountPod } from './car.js'
 import { shutterFraction } from './ride.js'
 import { racingGuide } from './guide.js'
 import { Race, clamp } from './race.js'
-import { el, hud } from './hud.js'
+import { el, hud, setupMap } from './hud.js'
 import { createSound } from './sound.js'
 import { lens } from './lens.js'
 import { spray } from './spray.js'
 
-const guide = racingGuide()
-const cars = [vehicle(), vehicle(true)],
-  beads = lens(),
-  plume = spray()
+const cars = [vehicle(), vehicle(true)]
 const picker = el('picker')
-const showTracks = setupPicker()
-let car = cars[new URLSearchParams(location.search).get('car') === 'formula' ? 1 : 0],
-  race
+const options = new URLSearchParams(location.search)
+let car = cars[options.get('car') === 'formula' ? 1 : 0]
+let engine, scene, camera, race, guide, plume, beads
+let mode = 'setup',
+  weather,
+  forecast = options.get('weather')
+const showSetup = setupPicker(startRace)
 function selectCar() {
-  race = new Race(bestLap(circuit.id, car.open), car.open)
+  race = new Race(bestLap(circuit.id, car.open, weather), car.open, weather === 'sunny')
   el('car').textContent = car.open ? 'Formula 53' : 'GT 27'
 }
-selectCar()
 const loading = el('loading')
 const canvas = document.querySelector('canvas')
 const rotors = []
@@ -40,8 +40,8 @@ const paint = () => new Promise((resolve) => requestAnimationFrame(() => setTime
 async function loadCircuit() {
   progress(8, 'Starting graphics')
   await paint()
-  const engine = createEngine(canvas)
-  const circuit = world(cars, rotors, guide)
+  engine ??= createEngine(canvas)
+  const circuit = world(cars, rotors, guide, race.sunny)
   progress(18, 'Loading circuit')
   await paint()
   const scene = await engine.load(circuit, {
@@ -54,15 +54,37 @@ async function loadCircuit() {
   await paint()
   return scene
 }
-const scene = await loadCircuit().catch((err) => {
-  el('stage').textContent = 'Unable to load the circuit'
-  el('percent').textContent = ''
-  throw err
-})
-park(scene, cars[car.open ? 0 : 1])
-const camera = scene.camera
-let mode = 'drive'
+async function startRace(config) {
+  mode = 'loading'
+  document.body.classList.remove('paused', 'driving')
+  scene = null
+  document.body.append(loading)
+  progress(0, 'Starting up')
+  forecast = config.weather
+  weather = resolveWeather(forecast)
+  selectCircuit(config.circuit)
+  updateCourse(weather)
+  setupMap()
+  car = cars[config.car === 'formula' ? 1 : 0]
+  selectCar()
+  rotors.length = 0
+  guide = racingGuide()
+  plume = race.sunny ? null : spray()
+  beads = race.sunny ? null : lens()
+  try {
+    scene = await loadCircuit()
+    camera = scene.camera
+    park(scene, cars[car.open ? 0 : 1])
+    resize()
+    restart()
+  } catch (err) {
+    el('stage').textContent = 'Unable to load the circuit'
+    el('percent').textContent = ''
+    throw err
+  }
+}
 function resize() {
+  if (!scene) return
   // Spend the extra pixels on stills while the race clock is frozen.
   const pixels = innerWidth * innerHeight
   const ratio =
@@ -71,7 +93,6 @@ function resize() {
       : Math.min(devicePixelRatio, 1.65, Math.sqrt(2_350_000 / pixels))
   scene.resize(innerWidth, innerHeight, ratio)
 }
-resize()
 addEventListener('resize', resize)
 const keys = new Set()
 const views = ['Chase', 'Wide', 'Hood', 'TV Pod']
@@ -150,19 +171,18 @@ function switchCar() {
   selectCar()
   restart()
 }
-let returnMode
-function chooseCircuit() {
+function newGame() {
   if (mode === 'photo' || picker.open) return
-  returnMode = mode
+  const previousMode = mode
   changeMode('pause')
-  showTracks(car.open)
+  audio?.(race, 0, false)
+  showSetup(car.open, forecast, () => changeMode(previousMode))
 }
-picker.onclose = () => changeMode(returnMode)
 const actions = {
   guide: toggleGuide,
   guideOption: toggleGuide,
-  course: chooseCircuit,
-  tracks: chooseCircuit,
+  course: newGame,
+  tracks: newGame,
   car: switchCar,
   pause,
   photo,
@@ -179,11 +199,14 @@ const actions = {
     link.click()
   },
 }
-for (const [id, fn] of Object.entries(actions)) el(id).onclick = fn
+for (const [id, fn] of Object.entries(actions))
+  el(id).onclick = () => {
+    if (mode !== 'loading' && !picker.open) fn()
+  }
 
 const shortcuts = {
   KeyL: toggleGuide,
-  KeyT: chooseCircuit,
+  KeyT: newGame,
   KeyV: switchCar,
   Escape: pause,
   KeyP: photo,
@@ -204,7 +227,7 @@ function press(code) {
   if (!audio && window.AudioContext) audio = createSound()
 }
 addEventListener('keydown', (e) => {
-  if (picker.open || e.ctrlKey || e.altKey || e.metaKey) return
+  if (picker.open || mode === 'loading' || e.ctrlKey || e.altKey || e.metaKey) return
   const code = inputs[e.code] || e.code
   if (code.startsWith('Arrow') || shortcuts[code]) e.preventDefault()
   if (e.repeat) return
@@ -225,7 +248,7 @@ for (const btn of document.querySelectorAll('[data-key]')) {
 }
 addEventListener('blur', () => {
   keys.clear()
-  if (race.started && mode === 'drive') changeMode('pause')
+  if (race?.started && mode === 'drive') changeMode('pause')
 })
 canvas.onpointerdown = (e) => {
   if (mode === 'photo') canvas.setPointerCapture(e.pointerId)
@@ -295,6 +318,8 @@ function follow(dt) {
 
 let base
 function frame(now) {
+  requestAnimationFrame(frame)
+  if (picker.open || mode === 'loading' || !scene) return
   const dt = previous ? Math.min(0.15, (now - previous) / 1000) : 0
   previous = now
   const gas = Number(keys.has('ArrowUp')) - Number(keys.has('ArrowDown'))
@@ -305,7 +330,7 @@ function frame(now) {
     for (let t = 0; t < dt; t += 1 / 120) race.step(Math.min(dt - t, 1 / 120), gas, steer)
     if (race.best < old)
       try {
-        localStorage.setItem(recordKey(circuit.id, car.open), race.best)
+        localStorage.setItem(recordKey(circuit.id, car.open, weather), race.best)
       } catch {}
     for (const rotor of rotors) {
       const transform = new Matrix4()
@@ -320,14 +345,14 @@ function frame(now) {
   if (mode === 'drive') hud(race, brakeIn)
   audio?.(race, gas, mode === 'drive' && !muted)
   follow(dt)
-  if (base) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds)
-  beads(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
+  if (base) plume?.(scene, base, race, mode === 'drive' ? dt : 0, seconds)
+  beads?.(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
   scene.uniforms.motionBlur.value = mode === 'drive' ? shutterFraction(race.speed, dt) : 0
   scene.render(seconds)
   if (loading.isConnected) {
     progress(100, 'Ready')
     requestAnimationFrame(() => loading.remove())
   }
-  requestAnimationFrame(frame)
 }
+showSetup(car.open, forecast)
 requestAnimationFrame(frame)

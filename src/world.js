@@ -2,7 +2,7 @@ import { roadHeight, hasKerb } from './pavement.js'
 import { village } from './village.js'
 import { lensCapacity } from './lens.js'
 import { capacity } from './spray.js'
-import { horizon } from './horizon.js'
+import { horizon, daylight } from './horizon.js'
 import { lettering } from './lettering.js'
 import { createModelBuilder } from '@nbonamy/3d'
 import { grove } from './grove.js'
@@ -331,7 +331,7 @@ function hills(b, rotors) {
     })
   }
 }
-export function world(cars, rotors, guide) {
+export function world(cars, rotors, guide, sunny = false) {
   const street = circuit.id === 'monaco',
     original = circuit.id === 'brume'
   const lamps = street ? galleryLights : []
@@ -345,7 +345,7 @@ export function world(cars, rotors, guide) {
         hills(b, rotors)
         trackside(b)
       } else monza(b)
-      for (const car of cars) buildCar(b, car)
+      for (const car of cars) buildCar(b, car, sunny)
       guide.build(b)
       return b.finish()
     },
@@ -355,18 +355,18 @@ export function world(cars, rotors, guide) {
       asphalt: 'aggregate.png',
       asphaltWear: original ? 'wear.png' : circuit.id + '.png',
       ...(!original && { facades: 'facades.png' }),
-      sprite: 'mist.png',
+      ...(!sunny && { sprite: 'mist.png' }),
     },
-    sky: horizon,
+    sky: sunny ? daylight : horizon,
     aperture: 0,
-    atmosphere: { cover: 0.67, offset: 0.26 },
+    atmosphere: { cover: sunny ? 0.14 : 0.67, offset: 0.26 },
     environment: { center: street ? [171, 9, -126] : [0, 4, -54], exclude: 24, resolution: 512, far: 500 },
     lighting: {
-      sun: [-0.48, 0.074, -1],
-      sunlight: [0.24, 0.151, 0.121],
-      ambient: street ? 0.62 : 0.405,
-      skyTint: [0.57, 0.608, 0.74],
-      exposure: 0.9,
+      sun: sunny ? [-0.71, 0.83, -0.44] : [-0.48, 0.074, -1],
+      sunlight: sunny ? [2.48, 2.23, 1.81] : [0.24, 0.151, 0.121],
+      ambient: sunny ? 0.79 : street ? 0.62 : 0.405,
+      skyTint: sunny ? [0.82, 0.91, 1.14] : [0.57, 0.608, 0.74],
+      exposure: sunny ? 0.88 : 0.9,
       lamps: Array.from({ length: 4 + lamps.length }, () => [0, 0, 0]),
       lampRange: [0.85, 4],
       shadowRadius: 96,
@@ -383,12 +383,12 @@ export function world(cars, rotors, guide) {
       glassOpacity: 0.49,
       materials: {
         surfaces: [
-          ...(original ? [] : [{ id: 31, texture: 'facades', emission: 2.4 }]),
+          ...(original ? [] : [{ id: 31, texture: 'facades', emission: sunny ? 0 : 2.4 }]),
           ...(street ? [{ id: 23, texture: 'stone', roughness: 0.96, relief: 0.002 }] : []),
         ],
         layers: [
           { id: 26, mask: 'asphaltWear' },
-          { id: 27, flakes: 0.4, beads: 0.6 },
+          { id: 27, flakes: 0.4, beads: sunny ? 0 : 0.6 },
         ],
 
         types: {
@@ -401,18 +401,20 @@ export function world(cars, rotors, guide) {
           tintedGlass: 30,
         },
       },
-      haze: {
-        color: [0.044, 0.066, 0.108],
-        density: street ? 0.00365 : original ? 0.0066 : 0.0047,
-        sunGlow: 0.27,
-      },
+      haze: sunny
+        ? { color: [0.569, 0.746, 0.93], density: 0.00195, sunGlow: 0.18 }
+        : {
+            color: [0.044, 0.066, 0.108],
+            density: street ? 0.00365 : original ? 0.0066 : 0.0047,
+            sunGlow: 0.27,
+          },
       groundShadow: { size: [2.22, 4.7], opacity: 0.93 },
-      lens: { capacity: lensCapacity },
+      lens: sunny ? undefined : { capacity: lensCapacity },
       reflections: { distance: 52, ripple: 1.42, scatter: true },
-      sprites: { capacity, sharp: true, color: [0.54, 0.66, 0.82] },
+      sprites: sunny ? undefined : { capacity, sharp: true, color: [0.54, 0.66, 0.82] },
       volumetrics: false,
       occlusion: { strength: 1.05, temporal: true },
-      asphalt: { tileSize: 4.7, wetness: 1, relief: 0.87 },
+      asphalt: { tileSize: 4.7, wetness: sunny ? 0 : 1, relief: 0.87 },
     },
   }
 }

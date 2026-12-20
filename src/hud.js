@@ -4,13 +4,18 @@ import { circuit, length, at, halfWidth } from './track.js'
 import { formatTime, gear, rpm } from './race.js'
 
 export const el = (id) => document.getElementById(id)
-const { path, map } = outline(circuit)
-for (const id of ['route', 'done']) el(id).setAttribute('d', path)
-el('line').setAttribute(
-  'transform',
-  'translate(' + map(at(0)).join(' ') + ') rotate(' + (at(0).yaw * 180) / Math.PI + ')',
-)
-el('done').setAttribute('pathLength', length)
+let map
+export function setupMap() {
+  const result = outline(circuit)
+  map = result.map
+  const { path } = result
+  for (const id of ['route', 'done']) el(id).setAttribute('d', path)
+  el('line').setAttribute(
+    'transform',
+    'translate(' + map(at(0)).join(' ') + ') rotate(' + (at(0).yaw * 180) / Math.PI + ')',
+  )
+  el('done').setAttribute('pathLength', length)
+}
 const ticks = Array.from({ length: 49 }, (_, i) => {
   const bar = document.createElementNS('http://www.w3.org/2000/svg', 'path')
   bar.setAttribute('d', i % 6 ? 'M101 8v10' : 'M101 5v17')
@@ -32,14 +37,14 @@ export function hud(race, brakeIn) {
   el('dot').setAttribute('cx', x)
   el('dot').setAttribute('cy', y)
   el('done').setAttribute('stroke-dasharray', Math.max(0, race.s) + ' ' + length)
-  const n = Math.floor((rpm(race.speed) * ticks.length) / 8500)
+  const n = Math.floor((rpm(race.speed, race.open) * ticks.length) / (race.open ? 12500 : 8500))
   for (const [i, t] of ticks.entries()) {
     const color = i > 40 ? '#ff5257' : i < n ? '#deff3d' : 'white'
     if (t.getAttribute('stroke') !== color) t.setAttribute('stroke', color)
     t.style.opacity = i < n ? 1 : 0.4
   }
   label('speed', String(Math.round(Math.abs(race.speed) * 3.6)))
-  label('gear', String(gear(race.speed)))
+  label('gear', String(gear(race.speed, race.open)))
   label('time', formatTime(race.time))
   label('best', formatTime(race.best))
   label('lap', 'LAP ' + String(race.lap).padStart(2, '0'))

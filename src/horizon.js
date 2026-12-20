@@ -1,6 +1,6 @@
 // The same atmosphere is sampled by the camera and by the car and road probes.
 // The storm deck is projected onto two altitudes over the engine cloud field.
-export const horizon = `
+const clouds = `
 float cloudBank(vec2 p){
   float f=0.;
   float a=.51;
@@ -11,7 +11,8 @@ float cloudBank(vec2 p){
   }
   return f;
 }
-vec3 atmosphere(vec3 d){
+`
+const stormDeck = `vec3 atmosphere(vec3 d){
   float h=max(.0,d.y);
   vec2 p=d.xz/(.12+h);
   vec2 drift=time*vec2(.0013,.0005);
@@ -46,6 +47,8 @@ vec3 atmosphere(vec3 d){
   c+=vec3(1.,.476,.198)*(.052/(.033+flare))*exp(-flare*4.);
   c+=vec3(1.,.694,.395)*3.8*veilLight*(1.-smoothstep(.006,.0085,flare));
   c+=vec3(.18,.22,.295)*smoothstep(.38,.93,h);
+`
+const mountains = (sunny = false) => `
   if(h>.31)return c;
   vec2 bearing=normalize(d.xz);
   for(int i=0;i<4;i++){
@@ -71,7 +74,29 @@ vec3 atmosphere(vec3 d){
     hill=mix(hill,vec3(.135,.199,.292),smoothstep(.44,.67,lowCloud)*.145*exp(-abs(h-.105+j*.024)*42.));
     float fogline=.024+.046*cloudBank(bearing*4.+drift);
     hill=mix(hill,vec3(.046,.070,.116),.4*(1.-smoothstep(.0,fogline,h)));
+    ${sunny ? 'hill=hill*3.1+vec3(.048,.116,.135)+vec3(.12,.17,.19)*(3.-j);' : ''}
     c=mix(c,hill,1.-smoothstep(ridge-.0016,ridge+.001,d.y));
   }
   return c;
 }`
+
+export const horizon = clouds + stormDeck + mountains()
+
+// Clear Mediterranean daylight with broken cumulus above a pale mountain haze.
+export const daylight =
+  clouds +
+  `
+vec3 atmosphere(vec3 d){
+  float h=max(.0,d.y);
+  vec2 p=d.xz/(.12+h);
+  vec2 drift=time*vec2(.0013,.0005);
+  float west=pow(max(0.,dot(d,solar)),12.);
+  float sunDist=length(d-solar);
+  float cloud=cloudBank(p*1.72+drift+33.);
+  float swell=cloudBank(p*4.9+drift+cloud*.67);
+  float edge=smoothstep(.57,.696,cloud*.75+swell*.25);
+  vec3 c=mix(vec3(.91,1.31,1.84),vec3(.055,.292,.78),smoothstep(.0,.52,h));
+  c=mix(c,vec3(1.98,2.14,2.25)*(.55+.84*swell),edge);
+  c+=vec3(1.,.865,.57)*(.28*west+.056/(.013+sunDist)+8.*(1.-smoothstep(.008,.015,sunDist)));
+` +
+  mountains(true)

@@ -117,11 +117,11 @@ export function spray() {
         const v = Math.random(),
           mist = Math.random() < 0.067
         const film = side < 0 ? left : right
-        const baseX = side * (0.694 + 0.365 * v)
+        const baseX = side * (race.open ? 0.575 + 0.375 * v : 0.694 + 0.365 * v)
         const point = new Vector3(
           baseX,
           0.085,
-          (race.open ? 1.77 : 2.067) + Math.random() * 0.32 + age * race.speed,
+          (race.open ? 1.86 : 2.067) + Math.random() * 0.32 + age * race.speed,
         ).applyMatrix4(base)
         const lift = 0.48 + Math.random() ** 2 * (mist ? 4.1 : 3.6) * (0.43 + amount * 0.36 + film * 0.29)
         const velocity = new Vector3(

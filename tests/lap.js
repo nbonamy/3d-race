@@ -3,9 +3,10 @@ import { Race } from '../src/race.js'
 import { at } from '../src/track.js'
 
 // Plan taps at 10 Hz. Brake for the tightest upcoming radius with room for turn-in.
-export function driveLap(open = false, guide = null) {
-  const race = new Race(Infinity, open),
-    inputs = []
+export function driveLap(open = false, guide = null, sunny = false) {
+  const race = new Race(Infinity, open, sunny),
+    inputs = [],
+    distances = []
   let maxOffset = 0
   for (let i = 0; i < 2300 && race.lap === 1; i++) {
     const road = at(race.s + race.speed * 0.19)
@@ -28,7 +29,8 @@ export function driveLap(open = false, guide = null) {
     const steer = Math.abs(correction) > 0.115 ? Math.sign(correction) : 0
     inputs.push([gas, steer])
     for (let j = 0; j < 12; j++) race.step(1 / 120, gas, steer)
+    distances.push(race.s)
     maxOffset = Math.max(maxOffset, Math.abs(race.offset))
   }
-  return { inputs, maxOffset, race }
+  return { inputs, maxOffset, race, distances }
 }

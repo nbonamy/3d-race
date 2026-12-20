@@ -1,15 +1,21 @@
 import { circuits, circuit } from './track.js'
 import { formatTime } from './race.js'
 
-export const recordKey = (id, open) =>
-  id === 'brume'
-    ? open
-      ? 'sillage:brume:formula'
-      : 'sillage:brume:best'
-    : 'rainline:' + id + ':' + (open ? 'formula' : 'gt')
-export function bestLap(id, open) {
+export function resolveWeather(choice, draw = Math.random) {
+  if (choice === 'random') return draw() < 0.5 ? 'sunny' : 'rain'
+  return choice === 'sunny' ? 'sunny' : 'rain'
+}
+export const recordKey = (id, open, weather = 'rain') =>
+  weather === 'sunny'
+    ? 'rainline:' + id + ':' + (open ? 'formula' : 'gt') + ':sunny'
+    : id === 'brume'
+      ? open
+        ? 'sillage:brume:formula'
+        : 'sillage:brume:best'
+      : 'rainline:' + id + ':' + (open ? 'formula' : 'gt')
+export function bestLap(id, open, weather = 'rain') {
   try {
-    return Number(localStorage.getItem(recordKey(id, open))) || Infinity
+    return Number(localStorage.getItem(recordKey(id, open, weather))) || Infinity
   } catch {
     return Infinity
   }
@@ -29,45 +35,77 @@ export function outline({ route }) {
   const path = 'M' + pts.map((p) => map(p).map(Math.round).join(',')).join('L') + 'Z'
   return { path, map }
 }
-export function setupPicker() {
-  const dialog = document.querySelector('#picker')
-  const course = document.querySelector('#course')
-  const km = (c) => (c.length / 1000).toFixed(c.id === 'brume' ? 2 : 3) + ' km'
+const km = (c) => (c.length / 1000).toFixed(c.id === 'brume' ? 2 : 3) + ' km'
+export function updateCourse(weather) {
   document.title = 'Rainline — ' + circuit.name
   document.body.dataset.track = circuit.id
-  course.innerHTML = '<i></i>' + circuit.name + '<span>' + km(circuit) + '</span><b>⌄</b>'
-  const list = dialog.querySelector('section')
-  return (open) => {
-    list.replaceChildren()
-    for (const c of circuits) {
-      const link = document.createElement('a')
-      const url = new URL(location.href)
-      url.searchParams.set('circuit', c.id)
-      if (open) url.searchParams.set('car', 'formula')
-      else url.searchParams.delete('car')
-      link.href = url.href
-      if (c === circuit) {
-        link.setAttribute('aria-current', 'page')
-        link.onclick = (e) => {
-          e.preventDefault()
-          dialog.close()
-        }
-      }
-      const time = bestLap(c.id, open)
-      link.innerHTML =
-        '<svg viewBox="0 0 680 795"><path d="' +
-        outline(c).path +
-        '"/></svg>' +
-        '<div><strong>' +
-        c.name +
-        '</strong><small>' +
-        km(c) +
-        '</small></div>' +
-        (isFinite(time) ? '<em>' + formatTime(time) + '</em>' : '') +
-        '<b>›</b>'
-      list.append(link)
+  document.body.dataset.weather = weather
+  document.querySelector('canvas').setAttribute('aria-label', circuit.name + ' time trial')
+  document.querySelector('#course').innerHTML =
+    '<i></i>' + circuit.name + '<span>' + km(circuit) + ' · ' + weather + '</span><b>⌄</b>'
+}
+
+export function setupPicker(start) {
+  const dialog = document.querySelector('#picker')
+  const form = document.querySelector('#setup')
+  const back = document.querySelector('#cancelSetup')
+  const maps = new Map()
+  for (const c of circuits) {
+    const label = document.createElement('label')
+    label.innerHTML =
+      '<input type="radio" name="circuit" value="' +
+      c.id +
+      '"/><i class="flag ' +
+      c.id +
+      '"></i>' +
+      c.name +
+      '<small>' +
+      km(c) +
+      '</small>'
+    form.querySelector('#circuits .options').append(label)
+    maps.set(c.id, outline(c).path)
+  }
+  const fields = form.elements
+  function sync() {
+    const track = fields.circuit.value
+    const open = fields.car.value === 'formula'
+    const choice = fields.weather.value
+    for (const [key, value] of [
+      ['cars', fields.car.value],
+      ['circuits', track],
+      ['weather', choice],
+    ]) {
+      const poster = document.querySelector('#' + key + ' .poster')
+      poster.style.backgroundImage =
+        value === 'random' ? 'url("./setup/sunny.webp")' : 'url("./setup/' + value + '.webp")'
+      poster.classList.toggle('shuffle', value === 'random')
     }
-    dialog.querySelector('small').textContent = open ? 'Formula 53' : 'GT 27'
+    form.querySelector('#circuits path').setAttribute('d', maps.get(track))
+    const best =
+      choice === 'random'
+        ? Math.min(bestLap(track, open, 'sunny'), bestLap(track, open))
+        : bestLap(track, open, choice)
+    document.querySelector('#record').textContent = formatTime(best)
+  }
+  form.onchange = sync
+  form.onsubmit = (e) => {
+    e.preventDefault()
+    const config = Object.fromEntries(new FormData(form))
+    dialog.close()
+    start(config)
+  }
+  back.onclick = () => dialog.requestClose()
+  return (open, choice, cancel) => {
+    back.hidden = !cancel
+    fields.car.value = open ? 'formula' : 'gt'
+    fields.weather.value = ['sunny', 'rain', 'random'].includes(choice) ? choice : 'rain'
+    fields.circuit.value = circuit.id
+    sync()
+    dialog.oncancel = (e) => {
+      if (!cancel) e.preventDefault()
+      else cancel()
+    }
     dialog.showModal()
+    form.querySelector('#start').focus({ preventScroll: true })
   }
 }

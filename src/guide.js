@@ -1,13 +1,13 @@
 import { Euler, Matrix4 } from 'three'
-import { at, length, point } from './track.js'
+import { at, length, point, angle } from './track.js'
 import { racingLine, roadHeight } from './pavement.js'
-import { brakeForce, thrust } from './race.js'
+import { brakeForce, thrust, topSpeed, gripFactor, resistance } from './race.js'
 
 export const cue = { go: 0, prepare: 1, brake: 2 }
 const horizon = 160
 export const brakeNow = (speed, distance) => speed > 4 && distance <= speed * 0.24
 
-export function createGuide() {
+export function createGuide(sunny = false) {
   const wrap = (s) => ((s % length) + length) % length
   const radius = 22
   const rubber = Float32Array.from({ length }, (_, i) => racingLine(i))
@@ -34,13 +34,19 @@ export function createGuide() {
   // for steering under braking and settle the car before turn-in.
   function profile(open) {
     const limit = new Float32Array(length)
-    const lateral = open ? 16 : 13
-    const brake = brakeForce(open) * 0.8
-    let next = 76 ** 2
-    for (let s = length + 320; s >= 0; s--) {
+    const lateral = (open ? 16 : 13) * gripFactor(sunny)
+    const brake = brakeForce(open, sunny) * 0.8
+    let next = topSpeed(open) ** 2
+    for (let s = length + 400; s >= 0; s--) {
       const i = s % length
-      const turn = lateral / curvature[i]
-      next = Math.min(76 ** 2, turn, next + 2 * (brake + grade[i]))
+      // Resolve broad bends over the distance travelled during turn-in.
+      // Short GPS kinks would otherwise erase the Formula car's downforce advantage.
+      const k = curvature[i]
+      const sweep = open && k < 0.01 ? Math.abs(angle(at(i + 41).yaw - at(i - 35).yaw)) / 76 : k
+      const lift = open ? 0.00255 * gripFactor(sunny) : 0
+      const turn = lateral / Math.max(0.0001, Math.min(k, Math.max(k * 0.54, sweep)) - lift)
+      const decel = open ? brake + 0.00075 * next : brake
+      next = Math.min(topSpeed(open) ** 2, turn, next + 2 * (decel + grade[i]))
       limit[i] = next
     }
     return limit
@@ -58,8 +64,14 @@ export function createGuide() {
       const slowing = limit[i] - limit[next] > 6
       const brake = v2 > limit[i] + 30 || (slowing && v2 >= limit[i] - 1)
       marks[d] = brake ? cue.brake : cue.go
-      const acceleration = thrust(open, Math.sqrt(v2)) - 0.32 - 0.00085 * v2 - grade[i]
-      v2 = Math.max(v2 - 2 * (brakeForce(open) + grade[i]), Math.min(limit[next], v2 + 2 * acceleration))
+      const acceleration =
+        thrust(open, Math.sqrt(v2)) -
+        resistance(v2, open && v2 > 42 ** 2 && curvature[i] < 0.0025 ? 1 : 0) -
+        grade[i]
+      v2 = Math.max(
+        v2 - 2 * (brakeForce(open, sunny) + grade[i]),
+        Math.min(limit[next], v2 + 2 * acceleration),
+      )
       i = next
     }
     const warning = Math.max(10, v * 0.65)
@@ -139,7 +151,7 @@ export function racingGuide() {
       return Infinity
     }
     visible = true
-    line ??= createGuide()
+    line ??= createGuide(race.sunny)
     const brakeIn = line.predict(race.s, race.speed, race.open)
     const step = length / Math.round(length / spacing)
     const first = Math.ceil((race.s + start) / step)

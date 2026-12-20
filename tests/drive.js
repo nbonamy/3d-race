@@ -3,7 +3,8 @@ import { PNG } from 'pngjs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
-import { selectCircuit } from '../src/track.js'
+import { createGuide } from '../src/guide.js'
+import { selectCircuit, tunnel } from '../src/track.js'
 import { createKerbSound } from '../src/sound.js'
 import { driveLap } from './lap.js'
 import { formatTime } from '../src/race.js'
@@ -79,7 +80,9 @@ try {
       { polling: 20, timeout: 20000 },
     )
     const stages = await page.evaluate(() => window.stages)
-    assert.ok(stages.length >= 8, 'loading should show real intermediate stages')
+    // Cached textures can settle in the same mutation batch on subsequent races.
+    for (const stage of [8, 18, 66, 90, 100])
+      assert.ok(stages.includes(stage), 'Missing ' + stage + '% in ' + stages)
     assert.deepEqual(
       stages,
       [...stages].sort((a, b) => a - b),
@@ -89,9 +92,22 @@ try {
       for (let i = 0; i < 10; i++) window.tick()
     })
   }
+  async function start(config = {}) {
+    await page.evaluate((config) => {
+      for (const [name, value] of Object.entries(config))
+        document.querySelector('#setup input[name="' + name + '"][value="' + value + '"]').click()
+      window.stages = []
+      document.querySelector('#start').click()
+    }, config)
+    await waitForGrid()
+  }
   const load = async () => {
     await page.goto(server.resolvedUrls.local[0])
-    await waitForGrid()
+    await page.waitForFunction(() => document.querySelector('#picker').open, null, { polling: 20 })
+    assert.equal(await page.locator('#setup input:checked').count(), 3)
+    await shot('setup-' + page.viewportSize().width)
+    await start()
+    assert.equal(await page.getAttribute('body', 'data-weather'), 'rain')
   }
   const shot = async (label) => {
     if (process.env.SHOTS)
@@ -114,10 +130,11 @@ try {
     await shot(view.toLowerCase().replace(' ', '-'))
   }
   const records = []
-  async function lap(open, id = 'brume') {
+  async function lap(open, id = 'brume', sunny = false) {
     selectCircuit(id)
-    const prefix = id === 'brume' ? '' : id + '-'
-    const { inputs, race } = driveLap(open)
+    const prefix = (sunny ? 'sunny-' : '') + (id === 'brume' ? '' : id + '-')
+    const { inputs, race, distances } = driveLap(open, createGuide(sunny), sunny)
+    let peak = 0
     records.push(formatTime(race.best))
     const held = new Set()
     assert.equal(await guideOn(), true)
@@ -144,10 +161,19 @@ try {
         window.tick()
         return document.querySelector('#braking').textContent
       })
+      if (sunny && id === 'monaco' && distances[i] > tunnel[0] && distances[i] < tunnel[1]) {
+        const speed = Number(await page.textContent('#speed'))
+        if (speed > 300 && peak <= 300) await shot('sunny-tunnel')
+        peak = Math.max(peak, speed)
+      }
       if (/^Brake in [0-9]+ m$/.test(message)) warned = true
       if (message === 'Brake' && warned) braking = true
       if ([55, 94, 186, 270, 352, 460, 522, 601, 710].includes(i))
         await shot(prefix + (open ? 'formula' : 'corner') + i)
+    }
+    if (sunny && id === 'monaco') {
+      console.log('Monaco tunnel peak', peak, 'km/h')
+      assert.ok(peak > 300)
     }
     assert.ok(braking, id + ' should count down to a braking point')
     assert.equal(await page.textContent('#lap'), 'LAP 02')
@@ -206,10 +232,7 @@ try {
       await page.evaluate(() => document.querySelector('#tracks').click())
     }
     await shot('choose-' + id)
-    const link = '#picker a[href*="circuit=' + id + '"]'
-    const url = await page.getAttribute(link, 'href')
-    await Promise.all([page.waitForURL(url), page.evaluate((s) => document.querySelector(s).click(), link)])
-    await waitForGrid()
+    await start({ circuit: id })
     assert.equal(await page.textContent('#car'), open ? 'Formula 53' : 'GT 27')
     assert.equal(await page.textContent('#best'), formatTime(Infinity))
     if (open) {
@@ -221,11 +244,24 @@ try {
     await lap(open, id)
     assert.ok((await page.getAttribute('#view', 'title')).endsWith('Chase'))
     await page.evaluate(() => document.querySelector('#course').click())
-    const record = await page.textContent('#picker [aria-current] em')
+    const record = await page.textContent('#record')
     assert.equal(record, records.at(-1))
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.body.classList.contains('paused'), null, { polling: 20 })
   }
+  await page.keyboard.press('t')
+  await start({ car: 'formula', circuit: 'monaco', weather: 'sunny' })
+  assert.equal(await page.getAttribute('body', 'data-weather'), 'sunny')
+  assert.equal(await page.textContent('#best'), formatTime(Infinity))
+  await lap(true, 'monaco', true)
+  await page.keyboard.press('t')
+  await start({ weather: 'random' })
+  const weather = await page.getAttribute('body', 'data-weather')
+  assert.ok(['sunny', 'rain'].includes(weather))
+  await page.keyboard.press('r')
+  await page.evaluate(() => window.tick())
+  assert.equal(await page.getAttribute('body', 'data-weather'), weather)
+  assert.equal(await page.textContent('#best'), records[weather === 'rain' ? 2 : 4])
   await page.setViewportSize({ width: 390, height: 844 })
   await load()
   assert.equal(await page.textContent('#best'), records[0])
@@ -268,7 +304,7 @@ try {
   await shot('basic')
   assert.deepEqual(errors, [])
   console.log(
-    'Verified loading progress, TV Pod, racing line and braking cues, four keyboard laps on three circuits, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
+    'Verified loading progress, TV Pod, racing line and braking cues, setup, weather, five keyboard laps on three circuits, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
     records,
   )
 } finally {

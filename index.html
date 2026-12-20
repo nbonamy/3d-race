@@ -30,7 +30,7 @@
             /></svg
           >RAINLINE
         </h1>
-        <button id="course" class="course" title="Choose circuit (T)" aria-haspopup="dialog"></button>
+        <button id="course" class="course" title="New game (T)" aria-haspopup="dialog"></button>
       </header>
       <section class="clock">
         <div><b id="lap">LAP 01</b><time id="time">0:00.000</time></div>
@@ -96,18 +96,80 @@
       <h2>Paused</h2>
       <button id="resume">Resume</button><button id="restart">Restart</button>
       <button id="guideOption" aria-pressed="false">Racing line <b>Off</b></button>
-      <button id="tracks">Choose circuit</button>
+      <button id="tracks">New game</button>
     </section>
     <section id="studio">
       <button id="back">Back to track</button><span>Drag to orbit · Scroll to zoom</span
       ><button id="save">Save photo</button>
     </section>
     <dialog id="picker" aria-labelledby="picker-title">
-      <form method="dialog">
-        <h2 id="picker-title">Circuits</h2>
-        <small></small><button aria-label="Close">×</button>
+      <form id="setup">
+        <div class="mast">
+          <h1>
+            <svg viewBox="0 0 42 25" aria-hidden="true"><use href="#stripes" /></svg>Rainline
+          </h1>
+          <h2 id="picker-title">Time trial</h2>
+          <button type="button" id="cancelSetup" aria-label="Back">×</button>
+        </div>
+        <div class="choices">
+          <fieldset id="cars" aria-label="Car">
+            <div class="poster">
+              <h3><span>01</span>Car</h3>
+            </div>
+            <div class="options">
+              <label><input type="radio" name="car" value="gt" /><b>GT 27</b><small>Coupé</small></label>
+              <label
+                ><input type="radio" name="car" value="formula" /><b>Formula 53</b><small>2026</small></label
+              >
+            </div>
+          </fieldset>
+          <fieldset id="circuits" aria-label="Circuit">
+            <div class="poster">
+              <h3><span>02</span>Circuit</h3>
+              <svg viewBox="0 0 680 795" aria-hidden="true"><path /></svg>
+            </div>
+            <div class="options"></div>
+          </fieldset>
+          <fieldset id="weather" aria-label="Weather">
+            <div class="poster">
+              <h3><span>03</span>Weather</h3>
+            </div>
+            <div class="options">
+              <label
+                ><input type="radio" name="weather" value="random" />
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M3 5h2c6 0 7 14 13 14h3m-3-3 3 3-3 3M3 19h2q2 0 5-4M14 9q2-4 4-4h3m-3-3 3 3-3 3"
+                  /></svg
+                >Random</label
+              >
+              <label
+                ><input type="radio" name="weather" value="sunny" />
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="5" />
+                  <path
+                    d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"
+                  /></svg
+                >Sunny</label
+              >
+              <label
+                ><input type="radio" name="weather" value="rain" />
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M5 15a4 4 0 0 1 1-8 6 6 0 0 1 11.6 1A4 4 0 1 1 19 15M9 14l-2 5m6-4-2 6m6-7-2 5"
+                  /></svg
+                >Rain</label
+              >
+            </div>
+          </fieldset>
+        </div>
+        <div class="launch">
+          <div>Personal best <time id="record"></time></div>
+          <button id="start" type="submit">
+            Start race <svg viewBox="0 0 30 18"><path d="M1 9h27M20 1l8 8-8 8" /></svg>
+          </button>
+        </div>
       </form>
-      <section></section>
     </dialog>
     <div id="loading">
       <strong

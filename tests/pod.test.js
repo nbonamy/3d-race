@@ -36,8 +36,8 @@ test('TV pod frames the nose, halo and front wheels below the road on desktop an
     assert.ok(Math.abs(nose.x) < 1e-6 && nose.y < 0 && nose.y > -0.8)
     const halo = project(0, 0.99, -0.41)
     assert.ok(halo.y < nose.y && halo.y > -0.86)
-    for (const x of [-0.884, 0.884]) {
-      const tire = project(x, 0.7, -1.588)
+    for (const x of [-0.81, 0.81]) {
+      const tire = project(x, 0.705, -1.8)
       assert.ok(Math.abs(tire.x) < 0.96 && tire.y > -0.55 && tire.y < 0)
     }
     assert.ok(project(0, 0, -12).y > nose.y)
@@ -68,7 +68,7 @@ test('Formula shift lights build with revs and fall back after each upshift', ()
     model: {
       updateTransform(item, matrix) {
         if (!car.lights.includes(item)) return
-        if (matrix === car.pose) lit.add(item)
+        if (matrix === car.steeringPose) lit.add(item)
         else lit.delete(item)
       },
     },
@@ -80,6 +80,58 @@ test('Formula shift lights build with revs and fall back after each upshift', ()
     return lit.size
   }
   assert.equal(count(0), 0)
-  assert.ok(count(31.99) > count(32))
+  assert.ok(count(33.99) > count(34))
   assert.equal(count(43.99), car.lights.length)
+})
+
+test('the Formula steering wheel and its shift lights turn with the front tyres', () => {
+  const race = new Race(Infinity, true)
+  const car = vehicle(true)
+  const poses = new Map()
+  const scene = {
+    model: {
+      updateTransform(item, m) {
+        poses.set(item, m.clone())
+      },
+    },
+    uniforms: { ledIntensity: {} },
+  }
+  race.speed = 31.98
+  for (const steer of [0.8, -0.8, 0]) {
+    race.steer = steer
+    positionCar(scene, car, race)
+    const local = car.pose.clone().invert().multiply(poses.get(car.steering))
+    const up = new Vector3(0, 1, 0).transformDirection(local)
+    assert.ok(steer ? up.x * steer > 0.4 : Math.abs(up.x) < 0.001)
+    assert.deepEqual(poses.get(car.lights[0]), poses.get(car.steering))
+  }
+})
+
+test('sleeves stay attached to both grips through full lock and the gear follows the wheel', () => {
+  const race = new Race(Infinity, true)
+  const car = vehicle(true)
+  const poses = new Map()
+  const scene = {
+    model: {
+      updateTransform(item, m) {
+        poses.set(item, m.clone())
+      },
+    },
+    uniforms: { ledIntensity: {} },
+  }
+  race.speed = 86
+  for (const steer of [-1, 0, 1]) {
+    race.steer = steer
+    positionCar(scene, car, race)
+    for (const arm of car.arms) {
+      const wrist = new Vector3().setFromMatrixPosition(poses.get(arm))
+      const grip = new Vector3(arm.side * 0.165, -0.006, 0.019).applyMatrix4(car.steeringPose)
+      assert.ok(wrist.distanceTo(grip) < 0.04)
+      const elbow = new Vector3(0, 0.324, 0)
+        .applyMatrix4(poses.get(arm))
+        .applyMatrix4(car.pose.clone().invert())
+      assert.ok(elbow.y < 0.8 && elbow.z > -0.2)
+    }
+    for (const segment of car.segments) assert.deepEqual(poses.get(segment), car.steeringPose)
+  }
 })

@@ -1,7 +1,9 @@
 import { wheelHeight, kerbContact } from './pavement.js'
 
-export const axleZ = (open) => (open ? [-1.588, 1.55] : [-1.42, 1.37])
-export const halfTrack = (open) => (open ? 0.884 : 0.849)
+export const axleZ = (open) => (open ? [-1.8, 1.6] : [-1.42, 1.37])
+export const tyreWidth = (front) => (front ? 0.28 : 0.375)
+export const tyreRadius = (front) => (front ? 0.3525 : 0.355)
+export const halfTrack = (open, front = false) => (open ? 0.95 - tyreWidth(front) / 2 : 0.849)
 
 // The engine measures screen travel over the preceding frame. Keep the
 // exposure in seconds consistent on faster displays and during frame drops.
@@ -17,6 +19,7 @@ export class Ride {
   constructor(open) {
     this.axles = axleZ(open)
     this.width = halfTrack(open)
+    this.frontWidth = halfTrack(open, true)
     this.contact = [0, 0, 0, 0]
     this.kerbs = [0, 0, 0, 0]
     this.pitch = this.roll = this.height = this.chase = this.sway = 0
@@ -29,7 +32,7 @@ export class Ride {
       cs = Math.cos(angle)
     for (let i = 0; i < 4; i++) {
       const z = this.axles[i % 2],
-        x = i < 2 ? -this.width : this.width
+        x = (i < 2 ? -1 : 1) * (z < 0 ? this.frontWidth : this.width)
       const along = s - x * sn - z * cs,
         lateral = offset + x * cs - z * sn
       this.kerbs[i] = kerbContact(along, lateral)
@@ -47,7 +50,7 @@ export class Ride {
     const load = race.turn * race.speed
     const w = race.open ? 22 : 14
     const dive = (lf + rf - lr - rr) / (2 * (this.axles[1] - this.axles[0]))
-    const bank = (rf + rr - lf - lr) / (4 * this.width)
+    const bank = (rf + rr - lf - lr) / (2 * (this.frontWidth + this.width))
     const accel = Math.max(-17, Math.min(12, race.acceleration))
     this.spring(
       'height',
