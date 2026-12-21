@@ -9,7 +9,7 @@ let client,
   attempts = 0
 function connect() {
   if (!client) {
-    const url = '/3d-games/api/client.js' + (attempts ? '?retry=' + attempts : '')
+    const url = '/api/client.js' + (attempts ? '?retry=' + attempts : '')
     attempts++
     client = import(/* @vite-ignore */ url)
       .then((module) => module.arcade('rainline'))

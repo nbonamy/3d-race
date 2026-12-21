@@ -1,0 +1,415 @@
+/* Private grid */
+#multiplayer:not([hidden]),
+#roomCode:not([hidden]),
+#roster:not([hidden]),
+.duelHead,
+.duelActions,
+.codeEntry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#multiplayer,
+#roomCode,
+#leaveRoom {
+  background: #ffffff0c;
+  box-shadow: inset 0 0 0 1px #b1c7e74d;
+  letter-spacing: 0.045em;
+  min-height: 42px;
+}
+#multiplayer,
+#roomCode {
+  margin-left: auto;
+}
+#multiplayer svg,
+#roomCode svg {
+  width: 21px;
+}
+#multiplayer:hover,
+#roomCode:hover,
+#leaveRoom:hover {
+  background: #ffffff24;
+  color: white;
+}
+#cancelSetup,
+#leaveRoom {
+  margin-left: 12px;
+}
+#roomCode {
+  padding-block: 6px;
+  user-select: text;
+}
+#code {
+  font: italic 700 25px/1 var(--race);
+  letter-spacing: 0.08em;
+  color: var(--acid);
+}
+#setup fieldset:disabled input,
+#setup fieldset:disabled label {
+  cursor: default;
+}
+#setup fieldset:disabled label:not(:has(:checked)):hover {
+  background: none;
+}
+#setup fieldset:disabled [data-step] {
+  visibility: hidden;
+}
+#roster {
+  font: italic 600 16px var(--race);
+}
+#roster b {
+  font-size: clamp(18px, 2.4vw, 32px);
+  color: var(--acid);
+}
+#roster #theirName {
+  color: #b4c0d3;
+}
+#roster.ready #theirName,
+#opponent {
+  color: #56eaff;
+}
+#start:disabled {
+  background: #ffffff12;
+  color: #ccd7e6;
+  cursor: default;
+}
+#start:disabled svg {
+  display: none;
+}
+
+/* Invitation, pause and podium */
+.duel {
+  box-sizing: border-box;
+  width: min(440px, 93vw);
+  padding: clamp(22px, 4vw, 36px);
+  border: 1px solid #cfe6ff36;
+  border-radius: 12px;
+  background: linear-gradient(140deg, #1e3249, #0c1424 63%, #09101d);
+  color: white;
+  box-shadow: 0 20px 70px #0007;
+  touch-action: pan-y;
+}
+.duel::backdrop {
+  background: #030712bd;
+  backdrop-filter: blur(5px);
+}
+.duelHead,
+.duelActions {
+  justify-content: space-between;
+}
+.duelHead h2 {
+  font: italic 700 clamp(34px, 7vw, 46px)/1 var(--race);
+}
+#duelTitle {
+  outline: none;
+}
+.duel button {
+  background: #ffffff0c;
+  font-size: 13px;
+  letter-spacing: 0.045em;
+  min-height: 44px;
+}
+.duel label {
+  display: block;
+  font-size: 13px;
+  color: #d5e0ed;
+}
+.duel label small {
+  font-size: 11px;
+  color: #99aac5;
+  margin-left: 4px;
+}
+.duel input {
+  background: #060f20;
+  color: #fff;
+  text-transform: uppercase;
+  text-align: center;
+  letter-spacing: 0.14em;
+  border: 1px solid #91adce69;
+  border-radius: 5px;
+  font: italic 700 24px/1 var(--race);
+  height: 46px;
+  box-sizing: border-box;
+  user-select: text;
+}
+.duel input::placeholder {
+  color: #8999b6;
+}
+#enterRoom {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin-top: 28px;
+  row-gap: 18px;
+}
+#driver {
+  width: 105px;
+}
+#enterRoom label[for='roomInput'] {
+  border-top: 1px solid #b8c5ed33;
+  padding-top: 21px;
+  margin-top: 5px;
+}
+#enterRoom label[for='roomInput'],
+.codeEntry,
+#createRoom {
+  grid-column: 1/-1;
+}
+.codeEntry {
+  margin-top: -6px;
+}
+#roomInput {
+  width: 0;
+  flex: 1;
+}
+#joinRoom {
+  width: 105px;
+  height: 46px;
+  box-shadow: inset 0 0 0 1px #b1c7e74d;
+}
+.duel .primary {
+  width: 100%;
+  min-height: 51px;
+  background: var(--acid);
+  color: #101823;
+  font: italic 800 19px/1 Barlow;
+  letter-spacing: 0.01em;
+}
+.duel .primary:hover {
+  background: #efffa4;
+}
+.duel button:disabled {
+  opacity: 0.55;
+}
+.duel p {
+  color: #bfd0e6;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  margin: 16px 0 0;
+  text-transform: none;
+}
+.duel p:empty {
+  display: none;
+}
+#duelInfo {
+  margin: 12px 0 24px;
+}
+#eventCode {
+  color: #bbcae0;
+  letter-spacing: 0.13em;
+}
+.duelActions {
+  margin-top: 14px;
+}
+.duelActions button {
+  flex: 1;
+}
+#standings {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 22px;
+}
+#standings li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid #ffffff25;
+  padding: 14px 0;
+}
+#standings b {
+  font: italic 700 24px var(--race);
+  color: #bac9dc;
+}
+#standings span {
+  color: #56eaff;
+}
+#standings .mine span {
+  color: var(--acid);
+}
+#standings time {
+  margin-left: auto;
+  font-size: 30px;
+}
+#cancelLoad {
+  margin-top: 28px;
+  background: #ffffff12;
+}
+#leaveGrid {
+  font: 600 13px Barlow;
+  background: #09101dd9;
+}
+
+/* On track */
+.online .clock .record,
+.online #photo,
+.online footer,
+.online #course,
+.online #car,
+.clock #gap[hidden] {
+  display: none;
+}
+.clock #gap {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  gap: 10px;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+#signal:not([hidden]) {
+  position: absolute;
+  top: 23%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font: italic 700 clamp(24px, 3vw, 54px)/1 var(--race);
+  letter-spacing: 0;
+  color: var(--acid);
+  text-align: center;
+}
+#lights:not([hidden]) {
+  display: flex;
+  gap: 0.22em;
+  padding: 0.24em 0.35em;
+  border-radius: 0.28em;
+  background: #070c16ed;
+  box-shadow: 0 0.12em 0.65em #070c1655;
+}
+#lights i {
+  width: 0.86em;
+  height: 0.86em;
+  border-radius: 100%;
+  background: #3a232b;
+  box-shadow: inset 0 0 0 2px #0006;
+}
+#lights i.red {
+  background: #ff353e;
+  box-shadow:
+    0 0 0.45em #f5242e,
+    inset 0 0 0.12em #ffd2be;
+}
+#lights:not([hidden]) + span {
+  color: white;
+}
+@media (max-width: 760px) {
+  #picker-title {
+    display: none;
+  }
+  #multiplayer,
+  #roomCode,
+  #leaveRoom {
+    font-size: 12px;
+    padding: 8px 11px;
+  }
+  #roomCode:not([hidden]) {
+    gap: 6px;
+  }
+  #code {
+    font-size: 20px;
+  }
+  #roster:not([hidden]) {
+    gap: 6px;
+    font-size: 13px;
+  }
+  #start:disabled {
+    font-size: 16px;
+  }
+}
+@media (max-width: 540px) {
+  #setup:has(#roomCode:not([hidden])) h1 {
+    display: none;
+  }
+  #roomCode {
+    margin-left: 0;
+  }
+  #leaveRoom {
+    margin-left: auto;
+  }
+  #signal:not([hidden]) {
+    width: 95%;
+  }
+  #start {
+    gap: 8px;
+    white-space: nowrap;
+    padding-inline: 12px;
+  }
+  #roster:not(.ready) {
+    flex-wrap: wrap;
+  }
+  #roster:not(.ready) #theirName {
+    flex-basis: 100%;
+  }
+  .duelActions button {
+    padding: 8px;
+  }
+}
+@media (max-width: 560px) and (max-height: 660px) {
+  #setup {
+    gap: 10px;
+    padding-block: 10px;
+  }
+  #setup .choices {
+    gap: 8px;
+  }
+  #setup .options {
+    padding: 4px;
+    min-height: clamp(112px, (100dvh - 186px) / 3, 135px);
+  }
+}
+@media (max-height: 490px) {
+  .duel {
+    padding: 16px 22px;
+  }
+  .duelHead h2 {
+    font-size: 32px;
+  }
+  #enterRoom {
+    margin-top: 10px;
+    row-gap: 12px;
+  }
+  #enterRoom label[for='roomInput'] {
+    padding-top: 12px;
+    margin-top: 0;
+  }
+  #standings {
+    margin-bottom: 10px;
+  }
+  #standings li {
+    padding: 8px 0;
+  }
+  #duelInfo {
+    margin: 6px 0 14px;
+  }
+  #signal:not([hidden]) {
+    top: 18%;
+  }
+}
+body:not(.online) .marker {
+  display: none;
+}
+.marker {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 9px));
+  border-radius: 3px;
+  color: #0a1525;
+  background: var(--acid);
+  padding: 4px 10px;
+  font: italic 800 clamp(12px, 1vw, 17px) Barlow;
+  letter-spacing: 0.03em;
+  text-shadow: none;
+  box-shadow: 0 2px 6px #03091840;
+}
+#rival {
+  background: #56eaff;
+}
+.marker::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 1px);
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 7px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}

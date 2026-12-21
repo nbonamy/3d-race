@@ -67,14 +67,37 @@ export function createSound() {
   road.connect(filter).connect(hiss).connect(master)
   road.start()
   const kerbs = createKerbSound(ctx, master)
-  return (race, gas, enabled) => {
+  let rival
+  return (race, gas, enabled, other) => {
     const set = (p, v) => p.setTargetAtTime(v, ctx.currentTime, 0.045)
     const cover = shelter(race.s)
     set(echo.gain, cover * 0.39)
-    set(master.gain, enabled && race.started ? 0.27 : 0)
+    set(master.gain, enabled && (race.started || other?.started) ? 0.27 : 0)
     set(tone.frequency, gas > 0 ? 990 : 360)
     const hz = rpm(race.speed, race.open) / (race.open ? 49 : 60)
     for (const { source, multiple } of voices) set(source.frequency, hz * multiple)
+    if (other && !rival) {
+      const motor = ctx.createOscillator(),
+        gain = ctx.createGain(),
+        pan = ctx.createStereoPanner()
+      motor.type = 'sawtooth'
+      gain.gain.value = 0
+      motor.connect(gain).connect(pan).connect(tone)
+      motor.start()
+      rival = { motor, gain, pan }
+    }
+    if (rival) {
+      if (other) {
+        const side = other.offset - race.offset,
+          gap = other.s - race.s
+        const distance = Math.hypot(gap, side, 2)
+        const closing = ((race.speed - other.speed) * gap) / distance
+        const pitch = rpm(other.speed, other.open) / (other.open ? 46 : 57)
+        set(rival.motor.frequency, pitch * (1 + closing / 343))
+        set(rival.pan.pan, side / distance)
+        set(rival.gain.gain, 0.19 / (1 + (distance / 12) ** 2))
+      } else set(rival.gain.gain, 0)
+    }
     const speed = Math.abs(race.speed)
     kerbs(speed, race.ride.kerbs)
     set(filter.frequency, 900 + speed * 24)

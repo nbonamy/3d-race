@@ -13,7 +13,7 @@ import { alpine, weatherBanks } from './circuits/alpine.js'
 import { monza } from './circuits/park.js'
 import { ribbon as strip } from './circuits/raceway.js'
 import { circuit, length, at, point, halfWidth, halfWidthAt, narrowing, barrier, tunnels } from './track.js'
-import { buildCar } from './car.js'
+import { buildCar, rivalLED } from './car.js'
 
 const white = [0.87, 0.91, 0.94, 9],
   red = [0.68, 0.052, 0.028, 29],
@@ -390,6 +390,8 @@ function hills(b, rotors) {
   }
 }
 export function world(cars, rotors, guide, sunny = false, venue) {
+  const duel = cars.some((car) => car.remote)
+  const contact = { size: [2.22, 4.7], opacity: 0.93 }
   const street = circuit.id === 'monaco',
     original = circuit.id === 'brume'
   const stage = circuit.stage
@@ -468,6 +470,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
       hemisphere: 0.55,
       glassOpacity: 0.49,
       materials: {
+        ...(duel && { leds: [rivalLED] }),
         surfaces: [
           ...(stage
             ? [
@@ -532,7 +535,8 @@ export function world(cars, rotors, guide, sunny = false, venue) {
                 density: street ? 0.00365 : original ? 0.0066 : 0.0047,
                 sunGlow: 0.27,
               },
-      groundShadow: { size: [2.22, 4.7], opacity: 0.93 },
+      groundShadow: contact,
+      ...(duel && { groundShadows: [contact] }),
       lens: sunny ? undefined : { capacity: lensCapacity },
       reflections: { distance: 52, ripple: 1.42, scatter: true },
       sprites: sunny ? undefined : { capacity, sharp: true, color: [0.54, 0.66, 0.82] },

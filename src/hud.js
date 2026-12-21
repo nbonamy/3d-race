@@ -31,8 +31,8 @@ const ticks = Array.from({ length: 49 }, (_, i) => {
 function label(id, value) {
   if (el(id).textContent !== value) el(id).textContent = value
 }
-export function hud(race, brakeIn, frames) {
-  const ghost = frames && frameAt(frames, race.time * 1000)
+export function hud(race, brakeIn, frames, other) {
+  const ghost = other ? [other.s] : frames && frameAt(frames, race.time * 1000)
   el('ghostDot').setAttribute('visibility', ghost ? 'visible' : 'hidden')
   if (ghost) {
     const [x, y] = map(at(ghost[0]))
@@ -60,11 +60,13 @@ export function hud(race, brakeIn, frames) {
   label('gear', String(gear(race.speed, race.open)))
   label('time', formatTime(race.time))
   label('best', formatTime(race.best))
-  if (circuit.stage) {
-    el('runProgress').value = race.s / length
-    label('lap', Math.ceil(length - race.s) + ' M')
-  } else label('lap', 'LAP ' + String(race.lap).padStart(2, '0'))
-  if (race.finished || race.newBest) {
+  if (circuit.stage) el('runProgress').value = race.s / length
+  if (!other)
+    label(
+      'lap',
+      circuit.stage ? Math.ceil(length - race.s) + ' M' : 'LAP ' + String(race.lap).padStart(2, '0'),
+    )
+  if (!other && (race.finished || race.newBest)) {
     label('result', race.newBest ? 'New personal best' : 'Stage complete')
     label('finishTime', formatTime(race.last))
     label('finishBest', race.newBest ? circuit.name : 'Best  ' + formatTime(race.best))
@@ -74,5 +76,5 @@ export function hud(race, brakeIn, frames) {
   else if (race.speed < -1) notice = 'Reverse'
   else if (Math.abs(race.offset) > halfWidthAt(race.s) + 0.55) notice = 'Off track'
   label('notice', notice)
-  document.body.classList.toggle('driving', race.started)
+  document.body.classList.toggle('driving', race.started || !!other)
 }

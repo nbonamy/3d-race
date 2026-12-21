@@ -62,7 +62,7 @@ export function updateCourse(weather) {
     '<i></i>' + circuit.name + '<span>' + km(circuit) + ' · ' + weatherName(weather) + '</span><b>⌄</b>'
 }
 
-export function setupPicker(start) {
+export function setupPicker(start, choose) {
   const dialog = document.querySelector('#picker')
   const form = document.querySelector('#setup')
   const back = document.querySelector('#cancelSetup')
@@ -138,26 +138,35 @@ export function setupPicker(start) {
         : bestLap(track, open, choice)
     document.querySelector('#record').textContent = formatTime(best)
   }
-  form.onchange = sync
+  const read = () => ({
+    car: fields.car.value,
+    circuit: fields.circuit.value,
+    weather: fields.weather.value,
+  })
+  form.onchange = () => {
+    sync()
+    choose(read())
+  }
   form.onsubmit = (e) => {
     e.preventDefault()
-    const config = Object.fromEntries(new FormData(form))
-    dialog.close()
-    start(config)
+    if (!form.querySelector('#start').disabled) start(read())
   }
   back.onclick = () => dialog.requestClose()
-  return (open, choice, cancel) => {
+  function show(settings, cancel, spectating = false) {
     back.hidden = !cancel
-    fields.car.value = open ? 'formula' : 'gt'
-    fields.weather.value = ['sunny', 'rain', 'random'].includes(choice) ? choice : 'rain'
-    fields.circuit.value = circuit.id
+    fields.car.value = settings.car
+    fields.weather.value = ['sunny', 'rain', 'random'].includes(settings.weather) ? settings.weather : 'rain'
+    fields.circuit.value = settings.circuit
+    for (const field of form.querySelectorAll('fieldset')) field.disabled = spectating
     sync()
     dialog.oncancel = (e) => {
       if (!cancel) e.preventDefault()
       else cancel()
     }
+    if (dialog.open) return
     dialog.showModal()
     reveal()
     form.querySelector('#start').focus({ preventScroll: true })
   }
+  return { show, read }
 }

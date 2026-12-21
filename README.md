@@ -2,6 +2,10 @@
 
 Choose your car, circuit and weather, then select **Start race**. Accelerate to start the clock. Press **T** or click the circuit name to set up a new time trial.
 
+For a two-player race, choose **Multiplayer** and **Create room**. Tap the room code to copy it. Your friend enters the six characters under **Join with a code**. Initials are optional.
+
+The host sets the car, course and weather for both drivers. Race one lap or the full downhill stage. The clock starts when the lights go out. Cars can pass through each other, and multiplayer times stay separate from solo records. Either driver can pause. The host can resume, start a rematch or change events in the same room.
+
 **Sunny** gives you a dry track with more grip and later braking points. Night races call this **Clear** and run under floodlights. **Rain** brings wet tarmac and tire spray. **Random** picks one when the race loads. Restarting keeps the same conditions. Your browser saves signed best times for each car, circuit and weather combination.
 
 | Circuit | Length | Highlights |
@@ -72,7 +76,9 @@ Touch controls appear on small screens and touch devices.
 
 Run `npm test` for handling and timing tests. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive both cars on the original three circuits and the downhill stage in the production build. Set `CIRCUIT=spa` to include a full lap of another circuit by its URL identifier. Set `SHOTS` to an existing directory to save screenshots.
 
-For shared records, run the sibling `3d-games-server` on port 8787. Run `node tests/arcade.js` after building to exercise the local API with a test lap.
+For multiplayer and shared records, run the sibling `3d-games-server` on port 8787. After building, run `npm run multiplayer:test` to race two browser players through a full lap, rematch and connection recovery. Add `-- --stage` for the wet downhill and host recovery. Run `node tests/arcade.js` to exercise the local records API with a test lap.
+
+`npm run grid:test` checks both cars’ brake lights and moving contact shadows in HDR and basic mode.
 
 Run `node tools/textures.js` to regenerate the original road, terrain, tunnel and spray textures. Run `node tools/atlas.js` with Playwright Chromium installed to regenerate the foliage and lettering. Run `node tools/facades.js` to regenerate the window and grandstand textures.
 

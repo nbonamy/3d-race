@@ -18,7 +18,7 @@ const browser = await chromium.launch({ args })
 try {
   const page = await browser.newPage({ viewport: { width: 1140, height: 680 } })
   // Keep the smoke suite independent of the optional local arcade server.
-  await page.route('**/3d-games/api/client.js*', (route) =>
+  await page.route('**/api/client.js*', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: "export function arcade() { return { name: 'ACE', save: async () => ({ id: 1, rank: 1, personalRank: 1 }) } }",

@@ -5,22 +5,23 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { lettering } from './lettering.js'
 import { at, point, bank, circuit, shelter } from './track.js'
 
-const blue = [0.014, 0.061, 0.326, 27],
-  ice = [0.86, 0.94, 1, 27],
+export const rivalLED = 19
+const ice = [0.86, 0.94, 1, 27],
   lime = [0.837, 0.593, 0.096, 27]
 const glass = [0.004, 0.008, 0.012, 30],
   rubber = [0.048, 0.046, 0.046, 9],
   carbon = [0.013, 0.018, 0.026, 9]
 const alloy = [0.682, 0.694, 0.727, 24],
   graphite = [0.223, 0.235, 0.256, 24],
-  black = [0.002, 0.002, 0.003, 8],
-  red = [1, 0.006, 0.012, 28]
+  black = [0.002, 0.002, 0.003, 8]
 const sides = [-1, 1],
   half = Math.PI / 2
-export function vehicle(open = false) {
+export function vehicle(open = false, { alternate = false, remote = false } = {}) {
   const axles = axleZ(open)
   return {
     open,
+    alternate,
+    remote,
     body: {},
     pose: new Matrix4(),
     steering: {},
@@ -49,7 +50,7 @@ function arch(z) {
   const d = Math.min(Math.abs(z + 1.42), Math.abs(z - 1.37))
   return d < 0.407 ? 0.33 + Math.sqrt(0.407 ** 2 - d * d) : 0.138
 }
-function shell(b) {
+function shell(b, paint) {
   b.patch(
     42,
     98,
@@ -58,7 +59,7 @@ function shell(b) {
         x = (2 * u - 1) * width(z)
       return [x, top(x, z), z]
     },
-    blue,
+    paint,
   )
   for (const s of sides) {
     b.patch(
@@ -69,7 +70,7 @@ function shell(b) {
           w = width(z)
         return [s * (w + 0.021 * Math.sin(v * 4) - 0.041 * v ** 5), top(w, z) * (1 - v) + arch(z) * v, z]
       },
-      blue,
+      paint,
     )
     for (const z of [-1.42, 1.37]) {
       const arc = Array.from({ length: 25 }, (_, i) => {
@@ -111,7 +112,7 @@ function shell(b) {
     b.patch(42, 1, (u, v) => seam(-0.95 + 1.85 * u, 0.72 + 0.119 * u + 0.031 * v), ice)
     b.patch(42, 1, (u, v) => seam(-0.95 + 1.85 * u, 0.76 + 0.119 * u + 0.063 * v), lime)
     b.rod([s * 0.81, 0.82, -0.65], [s * 1.06, 0.899, -0.6], 0.023, carbon)
-    b.oval(s * 1.087, 0.932, -0.608, 0.137, 0.064, 0.09, blue)
+    b.oval(s * 1.087, 0.932, -0.608, 0.137, 0.064, 0.09, paint)
     b.oval(s * 1.09, 0.93, -0.556, 0.108, 0.051, 0.041, alloy)
     b.group(s * 0.959, 0.46, -0.08, s * half, () => {
       b.round(0, 0, 0, 0.552, 0.398, 0.013, 0.006, ice)
@@ -133,7 +134,7 @@ function shell(b) {
   )
   b.rod([0.56, 0.772, -1.177], [-0.191, 0.822, -1.145], 0.008, carbon)
   b.box(0, 0.35, 0, 1.41, 0.46, 4.27, black)
-  b.round(0, 0.309, -2.015, 1.79, 0.366, 0.46, 0.115, blue)
+  b.round(0, 0.309, -2.015, 1.79, 0.366, 0.46, 0.115, paint)
   b.round(0, 0.111, -2.023, 1.876, 0.082, 0.56, 0.04, carbon)
   b.round(0, 0.511, -2.198, 1.534, 0.113, 0.074, 0.025, carbon)
   for (const s of sides) {
@@ -193,7 +194,7 @@ function shell(b) {
   }
 }
 // Cabin cross sections, from the base of the windscreen to the hatch.
-function canopy(b) {
+function canopy(b, paint) {
   const sections = [
     [-1.22, 0.7, 0.84],
     [-0.92, 0.94, 0.79],
@@ -223,7 +224,7 @@ function canopy(b) {
         },
         mat,
       )
-    panel(-1, 1, roof ? blue : glass)
+    panel(-1, 1, roof ? paint : glass)
     if (roof) {
       panel(-0.541, -0.369, lime, 0.003)
       panel(-0.631, -0.59, ice, 0.003)
@@ -237,7 +238,7 @@ function canopy(b) {
           const [z, y, w] = section(i, v)
           return [s * (w + (0.867 - w) * u), y * (1 - u) + (top(0.867, z) - 0.02) * u, z]
         },
-        pillar ? blue : glass,
+        pillar ? paint : glass,
       )
       b.rod(
         ...[0, 1].map((t) => {
@@ -245,7 +246,7 @@ function canopy(b) {
           return [s * w, y, z]
         }),
         0.026,
-        blue,
+        paint,
       )
     }
   }
@@ -348,8 +349,9 @@ function wing(b) {
   }
 }
 
-function tail(b) {
-  b.round(0, 0.524, 1.98, 1.84, 0.723, 0.44, 0.156, blue, null, 5)
+function tail(b, paint, led) {
+  const red = [1, 0.006, 0.012, led]
+  b.round(0, 0.524, 1.98, 1.84, 0.723, 0.44, 0.156, paint, null, 5)
   b.round(0, 0.193, 1.95, 1.856, 0.145, 0.57, 0.057, carbon)
   fascia(
     b,
@@ -366,7 +368,7 @@ function tail(b) {
       [0.891, 0.86, 2.192, 0.18],
       [0.91, 0.735, 2.118, 0.12],
     ],
-    blue,
+    paint,
   )
   fascia(
     b,
@@ -388,7 +390,7 @@ function tail(b) {
       [0.904, 0.94, 2.26, 0.209],
       [0.904, 0.886, 2.173, 0.179],
     ],
-    blue,
+    paint,
   )
   lettering(b, 'RAINLINE', 0, 0.613, 2.278, 0.049, [0.85, 0.88, 0.94, 8])
   b.round(0, 0.468, 2.28, 0.556, 0.172, 0.028, 0.013, carbon)
@@ -434,7 +436,7 @@ function tail(b) {
     b.tube(
       loop.map(([x, y, z]) => [x, y, z + 0.019]),
       0.012,
-      [0.68, 0.002, 0.006, 28],
+      [0.68, 0.002, 0.006, led],
       true,
       64,
     )
@@ -518,10 +520,12 @@ function wheel(b, s) {
 }
 export function buildCar(b, car, sunny = false) {
   b.movable(car.body, () => {
-    if (car.open) return formula(b)
-    shell(b)
-    canopy(b)
-    tail(b)
+    const led = car.remote ? rivalLED : 28
+    if (car.open) return formula(b, car.alternate, led)
+    const paint = car.alternate ? [0.86, 0.048, 0.014, 27] : [0.014, 0.061, 0.326, 27]
+    shell(b, paint)
+    canopy(b, paint)
+    tail(b, paint, led)
   })
   if (car.open) {
     b.movable(car.steering, () => steeringWheel(b))
@@ -531,7 +535,7 @@ export function buildCar(b, car, sunny = false) {
     shiftLights(b, car.lights)
   }
   for (const w of car.wheels) {
-    b.movable(w, () => (car.open ? slick(b, w.side, w.z < 0, sunny) : wheel(b, w.side)))
+    b.movable(w, () => (car.open ? slick(b, w.side, w.z < 0, sunny, car.alternate) : wheel(b, w.side)))
     // At speed a concentric face replaces individual spokes in the exposure.
     b.movable(w.blur, () => {
       const radius = car.open ? 0.205 : 0.251
@@ -636,6 +640,32 @@ export function ghostParts(car, replay) {
     { pose: new Matrix4(), steeringPose: new Matrix4() },
   )
   return parts
+}
+
+// Both drivers can take the same line. Fade a passing rival through the car
+// and its chase camera, keeping the road visible even during a dead heat.
+export function positionRival(scene, car, other, me) {
+  const gap = other.s - me.s
+  const side = Math.abs(other.offset - me.offset)
+  const visible = gap > -13 && gap < 500
+  const overlap = visible && gap < 5.5 && side < 2.15
+  if (!visible || overlap) {
+    if (!car.parked) park(scene, car)
+    car.parked = true
+    scene.uniforms.groundTransforms?.value[0].copy(below)
+    if (overlap) {
+      const separation = Math.max(side / 2.15, gap / 5.5)
+      const opacity = 0.06 + 0.43 * separation
+      scene.setTranslucentCopies(ghostParts(car, other), { opacity, color: [0.23, 0.8, 1] })
+    } else scene.setTranslucentCopies([])
+    return null
+  }
+  if (car.parked) scene.setTranslucentCopies([])
+  car.parked = false
+  const base = poseCar(car, other, scene.model.updateTransform)
+  scene.uniforms.groundTransforms?.value[0].copy(base)
+  if (scene.uniforms.ledIntensities) scene.uniforms.ledIntensities.value[0] = other.braking ? 19 : 6.2
+  return base
 }
 
 export function positionCar(scene, car, race) {

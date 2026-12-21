@@ -7,7 +7,7 @@ import { Vector3, Matrix4 } from 'three'
 import { setupPicker, bestLap, resolveWeather, updateCourse } from './selection.js'
 import { selectCircuit, circuit, shelter, at, point, angle, barrier, bank, tunnels } from './track.js'
 import { world } from './world.js'
-import { vehicle, positionCar, park, mountPod } from './car.js'
+import { vehicle, positionCar, positionRival, park, mountPod } from './car.js'
 import { shutterFraction } from './ride.js'
 import { racingGuide } from './guide.js'
 import { Race, clamp } from './race.js'
@@ -18,11 +18,12 @@ import { scoreboards } from './arcade.js'
 import { drawGhost } from './ghost.js'
 import { recorder } from './records.js'
 import { spray } from './spray.js'
+import { multiplayerUI, raceDisplay } from './multiplayer/ui.js'
 
 const boards = scoreboards()
 let recording
 if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
-  el('selection').href = 'http://127.0.0.1:8787/3d-games/'
+  el('selection').href = 'http://127.0.0.1:8787/'
 const cars = [vehicle(), vehicle(true)]
 const picker = el('picker')
 const options = new URLSearchParams(location.search)
@@ -31,7 +32,41 @@ let engine, scene, camera, race, guide, plume, beads
 let mode = 'setup',
   weather,
   forecast = options.get('weather')
-const showSetup = setupPicker(startRace)
+let match,
+  heat,
+  rival,
+  loadingRound,
+  generation = 0
+const setup = setupPicker(
+  (config) => (match ? match.start() : startRace(config)),
+  (config) => match?.choose(config),
+)
+const multiplayer = multiplayerUI(setup, roomChanged)
+function soloSettings() {
+  return { car: car.open ? 'formula' : 'gt', circuit: circuit.id, weather: forecast }
+}
+function roomChanged(next) {
+  match = next
+  if (!match || match.phase === 'lobby') {
+    generation++
+    if (race) audio?.(race, 0, false)
+    scene = heat = rival = loadingRound = null
+    changeMode('setup')
+    loading.remove()
+    document.body.classList.remove('online', 'driving', 'finished')
+    el('gap').hidden = el('signal').hidden = true
+    if (!match) setup.show(setup.read())
+    return
+  }
+  if (match.phase === 'loading' && loadingRound !== match.round) {
+    loadingRound = match.round
+    startRace(match.settings)
+    return
+  }
+  if (!scene) return
+  const nextMode = match.connected && ['running', 'loading'].includes(match.phase) ? 'drive' : 'hold'
+  if (mode !== nextMode) changeMode(nextMode)
+}
 function selectCar() {
   race = new Race(bestLap(circuit.id, car.open, weather), car.open, weather === 'sunny')
   boards.select(car.open, weather)
@@ -47,48 +82,80 @@ function progress(percent, stage) {
 }
 // Let the browser paint the stage before synchronous texture and model work.
 const paint = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
-async function loadCircuit() {
+async function loadCircuit(token, grid) {
   progress(8, 'Starting graphics')
   await paint()
+  if (token !== generation) return
   engine ??= createEngine(canvas)
   const venue = await loadVenue(circuit)
-  const course = world(cars, rotors, guide, race.sunny, venue)
+  if (token !== generation) return
+  const course = world(grid, rotors, guide, race.sunny, venue)
   progress(18, 'Loading circuit')
   await paint()
+  if (token !== generation) return
   const scene = await engine.load(course, {
     onProgress({ completed, total }) {
+      if (token !== generation) return
       if (completed === total) progress(66, 'Building circuit')
       else progress(18 + Math.round((48 * completed) / total), 'Loading circuit')
     },
   })
+  if (token !== generation) return
   progress(90, 'Lighting the grid')
   await paint()
   return scene
 }
 async function startRace(config) {
+  const token = ++generation
+  picker.close()
+  boards.reset()
   mode = 'loading'
   document.body.classList.remove('paused', 'driving', 'finished')
-  scene = null
+  document.body.classList.toggle('online', !!match)
   document.body.append(loading)
+  el('gap').hidden = el('cancelLoad').hidden = !match
+  el('signal').hidden = true
+  scene = null
   progress(0, 'Starting up')
   forecast = config.weather
-  weather = resolveWeather(forecast)
+  weather = match ? match.weather : resolveWeather(forecast)
   selectCircuit(config.circuit)
   updateCourse(weather)
   setupMap()
-  car = cars[config.car === 'formula' ? 1 : 0]
-  selectCar()
+  const open = config.car === 'formula'
+  if (match) {
+    heat = match.prepare()
+    race = heat.me
+    car = vehicle(open, { alternate: !match.host })
+    rival = vehicle(open, { alternate: match.host, remote: true })
+    canvas.setAttribute('aria-label', circuit.name + ' head to head')
+  } else {
+    car = cars[open ? 1 : 0]
+    selectCar()
+  }
   rotors.length = 0
   guide = racingGuide()
   plume = race.sunny ? null : spray()
   beads = race.sunny ? null : lens()
   try {
-    scene = await loadCircuit()
+    const loaded = await loadCircuit(token, match ? [car, rival] : cars)
+    if (token !== generation) return
+    scene = loaded
     camera = scene.camera
-    park(scene, cars[car.open ? 0 : 1])
     resize()
-    restart()
+    if (match) {
+      heading = at(0).yaw
+      changeMode('drive')
+    } else {
+      park(scene, cars[car.open ? 0 : 1])
+      restart()
+    }
   } catch (err) {
+    if (token !== generation) return
+    if (match) {
+      console.error(err)
+      return multiplayer.leave('Unable to load the circuit. Please try again.')
+    }
     el('stage').textContent = 'Unable to load the circuit'
     el('percent').textContent = ''
     throw err
@@ -125,7 +192,7 @@ function changeMode(next) {
   keys.clear()
   document.querySelectorAll('.held').forEach((button) => button.classList.remove('held'))
   previous = 0
-  scene.reset()
+  scene?.reset()
 }
 function restart() {
   boards.reset()
@@ -178,7 +245,7 @@ function cycle() {
   setView((view + 1) % views.length)
   scene.reset()
 }
-const pause = () => changeMode(mode === 'drive' ? 'pause' : 'drive')
+const pause = () => (match ? match.pause() : changeMode(mode === 'drive' ? 'pause' : 'drive'))
 function switchCar() {
   if (race.started || mode !== 'drive') return
   park(scene, car)
@@ -191,7 +258,7 @@ function newGame() {
   const previousMode = mode
   changeMode('pause')
   audio?.(race, 0, false)
-  showSetup(car.open, forecast, () => changeMode(previousMode))
+  setup.show(soloSettings(), () => changeMode(previousMode))
 }
 function showRecords() {
   if (mode === 'photo') return
@@ -228,9 +295,10 @@ const actions = {
     link.click()
   },
 }
+const onlineActions = new Set([cycle, toggleGuide, pause, sound])
 for (const [id, fn] of Object.entries(actions))
   el(id).onclick = () => {
-    if (mode !== 'loading' && !picker.open) fn()
+    if (mode !== 'loading' && !picker.open && (!match || onlineActions.has(fn))) fn()
   }
 
 const shortcuts = {
@@ -257,7 +325,7 @@ function press(code) {
   if (!audio && window.AudioContext) audio = createSound()
 }
 addEventListener('keydown', (e) => {
-  if (el('records').open) return
+  if (el('records').open || el('invite').open || el('duelMenu').open) return
   if (e.target === el('signature')) {
     if (e.code === 'Escape') {
       e.preventDefault()
@@ -275,12 +343,12 @@ addEventListener('keydown', (e) => {
     if (!e.repeat) claim()
     return
   }
-  if (race?.finished && !['KeyR', 'KeyT', 'KeyB'].includes(e.code)) return
+  if (!match && race?.finished && !['KeyR', 'KeyT', 'KeyB'].includes(e.code)) return
   if (picker.open || mode === 'loading' || e.ctrlKey || e.altKey || e.metaKey) return
   const code = inputs[e.code] || e.code
   if (code.startsWith('Arrow') || shortcuts[code]) e.preventDefault()
   if (e.repeat) return
-  if (shortcuts[code]) shortcuts[code]()
+  if (shortcuts[code] && (!match || onlineActions.has(shortcuts[code]))) shortcuts[code]()
   else if (code.startsWith('Arrow')) press(code)
 })
 addEventListener('keyup', (e) => keys.delete(inputs[e.code] || e.code))
@@ -297,8 +365,12 @@ for (const btn of document.querySelectorAll('[data-key]')) {
 }
 addEventListener('blur', () => {
   keys.clear()
-  if (race?.started && mode === 'drive') changeMode('pause')
+  if (!match && race?.started && mode === 'drive') changeMode('pause')
 })
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) match?.pause()
+})
+addEventListener('pagehide', () => match?.room.leave())
 canvas.onpointerdown = (e) => {
   if (mode === 'photo') canvas.setPointerCapture(e.pointerId)
 }
@@ -312,11 +384,12 @@ canvas.onwheel = (e) => {
 }
 
 function follow(dt) {
+  const grid = match && view === 0 ? Math.exp(-race.time * 0.74) : 0
   const road = at(race.s),
-    p = point(race.s, race.offset)
+    p = point(race.s, race.offset * (1 - grid))
   scene.setShadowCenter(p.x, p.y, p.z)
   const speed = Math.max(0, race.speed)
-  const intro = view === 0 && race.lap === 1 ? Math.exp(-race.time * 3.35) : 0
+  const intro = !match && view === 0 && race.lap === 1 ? Math.exp(-race.time * 3.35) : 0
   const portrait = Math.max(0, 1.28 - camera.aspect)
   const orbit = mode === 'photo',
     hood = view === 2 && !orbit
@@ -331,14 +404,18 @@ function follow(dt) {
       ? -1
       : view === 1
         ? 9.8
-        : (race.open ? 5.68 : 6.67) - intro * 0.45 + portrait * 1.65 + ride.chase
+        : (race.open ? 5.68 : 6.67) -
+          intro * 0.45 +
+          portrait * 1.65 +
+          ride.chase +
+          grid * (1.3 + portrait * 2.7)
   const height = orbit
     ? Math.max(0.16, 0.69 + distance * Math.sin(elevation))
     : hood
       ? 1.18 + ride.height + ride.pitch
       : view === 1
         ? 3.4
-        : (race.open ? 1.87 : 1.938) - 0.58 * intro + ride.height - ride.chase * 0.23
+        : (race.open ? 1.87 : 1.938) - 0.58 * intro + ride.height - ride.chase * 0.23 + grid * 0.8
   const back = new Vector3(-Math.sin(yaw), 0, Math.cos(yaw))
   camera.position.copy(p).addScaledVector(back, d)
   const sway = hood || orbit ? 0 : ride.sway
@@ -374,7 +451,19 @@ function follow(dt) {
     camera.rotateZ((cant?.roll ?? 0) * (hood ? 0.91 : 0.31) + (hood ? ride.roll * 0.7 : -ride.sway * 0.042))
 }
 
-let base
+function stepTimeTrial(dt, gas, steer) {
+  for (let t = 0; t < dt; t += 1 / 120) {
+    const lap = race.lap
+    race.step(Math.min(dt - t, 1 / 120), gas, steer)
+    if (race.lap !== lap || race.finished) {
+      boards.finish(race.last, recording.finish(race.last, race.offset), race.newBest)
+      if (race.finished) break
+    } else recording.sample(race)
+  }
+  if (!el('claim').hidden && race.time > 7) boards.reset()
+}
+
+let base, remoteBase
 function frame(now) {
   requestAnimationFrame(frame)
   if (picker.open || mode === 'loading' || !scene) return
@@ -389,16 +478,12 @@ function frame(now) {
     : Number(keys.has('ArrowUp'))
   const steer = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))
   if (mode === 'drive') {
+    if (match) match.frame(gas, steer)
+    else stepTimeTrial(dt, gas, steer)
+  }
+  const other = heat?.opponent()
+  if (mode === 'drive') {
     seconds += dt
-    for (let t = 0; t < dt; t += 1 / 120) {
-      const lap = race.lap
-      race.step(Math.min(dt - t, 1 / 120), gas, steer)
-      if (race.lap !== lap || race.finished) {
-        boards.finish(race.last, recording.finish(race.last, race.offset), race.newBest)
-        if (race.finished) break
-      } else recording.sample(race)
-    }
-    if (!el('claim').hidden && race.time > 7) boards.reset()
     for (const rotor of rotors) {
       const transform = rotor.position
         ? rotor.position(seconds, new Matrix4())
@@ -406,26 +491,33 @@ function frame(now) {
       scene.model.updateTransform(rotor, transform)
     }
     base = positionCar(scene, car, race)
+    remoteBase = other && positionRival(scene, rival, other, race)
     if (tunnels.length) lightGallery(scene, race.s)
     if (circuit.night) floodlights(scene, race.s)
   }
   const brakeIn = guide.update(scene.model, race, guidance && mode !== 'photo' && race.speed >= 0)
-  if (mode === 'drive') hud(race, brakeIn, boards.frames)
-  if (race.finished && mode === 'drive') {
+  if (mode === 'drive') hud(race, brakeIn, match ? null : boards.frames, other)
+  if (!match && race.finished && mode === 'drive') {
     document.body.classList.add('finished')
     changeMode('pause')
   }
-  audio?.(race, gas, mode === 'drive' && !muted)
+  audio?.(race, gas, mode === 'drive' && !muted, other)
   follow(dt)
-  drawGhost(scene, car, race, mode === 'photo' ? null : boards.frames)
-  if (base && plume) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds)
+  if (match && mode === 'drive') raceDisplay(match, race, other, camera, view)
+  if (!match) drawGhost(scene, car, race, mode === 'photo' ? null : boards.frames)
+  if (base && plume) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds, remoteBase, other)
   beads?.(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
   scene.uniforms.motionBlur.value = mode === 'drive' ? shutterFraction(race.speed, dt) : 0
   scene.render(seconds)
-  if (loading.isConnected) {
+  if (loading.isConnected && loading.querySelector('progress').value < 100) {
+    const token = generation
     progress(100, 'Ready')
-    requestAnimationFrame(() => loading.remove())
+    requestAnimationFrame(() => {
+      if (token !== generation) return
+      loading.remove()
+      match?.loaded(heat)
+    })
   }
 }
-showSetup(car.open, forecast)
+setup.show(soloSettings())
 requestAnimationFrame(frame)

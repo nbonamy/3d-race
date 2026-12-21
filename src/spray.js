@@ -81,19 +81,19 @@ function advance(p, dt) {
 
 // Fine, ballistic droplets at the contact patch. Larger turbulent billows
 // entrain the air behind the car, so they linger higher up in the wake.
-export function spray() {
-  const rain = shower(),
-    rotation = new Matrix3()
+function wake() {
+  const rotation = new Matrix3()
   const cold = [0.78, 0.93, 1.26],
     silver = [0.36, 0.5, 0.75],
     pink = [0.86, 0.243, 0.215],
     red = [1.65, 0.141, 0.111]
   let particles = [],
     carry = 0
-  return (scene, base, race, dt, time) => {
-    if (!race.started) {
+  return (base, race, dt) => {
+    if (!base || !race.started) {
       particles = []
       carry = 0
+      return particles
     }
     for (const p of particles) advance(p, dt)
     particles = particles.filter((p) => p.life > 0)
@@ -147,8 +147,22 @@ export function spray() {
         particles.push(p)
       }
     }
+    return particles
+  }
+}
+
+export function spray() {
+  const rain = shower(),
+    local = wake(),
+    rival = wake()
+  return (scene, base, race, dt, time, remoteBase, other) => {
+    const cover = shelter(race.s ?? 0)
+    const particles = local(base, race, dt)
+    const secondary = rival(other && other.s - race.s < 85 ? remoteBase : null, other, dt)
     const falling = cover === 1 ? [] : rain(scene.camera, time, base, race.speed)
     if (cover > 0) for (const d of falling) d.opacity *= 1 - cover
-    scene.setSprites(particles.concat(falling))
+    const sprites = particles.concat(secondary, falling)
+    if (sprites.length > capacity) sprites.length = capacity
+    scene.setSprites(sprites)
   }
 }

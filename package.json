@@ -8,12 +8,14 @@
     "build": "vite build",
     "test": "node --test tests/*.test.js",
     "smoke": "node tests/drive.js",
+    "multiplayer:test": "node tests/multiplayer.js",
+    "grid:test": "node tests/grid.js",
     "engine:local": "npm install --no-save @nbonamy/3d@file:../3d"
   },
   "dependencies": {
     "@fontsource/barlow": "^5",
     "@fontsource/barlow-condensed": "^5",
-    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#72876cc88bdccd10e724706742a2e743d5065a36",
+    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#8ea5618e5e45d9f1ab1c0059bdd4337b69c52338",
     "three": "0.187.0"
   },
   "devDependencies": {

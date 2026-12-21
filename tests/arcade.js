@@ -25,7 +25,7 @@ try {
     const req = route.request()
     const url = new URL(req.url())
     if (url.hostname !== '127.0.0.1') return route.abort()
-    if (url.pathname.startsWith('/3d-games/api/')) {
+    if (url.pathname.startsWith('/api/')) {
       if (offline) return route.abort()
       if (url.searchParams.get('action') === 'submit') {
         submissions.push(req.postDataJSON())
@@ -228,7 +228,7 @@ try {
   await tap('#closeRecords')
   await page.focus('#selection')
   await Promise.all([
-    page.waitForURL('http://127.0.0.1:8787/3d-games/'),
+    page.waitForURL('http://127.0.0.1:8787/'),
     stage ? tap('#selection') : page.keyboard.press('Enter'),
   ])
   assert.match(await page.textContent('body'), /Rainline/i)

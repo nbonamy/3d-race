@@ -36,7 +36,15 @@
       <section class="clock">
         <div><b id="lap">LAP 01</b><time id="time">0:00.000</time></div>
         <div class="record">Best <time id="best">–:––.–––</time></div>
+        <div id="gap" hidden><span id="opponent"></span><span id="interval"></span></div>
       </section>
+      <div id="signal" hidden role="status">
+        <div id="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <span id="signalText"></span>
+        <button id="leaveGrid" hidden>Leave room</button>
+      </div>
+      <span class="marker" id="you" hidden>You</span>
+      <span class="marker" id="rival" hidden></span>
       <nav>
         <button id="car" title="Switch car (V)" aria-label="Switch car">GT 27</button>
         <button id="sound" title="Sound (M)" aria-label="Sound" aria-pressed="true">
@@ -128,7 +136,7 @@
       <button id="guideOption" aria-pressed="false">Racing line <b>Off</b></button>
       <button id="showRecords" title="Records (B)">Records &amp; ghosts</button>
       <button id="tracks">New game</button>
-      <a id="selection" href="/3d-games/">Game selection</a>
+      <a id="selection" href="/">Game selection</a>
     </section>
     <dialog id="records" aria-labelledby="recordsTitle">
       <div class="recordBar">
@@ -175,6 +183,18 @@
             <svg viewBox="0 0 42 25" aria-hidden="true"><use href="#stripes" /></svg>Rainline
           </h1>
           <h2 id="picker-title">Time trial</h2>
+          <button type="button" id="multiplayer" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="8" r="4" /><path d="M2 21v-2a7 5 0 0 1 14 0v2m0-17a4 4 0 0 1 0 8m2 3q4 1 4 5v1" />
+            </svg>Multiplayer
+          </button>
+          <button type="button" id="roomCode" hidden title="Copy room code">
+            <span>Room</span> <b id="code"></b>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="13" height="13" rx="2" /><path d="M15 5V3H3v12h2" />
+            </svg>
+          </button>
+          <button type="button" id="leaveRoom" hidden>Leave room</button>
           <button type="button" id="cancelSetup" aria-label="Back">×</button>
         </div>
         <div class="choices">
@@ -243,12 +263,48 @@
           </fieldset>
         </div>
         <div class="launch">
-          <div>Personal best <time id="record"></time></div>
+          <div id="personal">Personal best <time id="record"></time></div>
+          <div id="roster" role="status" hidden>
+            <b id="myName"></b><span>vs</span><b id="theirName"></b>
+          </div>
           <button id="start" type="submit">
-            Start race <svg viewBox="0 0 30 18"><path d="M1 9h27M20 1l8 8-8 8" /></svg>
+            <span id="startLabel">Start race</span> <svg viewBox="0 0 30 18"><path d="M1 9h27M20 1l8 8-8 8" /></svg>
           </button>
         </div>
       </form>
+    </dialog>
+    <dialog id="invite" class="duel" aria-labelledby="inviteTitle">
+      <div class="duelHead">
+        <h2 id="inviteTitle">Multiplayer</h2>
+        <button id="backSolo">Back</button>
+      </div>
+      <form id="enterRoom" novalidate>
+        <label for="driver">Your initials <small>Optional</small></label>
+        <input id="driver" maxlength="3" placeholder="AAA" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <button class="primary" id="createRoom" type="button">Create room</button>
+        <label for="roomInput">Join with a code</label>
+        <div class="codeEntry">
+          <input id="roomInput" maxlength="6" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <button id="joinRoom" type="submit">Join</button>
+        </div>
+      </form>
+      <p role="status" id="roomError"></p>
+    </dialog>
+    <dialog id="duelMenu" class="duel" aria-labelledby="duelTitle">
+      <div class="duelHead">
+        <h2 id="duelTitle" tabindex="-1"></h2>
+        <span id="eventCode"></span>
+      </div>
+      <p id="duelInfo" role="status"></p>
+      <ol id="standings">
+        <li><b></b><span></span><time></time></li>
+        <li><b></b><span></span><time></time></li>
+      </ol>
+      <button id="continueRace" class="primary">Resume</button>
+      <div class="duelActions">
+        <button id="changeEvent">Change event</button>
+        <button id="quitRace">Leave room</button>
+      </div>
     </dialog>
     <div id="loading">
       <strong
@@ -258,6 +314,7 @@
       <div>
         <span id="stage" role="status">Starting up</span><span id="percent" aria-hidden="true">0%</span>
       </div>
+      <button id="cancelLoad" hidden>Leave room</button>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

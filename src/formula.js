@@ -8,11 +8,11 @@ const carbon = [0.016, 0.02, 0.025, 9],
   graphite = [0.208, 0.224, 0.256, 24]
 const flame = [1.14, 0.103, 0.015, 27],
   ivory = [1, 0.86, 0.65, 27],
-  lamp = [4.6, 0.073, 0.042, 28]
+  ocean = [0.004, 0.462, 0.658, 27]
 const sides = [-1, 1],
   axle = [0, 0, Math.PI / 2]
 
-export function slick(b, s, front, sunny) {
+export function slick(b, s, front, sunny, alternate) {
   const h = tyreWidth(front) / 2,
     r = tyreRadius(front)
   const rubber = sunny ? [0.051, 0.049, 0.048, 8] : [0.053, 0.052, 0.054, 9]
@@ -75,12 +75,12 @@ export function slick(b, s, front, sunny) {
     ])
   }
   b.cyl(s * (h - 0.024), 0, 0, 0.057, 0.024, chrome, 0.057, axle, 18)
-  b.cyl(s * (h - 0.011), 0, 0, 0.042, 0.019, flame, 0.042, axle, 6)
+  b.cyl(s * (h - 0.011), 0, 0, 0.042, 0.019, alternate ? ocean : flame, 0.042, axle, 6)
   b.cyl(s * (h - 0.004), 0, 0, 0.024, 0.008, black, 0.024, axle, 12)
 }
 
 // Sweep an asymmetric section over the intakes and into the coke-bottle tail.
-function sidepod(b, s) {
+function sidepod(b, s, paint) {
   const skin = (u, t, raise = 0) => {
     const a = 2 * Math.PI * u
     const signed = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.62)
@@ -94,7 +94,7 @@ function sidepod(b, s) {
       0.073 * t ** 7
     return [s * x, y + raise, -0.43 + 1.695 * t]
   }
-  b.patch(48, 24, skin, flame)
+  b.patch(48, 24, skin, paint)
   for (const [a, w, mat] of [
     [0.301, 0.04, ivory],
     [0.345, 0.012, carbon],
@@ -152,14 +152,14 @@ function sidepod(b, s) {
         1.241 + t * 0.446,
       ]
     },
-    flame,
+    paint,
   )
   b.round(s * 0.439, 0.777, 1.303, 0.288, 0.137, 0.129, 0.054, black)
   for (let i = 0; i < 3; i++)
     b.box(s * 0.439, 0.734 + 0.032 * i, 1.379, 0.259, 0.009, 0.042, graphite, 0, [-0.3, 0, 0])
 }
 
-function transaxle(b) {
+function transaxle(b, lamp) {
   // Gearcase, dampers, heat shields and the inner pickup points.
   b.round(0, 0.394, 1.809, 0.354, 0.405, 0.42, 0.076, graphite)
   b.round(0, 0.495, 2.018, 0.302, 0.173, 0.073, 0.03, carbon)
@@ -217,11 +217,13 @@ function transaxle(b) {
   }
 }
 
-export function formula(b) {
+export function formula(b, alternate, led = 28) {
+  const paint = alternate ? ocean : flame
+  const lamp = [4.6, 0.073, 0.042, led]
   b.round(0, 0.098, 0.28, 1.56, 0.084, 2.38, 0.038, carbon)
   b.round(0, 0.29, 0.12, 0.646, 0.414, 3.54, 0.12, carbon)
   // Nose cap, wing stays and recessed front hubs.
-  b.oval(0, 0.23, -2.55, 0.105, 0.09, 0.058, flame)
+  b.oval(0, 0.23, -2.55, 0.105, 0.09, 0.058, paint)
   for (const s of sides) {
     b.box(s * 0.085, 0.15, -2.445, 0.029, 0.16, 0.185, carbon, 0, [-0.21, 0, 0])
     b.cyl(s * 0.66, 0.352, -1.8, 0.13, 0.087, carbon, 0.13, axle, 28)
@@ -252,7 +254,7 @@ export function formula(b) {
       const a = u * Math.PI * 2
       return [w * Math.cos(a), h + r * Math.sin(a), z]
     },
-    flame,
+    paint,
   )
   for (const side of sides) {
     for (const [angle, span, mat] of [
@@ -270,9 +272,9 @@ export function formula(b) {
         mat,
       )
     }
-    sidepod(b, side)
+    sidepod(b, side, paint)
   }
-  transaxle(b)
+  transaxle(b, lamp)
   b.rod([0, 1.08, 0.506], [0, 1.274, 0.54], 0.035, carbon)
   b.cyl(0, 1.278, 0.609, 0.017, 0.024, [0.13, 0.14, 0.15, 8], 0.017, [Math.PI / 2, 0, 0], 10)
   b.round(0, 1.278, 0.54, 0.308, 0.055, 0.12, 0.021, black)
@@ -283,7 +285,7 @@ export function formula(b) {
   b.oval(0, 0.749, 0.08, 0.23, 0.118, 0.254, carbon)
   b.oval(0, 0.856, 0.115, 0.165, 0.191, 0.167, ivory)
   b.oval(0, 0.892, 0.058, 0.173, 0.089, 0.16, [0.006, 0.032, 0.052, 27])
-  b.oval(0, 0.996, 0.112, 0.127, 0.063, 0.133, flame, null, 48)
+  b.oval(0, 0.996, 0.112, 0.127, 0.063, 0.133, paint, null, 48)
   // Pinstripes over the driver's crown, visible under the T-cam.
   for (const side of sides) {
     for (const [a, width, material] of [
@@ -306,7 +308,7 @@ export function formula(b) {
       )
     }
   }
-  b.oval(0, 1.058, 0.426, 0.152, 0.117, 0.092, flame)
+  b.oval(0, 1.058, 0.426, 0.152, 0.117, 0.092, paint)
   b.oval(0, 1.058, 0.398, 0.128, 0.093, 0.08, black)
   // Curved cockpit guard and centre support.
   b.rod([0, 0.66, -0.533], [0, 0.989, -0.41], 0.019, carbon, 0.015)
@@ -323,7 +325,7 @@ export function formula(b) {
   b.tube(
     guard.map(([x, y, z]) => [x, y + 0.032, z]),
     0.004,
-    flame,
+    paint,
     false,
     64,
   )
@@ -346,7 +348,7 @@ export function formula(b) {
     b.rod([s * 0.24, 0.651, -0.452], [s * 0.495, 0.79, -0.49], 0.017, carbon)
     b.rod([s * 0.495, 0.79, -0.49], [s * 0.515, 0.862, -0.49], 0.013, graphite)
     const mirror = [-0.16, -s * 0.23, 0]
-    b.round(s * 0.535, 0.873, -0.49, 0.214, 0.084, 0.093, 0.028, flame, mirror)
+    b.round(s * 0.535, 0.873, -0.49, 0.214, 0.084, 0.093, 0.028, paint, mirror)
     b.round(s * 0.526, 0.88, -0.449, 0.217, 0.088, 0.018, 0.009, carbon, mirror)
     b.round(s * 0.523, 0.882, -0.438, 0.199, 0.071, 0.009, 0.004, [0.65, 0.73, 0.84, 24], mirror)
     b.rod([s * 0.043, 1.263, 0.548], [s * 0.101, 1.256, 0.554], 0.012, ivory)
@@ -369,7 +371,7 @@ export function formula(b) {
     b.rod(pushrod, [s * 0.67, 0.246, z], 0.017, graphite)
     b.rod(pushrod, [s * 0.193, 0.497, z + 0.138], 0.024, chrome)
     b.rod([s * 0.133, 0.388, z + 0.256], [s * 0.67, 0.345, z + 0.07], 0.011, chrome)
-    b.round(s * 0.665, 0.205, -2.53, 0.025, 0.225, 0.49, 0.012, flame, [0.12, 0, 0])
+    b.round(s * 0.665, 0.205, -2.53, 0.025, 0.225, 0.49, 0.012, paint, [0.12, 0, 0])
     b.group(s * 0.679, 0.205, -2.53, (s * Math.PI) / 2, () => lettering(b, '53', 0, 0, 0, 0.106, ivory))
     // Swept rear endplates rise from the floor into twin vertical light strips.
     const rib = [
@@ -395,7 +397,7 @@ export function formula(b) {
     for (let i = 0; i < 4; i++) {
       const x = s * (0.475 + i * 0.07)
       b.box(x, 0.237, -0.858 + i * 0.036, 0.013, 0.292, 0.315, carbon, 0, [-0.17, s * 0.22, 0])
-      b.box(x, 0.385, -0.88 + i * 0.036, 0.018, 0.009, 0.303, flame, 0, [0, s * 0.22, 0])
+      b.box(x, 0.385, -0.88 + i * 0.036, 0.018, 0.009, 0.303, paint, 0, [0, s * 0.22, 0])
     }
   }
   b.patch(
@@ -441,6 +443,7 @@ export function formula(b) {
 
 // Hinge coordinates are in body space. Both wings flatten on the straights.
 export function wingFlaps(b, car) {
+  const paint = car.alternate ? ocean : flame
   b.movable(car.frontFlap, () => {
     for (let i = 0; i < 2; i++)
       b.patch(
@@ -455,12 +458,12 @@ export function wingFlaps(b, car) {
             0.115 * i + 0.074 * Math.cos(a) + 0.14 * x * x,
           ]
         },
-        i ? flame : ivory,
+        i ? paint : ivory,
       )
   })
   b.movable(car.rearFlap, () => {
     b.round(0, 0, 0, 1.075, 0.114, 0.055, 0.013, [0.008, 0.013, 0.024, 8])
-    b.round(0, 0.058, 0, 1.075, 0.012, 0.055, 0.006, flame)
+    b.round(0, 0.058, 0, 1.075, 0.012, 0.055, 0.006, paint)
     lettering(b, 'KESTREL', 0, 0, 0.029, 0.094, [3, 2.12, 0.46])
   })
 }
