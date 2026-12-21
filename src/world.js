@@ -8,7 +8,7 @@ import { lettering } from './lettering.js'
 import { createModelBuilder } from '@nbonamy/3d'
 import { grove } from './grove.js'
 import { monaco, galleryLights } from './circuits/harbour.js'
-import { alpine } from './circuits/alpine.js'
+import { alpine, weatherBanks } from './circuits/alpine.js'
 import { monza } from './circuits/park.js'
 import { ribbon as strip } from './circuits/raceway.js'
 import { circuit, length, at, point, halfWidth, barrier } from './track.js'
@@ -380,7 +380,9 @@ export function world(cars, rotors, guide, sunny = false) {
       } else monza(b)
       for (const car of cars) buildCar(b, car, sunny)
       guide.build(b)
-      return b.finish()
+      const model = b.finish()
+      if (stage) weatherBanks(model.geometry)
+      return model
     },
     textures: {
       cutout: stage ? 'spruce.webp' : 'atlas.png',
@@ -388,7 +390,7 @@ export function world(cars, rotors, guide, sunny = false) {
       asphalt: 'aggregate.png',
       asphaltWear: original ? 'wear.png' : circuit.id + '.png',
       ...(stage
-        ? { sky: 'massif.webp', cliff: 'granite.webp', lake: 'lake.png' }
+        ? { sky: 'massif.webp', cliff: 'granite.webp', meadow: 'meadow.webp', lake: 'lake.png' }
         : !original && { facades: 'facades.png' }),
       ...(!sunny && { sprite: 'mist.png' }),
     },
@@ -425,6 +427,16 @@ export function world(cars, rotors, guide, sunny = false) {
         surfaces: [
           ...(stage
             ? [
+                { id: 20, texture: 'cliff', projection: 'triplanar', tileSize: 49, roughness: 1 },
+                { id: 21, texture: 'meadow', projection: 'triplanar', tileSize: 13, roughness: 1 },
+                {
+                  id: 22,
+                  texture: 'meadow',
+                  projection: 'triplanar',
+                  tileSize: 4.7,
+                  roughness: 1,
+                  relief: 0.021,
+                },
                 {
                   id: 31,
                   texture: 'lake',
@@ -457,7 +469,7 @@ export function world(cars, rotors, guide, sunny = false) {
       },
       ...(stage && { cliff: { tileSize: 6.7, relief: 1.75 } }),
       haze: stage
-        ? { color: sunny ? [0.153, 0.307, 0.449] : [0.104, 0.189, 0.292], density: 0.00123, sunGlow: 0.078 }
+        ? { color: sunny ? [0.158, 0.225, 0.266] : [0.083, 0.117, 0.142], density: 0.00055, sunGlow: 0.041 }
         : sunny
           ? { color: [0.569, 0.746, 0.93], density: original ? 0.00195 : 0.00118, sunGlow: 0.18 }
           : {

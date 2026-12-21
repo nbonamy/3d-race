@@ -161,28 +161,46 @@ try {
   const { image, markings } = await page.evaluate(paintAtlas)
   writeFileSync(new URL('../public/atlas.png', import.meta.url), Buffer.from(image.split(',')[1], 'base64'))
   // Keep the vinyl and verge tiles in place for the mountain stage.
-  const source = readFileSync(new URL('spruce.webp', import.meta.url)).toString('base64')
+  const texture = (name) =>
+    'data:image/webp;base64,' + readFileSync(new URL(name, import.meta.url)).toString('base64')
   const alpine = await page.evaluate(
-    async ([base, trees]) => {
+    async ([base, trees, tufts]) => {
       const canvas = document.createElement('canvas')
       canvas.width = 3072
       canvas.height = 1024
       const ctx = canvas.getContext('2d')
-      for (const url of [base, trees]) {
+      for (const url of [base, trees, tufts]) {
         const img = new Image()
         img.src = url
         await img.decode()
         if (url === base) ctx.drawImage(img, 0, 0)
-        else {
+        else if (url === trees) {
           ctx.clearRect(0, 0, 3072, 384)
           ctx.clearRect(0, 384, 1536, 384)
           ctx.drawImage(img, 0, 0, 1536, 830, 0, 4, 1536, 760)
           ctx.drawImage(img, 0, 834, 1536, 190, 1536, 8, 1536, 190)
+        } else {
+          // Three grasses above bilberry, fern and wildflowers. Keep a
+          // transparent gutter between cells for the cutout mip chain.
+          ctx.clearRect(1536, 208, 1536, 560)
+          for (let i = 0; i < 6; i++) {
+            ctx.drawImage(
+              img,
+              (i % 3) * 512 + 3,
+              i < 3 ? 64 : 634,
+              506,
+              i < 3 ? 425 : 330,
+              1544 + (i % 3) * 512,
+              i < 3 ? 216 : 500,
+              496,
+              260,
+            )
+          }
         }
       }
       return canvas.toDataURL('image/webp', 0.94).split(',')[1]
     },
-    [image, 'data:image/webp;base64,' + source],
+    [image, texture('spruce.webp'), texture('tufts.webp')],
   )
   writeFileSync(new URL('../public/spruce.webp', import.meta.url), Buffer.from(alpine, 'base64'))
   writeFileSync(new URL('../src/markings.json', import.meta.url), JSON.stringify(markings, null, 2) + '\n')

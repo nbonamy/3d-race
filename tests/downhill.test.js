@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { valleyGrid, shoreProfile } from '../src/circuits/alpine.js'
 import { Race } from '../src/race.js'
 import { selectCircuit, at, length, circuit, shelter } from '../src/track.js'
 import { outline } from '../src/selection.js'
@@ -70,4 +71,28 @@ test('the guide clears every arrow at the finish and restores them on restart', 
   guide.update(model, race, true)
   assert.notDeepEqual(positions, parked)
   model.geometry.dispose()
+})
+
+test('the meadow has no abrupt steps between neighboring survey cells', () => {
+  const rows = valleyGrid()
+  for (let j = 0; j < rows.length; j++)
+    for (let i = 0; i < rows[j].length; i++) {
+      const p = rows[j][i]
+      for (const q of [rows[j - 1]?.[i], rows[j][i - 1]]) {
+        if (!q) continue
+        const rise = Math.abs(p.y - q.y)
+        const run = Math.hypot(p.x - q.x, p.z - q.z)
+        assert.ok(rise <= run * 1.6, `Steep terrain at ${p.x}, ${p.z}: ${rise} m`)
+      }
+    }
+})
+
+test('the opposite shore rises from below the water and leaves the sailing channel open', () => {
+  for (let z = 0; z >= -3100; z -= 8) {
+    const row = shoreProfile(z)
+    assert.ok(row[0].y < 0 && row[1].y > 0.18)
+    assert.ok(row[0].x < -575)
+    assert.ok(row.some((p) => p.y > 80))
+    for (let i = 1; i < row.length; i++) assert.ok(row[i].x < row[i - 1].x)
+  }
 })

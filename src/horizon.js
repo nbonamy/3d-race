@@ -108,10 +108,10 @@ const alps = (sunny) => `
   float az=atan(d.x,-d.z);
   float el=asin(clamp(d.y,-1.,1.));
   float u=.5+asin(sin(az+.32))/PI;
-  float v=.518+el*1.84;
+  float v=.465+el*1.84;
   vec3 ridge=texture(panorama,vec2(clamp(u,.002,.998),clamp(v,.002,.998))).rgb;
-  vec3 air=vec3(.17,.30,.45);
-  ridge=mix(air,ridge,smoothstep(.22,.74,v)*.92);
+  vec3 air=vec3(.14,.213,.27);
+  ridge=mix(air,ridge,smoothstep(.32,.815,v)*.92);
   c=mix(ridge,c,smoothstep(.86,1.08,v));
   c=mix(c,vec3(dot(c,vec3(.25,.65,.10))),${sunny ? '.14' : '.45'});
   c=c*${sunny ? '1.14' : '.54'}+west*vec3(.28,.18,.08);
