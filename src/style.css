@@ -1043,6 +1043,13 @@ body:not(.paused) #break,
     linear-gradient(90deg, #d31c32 24%, transparent 24% 76%, #d31c32 76%),
     radial-gradient(ellipse at center, #d31c32 19%, white 21%);
 }
+[data-track='interlagos'] .course i,
+.flag.interlagos {
+  background:
+    radial-gradient(circle, #1735a0 22%, transparent 24%),
+    linear-gradient(152deg, #00894d 28%, transparent 29% 71%, #00894d 72%),
+    linear-gradient(28deg, #00894d 28%, #ffe013 29% 71%, #00894d 72%);
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:

@@ -57,6 +57,15 @@ test('Montréal pairs a 180 degree hairpin with the narrow Wall of Champions exi
   assert.ok(barrier(4160, 1) < 9)
 })
 
+test('Interlagos plunges down the Senna S then climbs over 29 m out of Junção', () => {
+  selectCircuit('interlagos')
+  assert.equal(length, 4309)
+  assert.ok(at(315).curve < -0.022 && at(420).curve > 0.022)
+  assert.ok(at(440).y - at(248).y < -13)
+  assert.ok(at(3770).y - at(3220).y > 29)
+  assert.ok(at(1614).y < -42)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)

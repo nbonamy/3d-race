@@ -2,6 +2,7 @@
 // can inspect and reuse the exact same data as the game under the ODbL.
 import { readFile, writeFile } from 'node:fs/promises'
 const layers = {
+  interlagos: { water: ['osm-way-138417940'] },
   montreal: { water: ['osm-way-129924946', 'osm-relation-2223658', 'osm-way-697836070'] },
   melbourne: { water: ['osm-relation-346429'] },
 }
