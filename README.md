@@ -23,6 +23,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Hungaroring](http://127.0.0.1:5187/?circuit=hungaroring) | 4.381 km | Downhill braking at Turn 2 and a tight sequence through the wooded hills of Mogyoród |
 | [Mexico City](http://127.0.0.1:5187/?circuit=mexico) | 4.304 km | A long sprint into Turn 1, the high-speed Esses and the stadium chicane |
 | [Miami](http://127.0.0.1:5187/?circuit=miami) | 5.412 km | A stadium loop, yacht club and rising chicane under the Turnpike ramps |
+| [Sepang](http://127.0.0.1:5187/?circuit=sepang) | 5.543 km | Twin straights around the umbrella grandstand and the uphill exit from Turn 9 |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -95,5 +96,6 @@ The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.e
 - [Hungaroring](https://www.formula1.com/en/racing/2026/hungary) uses the [circuit’s track plan](https://hungaroring.hu/site/files/ops/f1mediakit2025.pdf#page=31) and [DVM’s paddock and grandstand project](https://dvmgroup.com/en/references/projects/hungaroring).
 - [Mexico City](https://www.formula1.com/en/racing/2026/mexico) uses the [Mexican GP map](https://www.mexicogp.mx/mapa/) and [stadium seating plan](https://www.mexicogp.mx/boxes-estadio-gnp-seguros/?IDM=LANG_EN) with [mapped grandstand footprints](public/maps/mexico.json).
 - [Miami](https://www.formula1.com/en/racing/2026/miami) uses [the FIA’s 2026 Miami map](https://www.fia.com/sites/default/files/final_2026_media_kit.pdf#page=10) and the [organiser’s five-level yacht club dimensions](https://f1miamigp.com/news/press-release/miami-reveals-msc-yacht-club/).
+- [Sepang](https://www.formula1.com/en/racing/2026/bahrain) uses [Sepang’s architecture guide](https://www.sepangcircuit.com/architecture) and the [2026 circuit plan](https://gpdestinations.com/wp-content/uploads/2026/09/2026-Bahrain-GP-in-Malaysia-Information-Booklet.pdf#page=10).
 
 Shorelines and building footprints are separate [map extracts](public/maps) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file names its source and origin. Run `node tools/geography.js melbourne` to regenerate the [Albert Park shoreline](public/maps/melbourne.json).

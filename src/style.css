@@ -1074,6 +1074,12 @@ body:not(.paused) #break,
 .flag.mexico {
   background: linear-gradient(90deg, #006845 33%, #fff 33% 67%, #ce1d32 67%);
 }
+[data-track='sepang'] .course i,
+.flag.sepang {
+  background:
+    linear-gradient(#14295c, #14295c) top left / 47% 54% no-repeat,
+    repeating-linear-gradient(#d41927 0 7.142%, white 7.142% 14.286%);
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:

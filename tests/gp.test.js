@@ -134,6 +134,14 @@ test('Miami crests at the Turn 14–15 chicane then straightens for the long run
   assert.ok(Math.abs(angle(at(4600).yaw - at(3580).yaw)) < 0.035 && at(4765).curve < -0.045)
 })
 
+test('Sepang drops towards Turn 3 then doubles back around the umbrella at Turn 15', () => {
+  selectCircuit('sepang')
+  assert.equal(length, 5543)
+  assert.ok(at(870).y < -18 && at(3210).y - at(2880).y > 12)
+  assert.ok(at(1297).curve > 0.04 && at(2882).curve < -0.04 && at(4863).curve < -0.025)
+  assert.ok(Math.cos(at(4620).yaw - at(5065).yaw) < -0.98)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
