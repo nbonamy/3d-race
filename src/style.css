@@ -1027,13 +1027,13 @@ body:not(.paused) #break,
   background: linear-gradient(145deg, #1d3047, #090f1d 68%);
   border: 1px solid #ffffff26;
   border-radius: 10px;
-  width: min(440px, 93vw);
+  width: min(524px, 93vw);
   box-sizing: border-box;
   color: white;
-  padding: clamp(14px, 4vw, 25px);
+  padding: clamp(16px, 4vh, 32px) clamp(14px, 5vw, 34px);
   touch-action: pan-y;
   max-height: 94dvh;
-  font-size: 12px;
+  font-size: clamp(12px, 2.8vw, 13px);
 }
 #records::backdrop {
   background: #040911aa;
@@ -1046,10 +1046,19 @@ body:not(.paused) #break,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 8px;
+}
+.recordFilters {
+  margin-top: clamp(18px, 4vh, 30px);
+}
+.recordFilters > div,
+#publish label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 #records button {
-  padding: 11px 10px;
+  padding: 12px clamp(8px, 2.8vw, 16px);
   letter-spacing: 0.04em;
 }
 #records button[aria-pressed='true'],
@@ -1064,7 +1073,7 @@ body:not(.paused) #break,
 }
 #eventName {
   color: var(--acid);
-  margin: 7px 0 22px;
+  margin: 8px 0 clamp(18px, 4vh, 30px);
 }
 #initials {
   width: 3.4em;
@@ -1072,8 +1081,8 @@ body:not(.paused) #break,
   background: #060d1b;
   border: 1px solid #ffffff45;
   border-radius: 4px;
-  margin-left: 6px;
-  padding: 7px 4px;
+  margin-left: 4px;
+  padding: 9px 5px;
   letter-spacing: 0.13em;
   font: italic 700 18px var(--race);
   text-align: center;
@@ -1084,14 +1093,14 @@ body:not(.paused) #break,
   letter-spacing: normal;
   color: #bbc7db;
   line-height: 1.45;
-  margin: 8px 0 0;
+  margin: 12px 0 0;
 }
 #saveState {
   line-height: 36px;
   font-size: 11px;
 }
 #scores {
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   list-style: none;
   padding: 0;
   min-height: 44px;
@@ -1101,7 +1110,7 @@ body:not(.paused) #break,
   grid-template-columns: 10% 22% 1fr auto;
   align-items: center;
   border-top: 1px solid #ffffff26;
-  min-height: 48px;
+  min-height: 60px;
 }
 #scores time {
   font: italic 700 21px var(--race);
@@ -1114,6 +1123,17 @@ body:not(.paused) #break,
 }
 #scores .mine {
   color: var(--acid);
+}
+@media (max-height: 440px) {
+  #records button {
+    padding-block: 10px;
+  }
+  #scores {
+    margin-top: 12px;
+  }
+  #scores li {
+    min-height: 50px;
+  }
 }
 
 /* Personal bests share the same presentation at the finish and on a lap pause. */
