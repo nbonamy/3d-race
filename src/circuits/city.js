@@ -91,9 +91,9 @@ export function skyline(b, land, buildings, skip = () => false) {
       [0.51, 0.63, 0.94],
       [0.93, 0.84, 0.72],
       [0.58, 0.89, 1.02],
-      [0.68, 0.78, 0.87],
     ]
-    const style = Math.floor(b.random() * 4)
+    // The fourth atlas tile contains the grandstand crowd.
+    const style = Math.floor(b.random() * tint.length)
     tower(b, x, y, z, w * scale, d * scale, height + 2, yaw, style, tint[style])
     if (height > 80) {
       b.group(x, y + height + 2, z, yaw, () => {

@@ -178,6 +178,19 @@ test('Baku squeezes to 7.6 metres uphill at the castle before descending to the 
   assert.ok(Math.cos(at(5055).yaw - at(5897).yaw) > 0.998)
 })
 
+test('Las Vegas drops into the Sphere chicane and climbs the Strip to Turn 14', () => {
+  selectCircuit('vegas')
+  assert.equal(length, 6201)
+  assert.ok(at(1900).y < at(0).y - 1 && at(5027).y > at(3073).y + 10)
+  assert.ok(Math.cos(at(930).yaw) > 0.99 && Math.cos(at(4680).yaw) < -0.99)
+  assert.deepEqual(
+    [134, 354, 531, 1423, 1690, 1890, 1930, 2079, 2554, 2831, 3073, 5027, 5062, 5139].map((s) =>
+      Math.sign(at(s).curve),
+    ),
+    [-1, 1, 1, 1, -1, -1, 1, -1, 1, -1, -1, -1, 1, -1],
+  )
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
@@ -275,4 +288,16 @@ test('Shanghai paddock lake and route share the modern timing line', async () =>
   const { x, z } = point(63, 132)
   assert.ok(lake.contains(x, z))
   for (let s = 0; s < length; s += 5) assert.equal(lake.contains(at(s).x, at(s).z), false)
+})
+
+test('Las Vegas keeps the Bellagio pool on the right, behind the Strip barriers', async () => {
+  selectCircuit('vegas')
+  const { water } = JSON.parse(await readFile(new URL('../public/maps/vegas.json', import.meta.url)))
+  const pool = lakes(water, 8.65)
+  const q = point(4520, 62)
+  assert.ok(pool.contains(q.x, q.z))
+  for (let i = 4250; i < 4910; i++) {
+    const p = point(i, barrier(i, 1))
+    assert.equal(pool.contains(p.x, p.z), false)
+  }
 })

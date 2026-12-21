@@ -25,7 +25,7 @@ function noise(x, y, n) {
   )
 }
 function texture(name, n, pixel) {
-  if (track && !(track === 'baku' && name === 'limestone')) return
+  if (track && { baku: 'limestone', vegas: 'marquee' }[track] !== name) return
   const image = new PNG({ width: n, height: n })
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
@@ -146,4 +146,31 @@ texture('limestone', 512, (u, v) => {
   const patina = 0.13 * block + noise(u, v, 8) * 0.104 + noise(u, v, 33) * 0.063
   const value = 0.827 + patina + grain - 0.237 * Math.exp(-joint * 19)
   return [value, value * 0.932 + 0.055 * block, value * 0.82 + 0.065 * block]
+})
+
+// A continuous LED wrap. The chequered ribbon weaves between two neon
+// trails. Longitude repeats exactly where the panorama closes.
+texture('marquee', 1024, (u, v) => {
+  const a = 2 * Math.PI * u
+  const center = 0.51 + 0.168 * Math.sin(a * 3) + 0.069 * Math.cos(a * 6 + 0.67)
+  const t = (v - center) * 5.45
+  const race = Math.abs(t) < 0.5
+  const i = Math.floor((u + 0.014 * t) * 72)
+  const j = Math.floor((t + 0.5) * 5)
+  const pulse = 0.5 + 0.5 * Math.sin(2 * a + v * 5)
+  const stripe = race && !((i + j) & 1)
+  const edge = Math.exp(-66 * Math.abs(Math.abs(t) - 0.554))
+  const trail =
+    Math.abs(t) > 0.62 && Math.abs(t) < 1.86
+      ? 0.75 * Math.pow(Math.sin(21 * t + 0.51 * Math.cos(a * 7)), 14) * (0.65 + 0.35 * Math.cos(a * 9 + t))
+      : 0
+  const light =
+    (0.15 + trail + 0.38 * Math.exp(-2 * Math.abs(t))) * (0.45 + 0.55 * Math.sin(a * 5 + v * 4) ** 2)
+  const glow = race ? (stripe ? 0.99 : 0.195) : light + edge
+  const c = stripe ? 0.73 : 0
+  return [
+    c + glow * (0.21 + 0.84 * pulse),
+    c + glow * (0.14 + 0.68 * (1 - pulse)),
+    c + glow * (1.12 - 0.57 * pulse) + 0.095,
+  ]
 })
