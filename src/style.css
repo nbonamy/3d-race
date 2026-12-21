@@ -1055,7 +1055,9 @@ body:not(.paused) #break,
     linear-gradient(28deg, #00894d 28%, #ffe013 29% 71%, #00894d 72%);
 }
 [data-track='barcelona'] .course i,
-.flag.barcelona {
+.flag.barcelona,
+[data-track='madrid'] .course i,
+.flag.madrid {
   background: linear-gradient(#c92336 25%, #ffce17 25% 75%, #c92336 75%);
 }
 [data-track='austin'] .course i,

@@ -34,13 +34,14 @@ const stations = [
 const wrap = (s) => ((s % length) + length) % length
 export function racingLine(s) {
   const pos = circuit.stage ? Math.max(0, Math.min(length - 1, s)) : wrap(s)
-  if (circuit.id !== 'brume') {
+  const line = circuit.id === 'brume' ? stations : circuit.line
+  if (!line || pos < line[0][0] || pos >= line.at(-1)[0]) {
     const bend = (d) => Math.tanh(48 * at(pos + d).curve)
     return (bend(0) - 0.69 * bend(27) - 0.31 * bend(-29)) * halfWidthAt(s) * 0.42
   }
-  const i = stations.findIndex(([end]) => end > pos)
-  const [a, x] = stations[i - 1],
-    [b, y] = stations[i]
+  const i = line.findIndex(([end]) => end > pos)
+  const [a, x] = line[i - 1],
+    [b, y] = line[i]
   return x + (y - x) * (0.5 - 0.5 * Math.cos((Math.PI * (pos - a)) / (b - a)))
 }
 export function drainage(offset) {

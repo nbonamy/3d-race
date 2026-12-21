@@ -12,7 +12,7 @@ import { monaco, galleryLights } from './circuits/harbour.js'
 import { alpine, weatherBanks } from './circuits/alpine.js'
 import { monza } from './circuits/park.js'
 import { ribbon as strip } from './circuits/raceway.js'
-import { circuit, length, at, point, halfWidth, halfWidthAt, narrowing, barrier } from './track.js'
+import { circuit, length, at, point, halfWidth, halfWidthAt, narrowing, barrier, tunnels } from './track.js'
 import { buildCar } from './car.js'
 
 const white = [0.87, 0.91, 0.94, 9],
@@ -394,7 +394,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
     original = circuit.id === 'brume'
   const stage = circuit.stage
   const night = circuit.night
-  const lamps = night ? fixtures : circuit.tunnel ? galleryLights : []
+  const lamps = night ? fixtures : tunnels.length ? galleryLights : []
   const spot = { direction: [0, -0.045, -1], inner: 6, outer: 17, range: [20, 40] }
   return {
     build() {

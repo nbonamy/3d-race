@@ -1,4 +1,4 @@
-import { circuit, at, point, rail, length, tunnel, shelter } from '../track.js'
+import { tunnels, at, point, rail, length, tunnel, shelter } from '../track.js'
 import { fan } from '../grove.js'
 import { lettering } from '../lettering.js'
 import {
@@ -483,15 +483,15 @@ export function lightGallery(scene, s) {
   if (!lamps || !fixtureColor) return
   // Recycle fixtures beyond the chase camera and fade distant pools
   // before their slot moves. Brightness at a given panel is speed independent.
-  const { tunnel } = circuit
-  const firstLamp = tunnel[0] + bay / 2
   const rear = 14
   const reach = activeBays * bay - rear
+  const [start, end] = tunnels.find(([a, z]) => s + reach >= a && s - rear < z) ?? [0, 0]
+  const firstLamp = start + bay / 2
   const first = firstLamp + Math.ceil((s - rear - firstLamp) / bay) * bay
   for (let n = 0; n < activeBays; n++) {
     const d = first + n * bay
     const gain =
-      d >= tunnel[0] && d < tunnel[1] ? Math.max(0, Math.min(1, (d - s + rear) / 6, (reach - d + s) / 12)) : 0
+      d >= start && d < end ? Math.max(0, Math.min(1, (d - s + rear) / 6, (reach - d + s) / 12)) : 0
     for (const [j, side] of sides.entries()) {
       const i = 4 + n * 2 + j
       if (gain) lamps.value[i].copy(point(d, side * lampOffset, 5.18))

@@ -51,8 +51,9 @@ const grid = {
   heights,
 }
 // Some files start at the historic line. Timing fractions are from
-// F1TrackViewer's FastF1 session markers, matched to this outline revision.
-const timing = { 'cn-2004': 0.9469, 'es-1991': 0.032, 'gb-1948': 0.53798 }
+// F1TrackViewer's FastF1 markers, except Madrid where the control line is
+// about 253 m before the first point, based on the FIA sector distances.
+const timing = { 'es-2026': 0.95325, 'cn-2004': 0.9469, 'es-1991': 0.032, 'gb-1948': 0.53798 }
 let origin
 if (timing[id]) {
   const d = [0]

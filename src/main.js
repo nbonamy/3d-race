@@ -5,7 +5,7 @@ import { lightGallery } from './circuits/harbour.js'
 import { createEngine } from '@nbonamy/3d'
 import { Vector3, Matrix4 } from 'three'
 import { setupPicker, bestLap, resolveWeather, updateCourse } from './selection.js'
-import { selectCircuit, circuit, shelter, at, point, angle, barrier, bank } from './track.js'
+import { selectCircuit, circuit, shelter, at, point, angle, barrier, bank, tunnels } from './track.js'
 import { world } from './world.js'
 import { vehicle, positionCar, park, mountPod } from './car.js'
 import { shutterFraction } from './ride.js'
@@ -406,7 +406,7 @@ function frame(now) {
       scene.model.updateTransform(rotor, transform)
     }
     base = positionCar(scene, car, race)
-    if (circuit.tunnel) lightGallery(scene, race.s)
+    if (tunnels.length) lightGallery(scene, race.s)
     if (circuit.night) floodlights(scene, race.s)
   }
   const brakeIn = guide.update(scene.model, race, guidance && mode !== 'photo' && race.speed >= 0)

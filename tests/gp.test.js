@@ -191,6 +191,21 @@ test('Las Vegas drops into the Sphere chicane and climbs the Strip to Turn 14', 
   )
 })
 
+test('Madrid rises to Las Cárcavas and banks at 24 percent through La Monumental', () => {
+  selectCircuit('madrid')
+  assert.equal(length, 5414)
+  assert.ok(at(1900).y - at(495).y > 25.4 && at(1795).pitch > 0.073 && at(2072).pitch < -0.045)
+  assert.deepEqual(
+    [
+      456, 501, 593, 1270, 1545, 1570, 1916, 1981, 2090, 2248, 2367, 2640, 3308, 3480, 3650, 3940, 4003, 4219,
+      4428, 4787, 4940, 5240,
+    ].map((s) => Math.sign(at(s).curve)),
+    [-1, 1, 1, 1, -1, 1, 1, -1, 1, 1, -1, 1, -1, 1, -1, -1, 1, -1, 1, -1, 1, 1],
+  )
+  assert.ok(Math.abs((point(2700, -5).y - point(2700, 5).y) / 10 - 0.24) < 0.001)
+  assert.equal(point(3000, 6).y, point(3000, -6).y)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)

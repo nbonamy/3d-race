@@ -162,12 +162,13 @@ export const circuits = [
     }
   }),
 ]
-export let circuit, length, halfWidth, rail
+export let circuit, length, halfWidth, rail, tunnels
 let stations
 const wrap = (s) => (circuit.stage ? Math.max(0, Math.min(length, s)) : ((s % length) + length) % length)
 export function selectCircuit(id) {
   circuit = circuits.find((c) => c.id === id) ?? circuits[0]
   ;({ length, halfWidth, rail } = circuit)
+  tunnels = circuit.tunnels ?? (circuit.tunnel ? [circuit.tunnel] : [])
   const { route } = circuit
   stations = Array.from({ length: circuit.stage ? length + 1 : length }, (_, i) => {
     const { x, y, z } = route.getPointAt(i / length)
@@ -180,10 +181,12 @@ export function selectCircuit(id) {
 }
 selectCircuit(new URLSearchParams(globalThis.location?.search).get('circuit'))
 export function shelter(s) {
-  const { tunnel } = circuit
-  if (!tunnel) return 0
+  if (!tunnels.length) return 0
   const d = wrap(s)
-  return Math.max(0, Math.min(1, (d - tunnel[0]) / 9, (tunnel[1] - d) / 9))
+  for (const [a, end] of tunnels) {
+    if (d > a && d < end) return Math.min(1, (d - a) / 9, (end - d) / 9)
+  }
+  return 0
 }
 export function at(s) {
   if (circuit.stage && (s < 0 || s >= length)) {
