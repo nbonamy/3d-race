@@ -4,7 +4,7 @@ import { lightGallery } from './circuits/harbour.js'
 import { createEngine } from '@nbonamy/3d'
 import { Vector3, Matrix4 } from 'three'
 import { setupPicker, bestLap, resolveWeather, updateCourse } from './selection.js'
-import { selectCircuit, circuit, shelter, at, point, angle, barrier } from './track.js'
+import { selectCircuit, circuit, shelter, at, point, angle, barrier, bank } from './track.js'
 import { world } from './world.js'
 import { vehicle, positionCar, park, mountPod } from './car.js'
 import { shutterFraction } from './ride.js'
@@ -353,6 +353,12 @@ function follow(dt) {
   camera.position.x += correction * Math.cos(behind.yaw)
   camera.position.z += correction * Math.sin(behind.yaw)
   camera.position.y += height - road.pitch * d * Math.cos(yaw - road.yaw)
+  const cant = bank(race.s, race.offset)
+  if (circuit.banks) {
+    // Stay above the banking even when orbiting uphill from the car.
+    const surface = point(cameraS, lateral + correction).y
+    camera.position.y = Math.max(camera.position.y, surface + (orbit ? 0.18 : height * 0.78))
+  }
   if (orbit && shelter(race.s)) camera.position.y = Math.min(camera.position.y, p.y + 4.4)
   camera.position.y += race.impact * 0.05 * Math.sin(seconds * 93)
   if (hood) {
@@ -363,7 +369,8 @@ function follow(dt) {
   if (circuit.stage && !orbit && !hood) camera.fov += 6
   camera.updateProjectionMatrix()
   camera.lookAt(p)
-  if (!orbit) camera.rotateZ(hood ? ride.roll * 0.7 : -ride.sway * 0.042)
+  if (!orbit)
+    camera.rotateZ((cant?.roll ?? 0) * (hood ? 0.91 : 0.31) + (hood ? ride.roll * 0.7 : -ride.sway * 0.042))
 }
 
 let base

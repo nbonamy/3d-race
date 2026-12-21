@@ -3,7 +3,7 @@ import { gear, rpm } from './race.js'
 import { formula, slick, shiftLights, sleeve, gearDisplay, steeringWheel, wingFlaps } from './formula.js'
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { lettering } from './lettering.js'
-import { at, point, circuit, shelter } from './track.js'
+import { at, point, bank, circuit, shelter } from './track.js'
 
 const blue = [0.014, 0.061, 0.326, 27],
   ice = [0.86, 0.94, 1, 27],
@@ -566,8 +566,16 @@ export function park(scene, car) {
 // the driver's pose feeds the camera, lamps and contact shadow.
 function poseCar(car, race, update, { pose: body, steeringPose } = car) {
   const road = at(race.s)
+  const cant = bank(race.s, race.offset)
+  // Follow the changing grade of the chosen lane at the start and end of the banking.
+  const pitch = cant
+    ? Math.atan2(
+        point(race.s + 1, race.offset).y - point(race.s - 1, race.offset).y,
+        2 * Math.max(0.2, 1 - road.curve * race.offset),
+      )
+    : road.pitch
   const base = new Matrix4()
-    .makeRotationFromEuler(new Euler(road.pitch, -road.yaw, 0, 'YXZ'))
+    .makeRotationFromEuler(new Euler(pitch, -road.yaw, cant?.roll ?? 0, 'YXZ'))
     .setPosition(point(race.s, race.offset, 0.001))
     .multiply(new Matrix4().makeRotationY(-race.bodyHeading))
   const { ride } = race

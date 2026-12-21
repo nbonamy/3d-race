@@ -37,12 +37,11 @@ function verges(b, spec) {
         },
         material,
       )
-    strip(
-      0,
-      length,
-      (u, d) => [u ? d + 0.26 : halfWidth - 0.015, -0.005],
-      spec.verge ?? [0.84, 0.85, 0.66, 21],
-    )
+    const verge = spec.verge ?? [0.84, 0.85, 0.66, 21]
+    // Model the change of slope where banked kerbs meet flat runoffs.
+    const edge = halfWidth - 0.015
+    if (circuit.banks) strip(0, length, (u) => [u ? halfWidth + 1 : edge, -0.005], verge)
+    strip(0, length, (u, d) => [u ? d + 0.26 : circuit.banks ? halfWidth + 1 : edge, -0.005], verge)
     strip(
       0,
       length,

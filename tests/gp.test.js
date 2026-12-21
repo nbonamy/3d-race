@@ -82,6 +82,28 @@ test('Austin climbs Big Red into a blind left and brakes hard again at the end o
   assert.ok(at(225).pitch > 0.13 && at(480).pitch < -0.091)
 })
 
+test('Zandvoort banks progressively across Hugenholtz and uniformly through the final turn', async () => {
+  selectCircuit('zandvoort')
+  const { bank, bankAssist } = await import('../src/track.js')
+  assert.equal(length, 4259)
+  assert.ok(at(884).curve < -0.022 && at(3860).curve > 0.004)
+  for (const [s, x, degrees] of [
+    [884, -6.14, 4.5],
+    [884, 6.14, 19],
+    [3860, -5, -18],
+    [3860, 5, -18],
+  ]) {
+    const tilt = bank(s, x).roll
+    assert.ok(Math.abs((tilt * 180) / Math.PI - degrees) < 1e-5)
+    const rise = point(s, x + 0.005).y - point(s, x - 0.005).y
+    assert.ok(Math.abs(Math.atan(rise / 0.01) - tilt) < 0.001)
+    assert.ok(bankAssist(s, x, at(s).curve) > 0)
+  }
+  assert.ok(bankAssist(884, 4, -1) > bankAssist(884, -4, -1))
+  assert.equal(bank(1), null)
+  for (let s = 1; s < length; s++) assert.ok(Math.abs(point(s, 6).y - point(s - 1, 6).y) < 0.13)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
@@ -133,4 +155,38 @@ test('Albert Park Lake follows the right shoulder and leaves the road clear', as
     const { x, z } = at(s)
     assert.ok(!lake.contains(x, z))
   }
+})
+
+test('both cars, their ghosts and the TV Pod share the banking at Zandvoort', async () => {
+  const { vehicle, positionCar, mountPod, ghostParts } = await import('../src/car.js')
+  const { Race } = await import('../src/race.js')
+  const { PerspectiveCamera, Vector3, Matrix4 } = await import('three')
+  selectCircuit('zandvoort')
+  for (const open of [false, true])
+    for (const [s, x] of [
+      [884, 4],
+      [3870, 1],
+    ]) {
+      const race = new Race(Infinity, open)
+      race.s = s
+      race.offset = x
+      const car = vehicle(open),
+        pod = new PerspectiveCamera()
+      const shadow = new Matrix4()
+      const scene = {
+        model: { updateTransform() {} },
+        uniforms: { ledIntensity: {}, groundTransform: { value: shadow } },
+      }
+      positionCar(scene, car, race)
+      mountPod(pod, car)
+      const ghost = ghostParts(car, race).find((p) => p.item === car.body)
+      const right = () => new Vector3(1, 0, 0)
+      const lane = point(s, x + 0.1)
+        .sub(point(s, x - 0.1))
+        .normalize()
+      assert.ok(Math.abs(lane.y) > 0.21)
+      for (const mat of [shadow, car.pose, ghost.matrix])
+        assert.ok(right().transformDirection(mat).dot(lane) > 0.999)
+      assert.ok(right().applyQuaternion(pod.quaternion).dot(lane) > 0.999)
+    }
 })

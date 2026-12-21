@@ -213,11 +213,40 @@ export function at(s) {
     curve: a.curve + (b.curve - a.curve) * f,
   }
 }
-export function point(s, offset = 0, height = 0) {
-  const { x, y, z, yaw } = at(s)
-  return new Vector3(x + offset * Math.cos(yaw), y + height, z + offset * Math.sin(yaw))
+// A banking zone eases in/out along the road. Slopes interpolate across
+// the width. Integrating the cross slope gives one surface shared by the
+// pavement, both cars, the camera, marker arrows and contact shadows.
+export function bank(s, offset = 0) {
+  if (!circuit.banks) return null
+  const d = wrap(s)
+  for (const [a, b, c, end, left, right = left] of circuit.banks) {
+    if (d <= a || d >= end) continue
+    const t = Math.min(1, (d - a) / (b - a), (end - d) / (end - c))
+    const blend = t * t * (3 - 2 * t)
+    const l = Math.tan((left * Math.PI) / 180) * blend
+    const r = Math.tan((right * Math.PI) / 180) * blend
+    const x = Math.max(-halfWidth, Math.min(halfWidth, offset))
+    const slope = (l + r) * 0.5 + ((r - l) * x) / (2 * halfWidth)
+    const rise = x * ((l + r) * 0.5 + ((r - l) * x) / (4 * halfWidth))
+    // Taper the slope to zero over the first two metres of runoff so a
+    // wheel crossing the kerb never snaps between two different tilts.
+    const extra = Math.min(2, Math.max(-2, offset - x))
+    const fade = 1 - Math.abs(extra) / 2
+    return { rise: rise + (slope * extra * (1 + fade)) / 2, roll: Math.atan(slope * fade) }
+  }
+  return null
 }
 
+export function bankAssist(s, x, turn) {
+  const camber = bank(s, x)
+  return camber ? -9.81 * Math.sin(camber.roll) * Math.sign(turn) : 0
+}
+
+export function point(s, offset = 0, height = 0) {
+  const { x, y, z, yaw } = at(s)
+  const rise = bank(s, offset)?.rise ?? 0
+  return new Vector3(x + offset * Math.cos(yaw), y + height + rise, z + offset * Math.sin(yaw))
+}
 // Outside runoffs at Monza. Each trap is defined by the start of the flare,
 // full width, end of the trap and return to the standard verge, in metres.
 export const runoffs = [

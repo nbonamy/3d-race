@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Triangle } from 'three'
 import { createModelBuilder } from '@nbonamy/3d'
-import { circuits, selectCircuit, point, length, barrier } from '../src/track.js'
+import { circuits, selectCircuit, point, length, barrier, bank } from '../src/track.js'
 import { alpine } from '../src/circuits/alpine.js'
 import { monaco } from '../src/circuits/harbour.js'
 import { monza } from '../src/circuits/park.js'
@@ -23,10 +23,13 @@ for (const [id, build] of Object.entries(scenery))
     const b = createModelBuilder(1, { seed: 67 })
     const sample = new Map()
     const key = (x, z) => Math.floor(x / 8) + 4096 * Math.floor(z / 8)
-    for (let s = 0; s < length; s++) {
+    // Tighter boxes on steep cross slopes keep the uphill corners of each
+    // box clear of the asphalt without sacrificing sample coverage.
+    for (let s = 0; s < length;) {
+      const step = bank(s) ? 0.4 : 1
       const left = barrier(s, -1) - 1.07,
         right = barrier(s, 1) - 1.07
-      const count = Math.ceil(left + right)
+      const count = Math.ceil((left + right) / step)
       for (let i = 0; i <= count; i++) {
         const offset = ((left + right) * i) / count - left
         // Allow signboards over the last metre near each guardrail.
@@ -34,8 +37,11 @@ for (const [id, build] of Object.entries(scenery))
         const p = point(s, offset, 0.15 + h / 2)
         const k = key(p.x, p.z)
         if (!sample.has(k)) sample.set(k, [])
-        sample.get(k).push({ s, box: new Box3().setFromCenterAndSize(p, new Vector3(0.94, h, 0.94)) })
+        sample
+          .get(k)
+          .push({ s, box: new Box3().setFromCenterAndSize(p, new Vector3(0.94 * step, h, 0.94 * step)) })
       }
+      s += step
     }
     build(b)
     const { geometry: g } = b.finish()

@@ -1,6 +1,6 @@
 import { Euler, Matrix4 } from 'three'
 import { poleLine } from './circuits/pole-lines.js'
-import { circuit, at, length, point, angle } from './track.js'
+import { circuit, at, length, point, angle, bank, bankAssist } from './track.js'
 import { racingLine, roadHeight } from './pavement.js'
 import { lateralGrip, brakingGrip, straightMode, film } from './tyres.js'
 import { gtBrakes, thrust, topSpeed, gripFactor, resistance } from './race.js'
@@ -50,12 +50,12 @@ export function createGuide(sunny = false) {
   const water = Float32Array.from({ length }, (_, i) => (sunny ? 0 : film(i, (pole ?? offsets)[i])))
   // Find the speed at which corner demand meets available grip. Leave room
   // for changing direction and small corrections through an apex.
-  function cornerLimit(curve, wet) {
+  function cornerLimit(curve, wet, assist) {
     let lo = 0,
       hi = topSpeed(true) ** 2
     for (let i = 0; i < 14; i++) {
       const v2 = (lo + hi) * 0.5
-      if (curve * v2 > 0.925 * lateralGrip(v2, wet)) hi = v2
+      if (curve * v2 > 0.925 * (lateralGrip(v2, wet) + assist)) hi = v2
       else lo = v2
     }
     return lo
@@ -78,9 +78,10 @@ export function createGuide(sunny = false) {
         for (let j = 0; j <= 6; j++) k = Math.max(k, bends[wrap(i + j)])
       }
       const sweep = open && k < 0.01 ? Math.abs(angle(at(i + 41).yaw - at(i - 35).yaw)) / 76 : k
+      const assist = circuit.banks ? bankAssist(i, offset(i, open), at(i).curve) : 0
       const turn = open
-        ? cornerLimit(Math.min(k, Math.max(k * 0.54, sweep)), water[i])
-        : (13 * gripFactor(sunny)) / Math.max(0.0001, k)
+        ? cornerLimit(Math.min(k, Math.max(k * 0.54, sweep)), water[i], assist)
+        : (13 * gripFactor(sunny) + assist) / Math.max(0.0001, k)
       const decel = open ? 0.8 * brakingGrip(next, water[i]) + resistance(next) : gtBrakes(sunny) * 0.8
       next = Math.min(topSpeed(open) ** 2, turn, next + 2 * (decel + grade[i]) * (traced ? metres[i] : 1))
       limit[i] = next
@@ -176,7 +177,7 @@ export function racingGuide() {
     const tangent = point(s + 1, line.offset(s + 1, open))
       .sub(point(s - 1, line.offset(s - 1, open)))
       .normalize()
-    rotation.set(Math.asin(tangent.y), -Math.atan2(tangent.x, -tangent.z), 0)
+    rotation.set(Math.asin(tangent.y), -Math.atan2(tangent.x, -tangent.z), bank(s, x)?.roll ?? 0)
     pose.makeRotationFromEuler(rotation).setPosition(p).multiply(lift)
     model.updateTransform(marker.shapes[colour], pose)
   }

@@ -1,4 +1,4 @@
-import { at, barrier, length } from '../track.js'
+import { at, barrier, length, bank } from '../track.js'
 import { vegetation } from './alpine.js'
 import { fan } from '../grove.js'
 
@@ -34,6 +34,7 @@ export function landscape(b, spec, water) {
     z1 = Math.max(z1, p.z)
     const row = {
       ...p,
+      y: p.y + Math.min(0, bank(s, -20)?.rise ?? 0, bank(s, 20)?.rise ?? 0),
       s,
       left: barrier(s, -1),
       right: barrier(s, 1),

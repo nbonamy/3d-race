@@ -1060,6 +1060,10 @@ body:not(.paused) #break,
     linear-gradient(#173875, #173875) top left / 44% 56% no-repeat,
     repeating-linear-gradient(#cd2935 0 11.11%, white 11.11% 22.222%);
 }
+[data-track='zandvoort'] .course i,
+.flag.zandvoort {
+  background: linear-gradient(#c32129 33%, #fff 33% 67%, #20498e 67%);
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:

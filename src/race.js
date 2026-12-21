@@ -1,6 +1,6 @@
 import { film, lateralGrip, brakingGrip, straightMode } from './tyres.js'
 import { Ride } from './ride.js'
-import { circuit, at, length, angle, halfWidth, barrier } from './track.js'
+import { circuit, at, length, angle, halfWidth, barrier, bankAssist } from './track.js'
 
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
@@ -98,7 +98,10 @@ export class Race {
     const response = formula ? (input ? 11 : 19) : input ? 7 : 11
     this.steer = ease(this.steer, input, response + 3 * lowSpeed, dt)
     const grip = dirt ? 8 : formula ? lateralGrip(v2, water, this.aero) : 16.5 * gripFactor(this.sunny)
-    const cornerGrip = grip * (1 + lowSpeed * (formula ? 0.21 : 0.24))
+    const assist = dirt
+      ? 0
+      : bankAssist(this.s, this.offset, Math.abs(this.steer) > 0.08 ? this.steer : road.curve)
+    const cornerGrip = (grip + assist) * (1 + lowSpeed * (formula ? 0.21 : 0.24))
     const lateral = cornerGrip * (this.braking ? (formula ? 0.81 : 0.83) : 1)
     const maxCurve = 0.14 - 0.04 * lowSpeed
     const curveLimit = Math.min(maxCurve, lateral / Math.max(1, v2))
