@@ -23,6 +23,13 @@ test('Silverstone starts at Hamilton Straight and threads Maggotts and Becketts'
   )
 })
 
+test('Red Bull Ring gains 65 metres including a 12 percent ramp to turn three', () => {
+  selectCircuit('spielberg')
+  assert.equal(length, 4326)
+  assert.ok(at(1278).y > 64 && at(1120).pitch > 0.117)
+  assert.ok(at(1274).curve > 0.05 && at(2750).pitch < -0.06)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)

@@ -1004,6 +1004,10 @@ body:not(.paused) #break,
     linear-gradient(-35deg, transparent 41%, white 41% 47%, #d6203e 47% 54%, white 54% 60%, transparent 60%),
     #123884;
 }
+[data-track='spielberg'] .course i,
+.flag.spielberg {
+  background: linear-gradient(#e92739 33%, white 33% 66%, #e92739 66%);
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:
