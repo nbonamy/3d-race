@@ -63,6 +63,15 @@ export class Race {
     this.last = null
     this.newBest = false
     this.finished = this.started = this.braking = false
+    this.rolling = false
+    this.launch = null
+  }
+
+  beginRollingStart(plan) {
+    this.reset()
+    this.launch = plan
+    this.rolling = true
+    plan.begin(this)
   }
 
   get bodyHeading() {
@@ -71,6 +80,10 @@ export class Race {
 
   // Integrate in the road's tangent frame. Distance remains unwrapped when reversing.
   step(dt, gas, input) {
+    if (this.rolling) {
+      dt = this.launch.advance(this, dt)
+      if (dt <= 0) return
+    }
     if (this.finished || (!this.started && !gas)) return
     if (circuit.stage && this.s === 0 && this.speed <= 0 && gas <= 0) {
       if (this.started) this.time += dt

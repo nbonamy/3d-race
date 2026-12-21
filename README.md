@@ -1,6 +1,6 @@
 # Rainline
 
-Choose your car, circuit and weather, then select **Start race**. Accelerate to start the clock. Press **T** or click the circuit name to set up a new time trial.
+Choose your car, circuit and weather, then select **Start race**. Solo races begin with an automatic rolling approach. Speed reflects the preceding corners, acceleration, weather and braking ahead; control and the lap clock start as you cross the line. Two-player races keep the standing start and lights. Press **T** or click the circuit name to set up a new time trial.
 
 For a two-player race, choose **Multiplayer** and **Create room**. Tap the room code to copy it. Your friend enters the six characters under **Join with a code**. Initials are optional.
 
@@ -14,6 +14,8 @@ The host sets the car, course and weather for both drivers. Race one lap or the 
 | [Monaco](http://127.0.0.1:5187/?circuit=monaco) | 3.337 km | Casino Square, the hotel hairpin, the tunnel and Port Hercule |
 | [Monza](http://127.0.0.1:5187/?circuit=monza) | 5.793 km | Parkland straights, tight chicanes and the banking overpass before Ascari |
 | [Lac des Cimes](http://127.0.0.1:5187/?circuit=alpine) | 4.002 km | A 218 m descent through forest switchbacks, across a lake and through a rock tunnel |
+| [Le Mans · Circuit de la Sarthe](http://127.0.0.1:5187/?circuit=lemans) | 13.626 km | Full endurance circuit, both Hunaudières chicanes, the Dunlop bridge and Porsche Curves |
+| [Nürburgring Nordschleife](http://127.0.0.1:5187/?circuit=nordschleife) | 20.832 km | Full T13 lap, forested hills, both banked Karussells and Döttinger Höhe |
 | [Spa-Francorchamps](http://127.0.0.1:5187/?circuit=spa) | 7.004 km | La Source, Eau Rouge and Raidillon, forested Kemmel straight and the Bus Stop |
 | [Silverstone](http://127.0.0.1:5187/?circuit=silverstone) | 5.891 km | The Wing, the Village loop, Copse and the Maggotts–Becketts–Chapel sequence |
 | [Red Bull Ring](http://127.0.0.1:5187/?circuit=spielberg) | 4.326 km | Uphill hairpin, the steel arch in the infield and the downhill run through Rindt |
@@ -27,7 +29,6 @@ The host sets the car, course and weather for both drivers. Race one lap or the 
 | [Hungaroring](http://127.0.0.1:5187/?circuit=hungaroring) | 4.381 km | Downhill braking at Turn 2 and a tight sequence through the wooded hills of Mogyoród |
 | [Mexico City](http://127.0.0.1:5187/?circuit=mexico) | 4.304 km | A long sprint into Turn 1, the high-speed Esses and the stadium chicane |
 | [Miami](http://127.0.0.1:5187/?circuit=miami) | 5.412 km | A stadium loop, yacht club and rising chicane under the Turnpike ramps |
-| [Sepang](http://127.0.0.1:5187/?circuit=sepang) | 5.543 km | Twin straights around the umbrella grandstand and the uphill exit from Turn 9 |
 | [Shanghai](http://127.0.0.1:5187/?circuit=shanghai) | 5.451 km | Tightening first turn, twin sky bridges and the long banked sweep onto the back straight |
 | [Singapore](http://127.0.0.1:5187/?circuit=singapore) | 4.927 km | A night race past the Flyer, under Anderson Bridge’s arches and along Marina Bay |
 | [Baku](http://127.0.0.1:5187/?circuit=baku) | 6.003 km | Old City castle walls, a 7.6 m gap and the 2.2 km waterfront sprint |
@@ -38,11 +39,15 @@ The host sets the car, course and weather for both drivers. Race one lap or the 
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
+**Le Mans** and the **Nordschleife** are in **other**, alongside Col de Brume and Lac des Cimes. They use sourced centreline geometry, variable widths and terrain elevations, normalized to the exact official lap lengths. Local geometry and elevations retain source uncertainty; see [sources, accuracy and simplified landmarks](docs/endurance-tracks.md).
+
+The live delta compares your time at the same track position with your best recorded lap: green/negative means ahead, red/positive means behind. Complete one lap to establish a reference. Three equal-distance sectors show their individual times and gains or losses against that lap; the completed splits stay visible for eight seconds into the next lap and on the stage finish screen. Timing references stay in your browser separately for each car, track and weather, without publishing anything. Older best times without replay data show “vs recorded best” until you record a matching or faster lap. Selecting a leaderboard ghost does not change your personal timing reference.
+
 On a new personal best, enter three letters or digits and choose **Save record** to publish that time and replay. On a circuit, tap the banner or press **Enter** to pause and edit your initials. Keep driving to continue the next lap.
 
 Open **Records & ghosts** from pause or the finish screen. Select **Race ghost** on **Mine** or **All-time** to race a translucent copy of the same car along its recorded line. It fades as you pass through it. The cyan marker on the map tracks its progress. Restart to race it from the line. **Save runs** publishes future times and replays under your initials for the selected course, car and weather until you stop saving or reload the page. Local bests work offline.
 
-Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits.
+Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits. Both cars have separate paths and braking calibration for every track in dry and wet conditions, fitted to the best clean simulated runs. See the [lap times, method and replay data](docs/lap-calibration.md).
 
 Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
 
@@ -92,7 +97,7 @@ The handling model is tuned for time trials. Reference points include Brembo’s
 
 ## Circuit sources
 
-The Formula 53 guide uses visual reconstructions of Max Verstappen's qualifying onboards at 21 circuits, including the 2025 Abu Dhabi pole lap on the current Yas Marina layout. The [reference list and timestamped viewing notes](docs/racing-line-references.md) identify each lap, year and weather. These are corner-aligned approximations, not measured GPS traces: positions between sampled frames are inferred and kerb use is reduced to fit the game's road widths and wall clearance. Braking cues use the game's car, speed, gradient and available grip rather than the real lap's speed. The GT 27, fictional courses, Madrid and Las Vegas retain their rubber-based guides.
+The Formula 53 guide starts from visual reconstructions of Max Verstappen's qualifying onboards at 20 circuits, including the 2025 Abu Dhabi pole lap on the current Yas Marina layout. The [reference list and timestamped viewing notes](docs/racing-line-references.md) identify each lap, year and weather. These are corner-aligned approximations, not measured GPS traces: positions between sampled frames are inferred and kerb use is reduced to fit the game's road widths and wall clearance. Braking cues use the game's car, speed, gradient and available grip rather than the real lap's speed. The GT 27, fictional courses, Madrid and Las Vegas start from rubber-based paths. Each car and weather condition then gets its own line width, apex placement, corner speeds and braking calibration from clean simulation laps; the displayed line can therefore differ from the original onboard reconstruction.
 
 The Grand Prix tracks use smoothed outlines adapted from Tomislav Bacinger’s [F1 circuits dataset](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2) under the [MIT license](public/circuits-LICENSE.txt). Lap lengths follow the Formula 1 guides for [Monaco](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-circuit-de-monaco.vFsmfGHr6RWyLFtxi58wi) and [Monza](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-autodromo-nazionale-monza.51PKqBRlxNs0fzLWQzsnd0). The 2026 onboards, the [Monaco event map](https://api.fia.com/sites/default/files/dossier_media_2025_gb_-_bat2.pdf#page=9) and the [Monza grandstand map](https://www.monzanet.it/wp-content/uploads/2026/03/GP_F1_2026_LISTINO_PREZZI_3_2.pdf#page=1) guide the placement of landmarks, stands and runoff areas. Elevation, road widths and scenery are artistic approximations.
 
@@ -111,7 +116,6 @@ The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.e
 - [Hungaroring](https://www.formula1.com/en/racing/2026/hungary) uses the [circuit’s track plan](https://hungaroring.hu/site/files/ops/f1mediakit2025.pdf#page=31) and [DVM’s paddock and grandstand project](https://dvmgroup.com/en/references/projects/hungaroring).
 - [Mexico City](https://www.formula1.com/en/racing/2026/mexico) uses the [Mexican GP map](https://www.mexicogp.mx/mapa/) and [stadium seating plan](https://www.mexicogp.mx/boxes-estadio-gnp-seguros/?IDM=LANG_EN) with [mapped grandstand footprints](public/maps/mexico.json).
 - [Miami](https://www.formula1.com/en/racing/2026/miami) uses [the FIA’s 2026 Miami map](https://www.fia.com/sites/default/files/final_2026_media_kit.pdf#page=10) and the [organiser’s five-level yacht club dimensions](https://f1miamigp.com/news/press-release/miami-reveals-msc-yacht-club/).
-- [Sepang](https://www.formula1.com/en/racing/2026/bahrain) uses [Sepang’s architecture guide](https://www.sepangcircuit.com/architecture) and the [2026 circuit plan](https://gpdestinations.com/wp-content/uploads/2026/09/2026-Bahrain-GP-in-Malaysia-Information-Booklet.pdf#page=10).
 - [Shanghai](https://www.formula1.com/en/racing/2026/china) follows the [FIA circuit plan](https://www.fia.com/sites/default/files/media_kit-formula_1_heineken_chinese_grand_prix_2026.pdf#page=12) and [Tilke’s architectural overview](https://tilke.de/wp-content/uploads/2025/05/2025-Tilke-Portfolio-Architecture-LQ-1.pdf#page=32).
 - [Singapore](https://www.formula1.com/en/racing/2026/singapore) runs anticlockwise on the [2026 Circuit Park Map](https://storage.singaporegp.sg/web/2026/circuit-park-map/circuit-park-map.pdf?1015), with the waterfront straight after Turn 15, the [Singapore Flyer](https://www.singaporeflyer.com/en/fun-facts), [Anderson Bridge](https://www.nlb.gov.sg/main/article-detail?cmsuuid=13e377d8-020f-4eb6-935b-e9ee85ccdfc4) and the [Esplanade domes](https://www.esplanade.com/about-us/our-story/architecture).
 - [Baku](https://www.formula1.com/en/racing/2026/azerbaijan) follows the [FIA’s 2026 venue guide](https://www.fia.com/sites/default/files/media_kit_-_azgp_2026_0.pdf#page=32) and [the organiser’s measurement between Turns 8 and 9](https://www.bakucitycircuit.com/news/10-years-10-grands-prix-how-baku-left-its-mark-on-formula-1-history).

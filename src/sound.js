@@ -72,7 +72,7 @@ export function createSound() {
     const set = (p, v) => p.setTargetAtTime(v, ctx.currentTime, 0.045)
     const cover = shelter(race.s)
     set(echo.gain, cover * 0.39)
-    set(master.gain, enabled && (race.started || other?.started) ? 0.27 : 0)
+    set(master.gain, enabled && (race.started || race.rolling || other?.started) ? 0.27 : 0)
     set(tone.frequency, gas > 0 ? 990 : 360)
     const hz = rpm(race.speed, race.open) / (race.open ? 49 : 60)
     for (const { source, multiple } of voices) set(source.frequency, hz * multiple)

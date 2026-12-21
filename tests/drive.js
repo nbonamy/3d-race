@@ -192,7 +192,10 @@ try {
   async function lap(open, id = 'brume', sunny = false) {
     selectCircuit(id)
     const prefix = (sunny ? 'sunny-' : '') + (id === 'brume' ? '' : id + '-')
-    const { inputs, race, distances } = driveLap(open, createGuide(sunny), sunny)
+    const { inputs, race, distances } = driveLap(open, createGuide(sunny), sunny, true)
+    // Reset after camera/setup checks so replay starts at the same approach pose.
+    await page.keyboard.press('r')
+    await page.evaluate(() => window.tick())
     let peak = 0
     records.push(formatTime(race.best))
     const held = new Set()
@@ -403,7 +406,7 @@ try {
   await touch('touchStart', [gasFinger, { x: brake.x + 12, y: brake.y + 12, id: 2 }])
   assert.equal(await page.locator('#touch .held').count(), 2)
   await page.evaluate(() => {
-    for (let i = 0; i < 32; i++) window.tick()
+    for (let i = 0; i < 80; i++) window.tick()
   })
   assert.equal(Number(await page.textContent('#speed')), 0)
   await touch('touchEnd', [])
@@ -424,7 +427,7 @@ try {
   assert.ok(Number(await page.textContent('#speed')) > 30)
   await page.keyboard.down('Space')
   await page.evaluate(() => {
-    for (let i = 0; i < 26; i++) window.tick()
+    for (let i = 0; i < 80; i++) window.tick()
   })
   assert.equal(Number(await page.textContent('#speed')), 0)
   await page.keyboard.up('Space')

@@ -1,0 +1,782 @@
+{
+  "brume": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.244,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 6,
+        "pace": 1.56,
+        "braking": 1.3
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.22,
+        "braking": 1.4
+      },
+      {
+        "width": 1,
+        "shift": 0,
+        "pace": 1.456,
+        "braking": 1.3
+      }
+    ]
+  },
+  "monaco": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 0,
+        "pace": 1.22,
+        "braking": 1.4
+      },
+      {
+        "width": 1,
+        "shift": 0,
+        "pace": 1.326,
+        "braking": 1.2
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 0,
+        "pace": 1.22,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 0,
+        "pace": 1.358,
+        "braking": 1
+      }
+    ]
+  },
+  "monza": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 0,
+        "pace": 1.183,
+        "braking": 1.4
+      },
+      {
+        "width": 1,
+        "shift": 0,
+        "pace": 1.428,
+        "braking": 1.2
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.183,
+        "braking": 1.4
+      },
+      {
+        "width": 1,
+        "shift": -6,
+        "pace": 1.484,
+        "braking": 1.12
+      }
+    ]
+  },
+  "alpine": {
+    "dry": [
+      {
+        "width": 0.82,
+        "shift": 0,
+        "pace": 1.22,
+        "braking": 1.358
+      },
+      {
+        "width": 1,
+        "shift": 0,
+        "pace": 1.244,
+        "braking": 1.3
+      }
+    ],
+    "wet": [
+      {
+        "width": 0.82,
+        "shift": 6,
+        "pace": 1.22,
+        "braking": 1.04
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.22,
+        "braking": 1.3
+      }
+    ]
+  },
+  "spa": {
+    "dry": [
+      {
+        "width": 0.82,
+        "shift": 6,
+        "pace": 1.112,
+        "braking": 1.358
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.326,
+        "braking": 1.164
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.112,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 6,
+        "pace": 1.287,
+        "braking": 1.12
+      }
+    ]
+  },
+  "silverstone": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.142,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 6,
+        "pace": 1.287,
+        "braking": 1.358
+      }
+    ],
+    "wet": [
+      {
+        "width": 0.82,
+        "shift": 6,
+        "pace": 1.142,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 6,
+        "pace": 1.274,
+        "braking": 1.4
+      }
+    ]
+  },
+  "spielberg": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 0,
+        "pace": 1.12,
+        "braking": 1.4
+      },
+      {
+        "width": 1,
+        "shift": 6,
+        "pace": 1.183,
+        "braking": 1.2
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.12,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 6,
+        "pace": 1.16,
+        "braking": 1.2
+      }
+    ]
+  },
+  "suzuka": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.09,
+        "braking": 1.4
+      },
+      {
+        "width": 1,
+        "shift": 0,
+        "pace": 1.4,
+        "braking": 1.04
+      }
+    ],
+    "wet": [
+      {
+        "width": 0.94,
+        "shift": 6,
+        "pace": 1.09,
+        "braking": 1.4
+      },
+      {
+        "width": 1,
+        "shift": 0,
+        "pace": 1.4,
+        "braking": 1
+      }
+    ]
+  },
+  "melbourne": {
+    "dry": [
+      {
+        "width": 0.94,
+        "shift": 6,
+        "pace": 1.16,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.456,
+        "braking": 1.086
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 0,
+        "pace": 1.171,
+        "braking": 1.4
+      },
+      {
+        "width": 1,
+        "shift": 0,
+        "pace": 1.352,
+        "braking": 1.2
+      }
+    ]
+  },
+  "montreal": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.12,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 6,
+        "pace": 1.269,
+        "braking": 1.104
+      }
+    ],
+    "wet": [
+      {
+        "width": 0.94,
+        "shift": 6,
+        "pace": 1.16,
+        "braking": 1.3
+      },
+      {
+        "width": 1.12,
+        "shift": 6,
+        "pace": 1.206,
+        "braking": 1.2
+      }
+    ]
+  },
+  "interlagos": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.101,
+        "braking": 1.358
+      },
+      {
+        "width": 1,
+        "shift": -6,
+        "pace": 1.4,
+        "braking": 0.94
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.09,
+        "braking": 1.4
+      },
+      {
+        "width": 1,
+        "shift": -6,
+        "pace": 1.287,
+        "braking": 1.04
+      }
+    ]
+  },
+  "barcelona": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.112,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 6,
+        "pace": 1.3,
+        "braking": 1.086
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.09,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.3,
+        "braking": 1.048
+      }
+    ]
+  },
+  "austin": {
+    "dry": [
+      {
+        "width": 0.94,
+        "shift": 6,
+        "pace": 1.142,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 0,
+        "pace": 1.4,
+        "braking": 1.2
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.12,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 0,
+        "pace": 1.352,
+        "braking": 1.2
+      }
+    ]
+  },
+  "zandvoort": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 0,
+        "pace": 1.09,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": -6,
+        "pace": 1.206,
+        "braking": 1.3
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.09,
+        "braking": 1.3
+      },
+      {
+        "width": 1.12,
+        "shift": -6,
+        "pace": 1.3,
+        "braking": 1.08
+      }
+    ]
+  },
+  "hungaroring": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.12,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": -6,
+        "pace": 1.358,
+        "braking": 1
+      }
+    ],
+    "wet": [
+      {
+        "width": 0.94,
+        "shift": 6,
+        "pace": 1.12,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": -6,
+        "pace": 1.3,
+        "braking": 1.12
+      }
+    ]
+  },
+  "mexico": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.206,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.4,
+        "braking": 1.2
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.206,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.455,
+        "braking": 1
+      }
+    ]
+  },
+  "miami": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 0,
+        "pace": 1.16,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.352,
+        "braking": 1.048
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.142,
+        "braking": 1.4
+      },
+      {
+        "width": 1,
+        "shift": -6,
+        "pace": 1.3,
+        "braking": 1.048
+      }
+    ]
+  },
+  "shanghai": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.09,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 0,
+        "pace": 1.326,
+        "braking": 1.2
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 0,
+        "pace": 1.112,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 0,
+        "pace": 1.4,
+        "braking": 1.04
+      }
+    ]
+  },
+  "singapore": {
+    "dry": [
+      {
+        "width": 0.94,
+        "shift": 6,
+        "pace": 1.16,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 6,
+        "pace": 1.244,
+        "braking": 1.2
+      }
+    ],
+    "wet": [
+      {
+        "width": 0.94,
+        "shift": 0,
+        "pace": 1.183,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 6,
+        "pace": 1.287,
+        "braking": 1.08
+      }
+    ]
+  },
+  "baku": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.206,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": -6,
+        "pace": 1.4,
+        "braking": 1.2
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.269,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": -6,
+        "pace": 1.47,
+        "braking": 1
+      }
+    ]
+  },
+  "vegas": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.16,
+        "braking": 1.358
+      },
+      {
+        "width": 1,
+        "shift": -6,
+        "pace": 1.16,
+        "braking": 1.04
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.142,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.09,
+        "braking": 1.08
+      }
+    ]
+  },
+  "madrid": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.183,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.269,
+        "braking": 1.2
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.16,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.261,
+        "braking": 1
+      }
+    ]
+  },
+  "lusail": {
+    "dry": [
+      {
+        "width": 0.82,
+        "shift": 6,
+        "pace": 1.112,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 0,
+        "pace": 1.3,
+        "braking": 0.97
+      }
+    ],
+    "wet": [
+      {
+        "width": 0.94,
+        "shift": 6,
+        "pace": 1.09,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 0,
+        "pace": 1.256,
+        "braking": 1.08
+      }
+    ]
+  },
+  "yas": {
+    "dry": [
+      {
+        "width": 0.82,
+        "shift": 6,
+        "pace": 1.09,
+        "braking": 1.4
+      },
+      {
+        "width": 0.9,
+        "shift": 0,
+        "pace": 1.352,
+        "braking": 1.12
+      }
+    ],
+    "wet": [
+      {
+        "width": 0.82,
+        "shift": 6,
+        "pace": 1.09,
+        "braking": 1.3
+      },
+      {
+        "width": 0.9,
+        "shift": 6,
+        "pace": 1.352,
+        "braking": 1.08
+      }
+    ]
+  },
+  "lemans": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.22,
+        "braking": 1.8
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.244,
+        "braking": 1.12
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 0,
+        "pace": 1.22,
+        "braking": 1.8
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.244,
+        "braking": 1
+      }
+    ]
+  },
+  "nordschleife": {
+    "dry": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.12,
+        "braking": 2
+      },
+      {
+        "width": 1.12,
+        "shift": 6,
+        "pace": 1.049,
+        "braking": 1.261
+      }
+    ],
+    "wet": [
+      {
+        "width": 1.06,
+        "shift": 6,
+        "pace": 1.12,
+        "braking": 1.4
+      },
+      {
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.079,
+        "braking": 1.12
+      }
+    ]
+  }
+}

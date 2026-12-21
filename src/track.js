@@ -170,10 +170,17 @@ export function selectCircuit(id) {
   ;({ length, halfWidth, rail } = circuit)
   tunnels = circuit.tunnels ?? (circuit.tunnel ? [circuit.tunnel] : [])
   const { route } = circuit
+  let widthIndex = 1
   stations = Array.from({ length: circuit.stage ? length + 1 : length }, (_, i) => {
     const { x, y, z } = route.getPointAt(i / length)
     const t = route.getTangentAt(i / length)
-    return { x, y, z, yaw: Math.atan2(t.x, -t.z), pitch: Math.asin(t.y) }
+    let width = halfWidth
+    if (circuit.widths) {
+      while (circuit.widths[widthIndex][0] < i) widthIndex++
+      const [a, w] = circuit.widths[widthIndex - 1], [b, v] = circuit.widths[widthIndex]
+      width = w + ((v - w) * (i - a)) / (b - a)
+    }
+    return { x, y, z, yaw: Math.atan2(t.x, -t.z), pitch: Math.asin(t.y), width }
   })
   for (let i = 0; i < stations.length; i++) {
     stations[i].curve = angle(stations[wrap(i + 3)].yaw - stations[wrap(i - 3)].yaw) / 6
@@ -228,9 +235,10 @@ export function bank(s, offset = 0) {
     const blend = t * t * (3 - 2 * t)
     const l = Math.tan((left * Math.PI) / 180) * blend
     const r = Math.tan((right * Math.PI) / 180) * blend
-    const x = Math.max(-halfWidth, Math.min(halfWidth, offset))
-    const slope = (l + r) * 0.5 + ((r - l) * x) / (2 * halfWidth)
-    const rise = x * ((l + r) * 0.5 + ((r - l) * x) / (4 * halfWidth))
+    const width = halfWidthAt(s)
+    const x = Math.max(-width, Math.min(width, offset))
+    const slope = (l + r) * 0.5 + ((r - l) * x) / (2 * width)
+    const rise = x * ((l + r) * 0.5 + ((r - l) * x) / (4 * width))
     // Taper the slope to zero over the first two metres of runoff so a
     // wheel crossing the kerb never snaps between two different tilts.
     const extra = Math.min(2, Math.max(-2, offset - x))
@@ -275,20 +283,25 @@ export function narrowing(s) {
   const t = Math.min(1, (d - a) / (b - a), (e - d) / (e - c))
   return (rail - (gap * 0.5 + 0.165)) * t * t * (3 - 2 * t)
 }
-export const halfWidthAt = (s) => halfWidth - narrowing(s)
+export function halfWidthAt(s) {
+  if (!circuit.widths) return halfWidth - narrowing(s)
+  const d = wrap(s), i = Math.floor(d), f = d - i
+  return stations[i].width * (1 - f) + (stations[i + 1] ?? stations[0]).width * f
+}
 
 export function barrier(s, side) {
+  const base = rail + (circuit.widths ? halfWidthAt(s) - halfWidth : 0)
   const verges = circuit.id === 'monza' ? runoffs : circuit.runoffs
   if (circuit.narrow) {
     const offset = narrowing(s)
     if (offset) return rail - offset
   }
-  if (!verges) return rail
+  if (!verges) return base
   const d = wrap(s)
   for (const [sign, a, b, c, e, width] of verges) {
     if (side !== sign || d <= a || d >= e) continue
     const t = Math.min(1, (d - a) / (b - a), (e - d) / (e - c))
-    return rail + (width - rail) * t * t * (3 - 2 * t)
+    return base + (width - base) * t * t * (3 - 2 * t)
   }
-  return rail
+  return base
 }

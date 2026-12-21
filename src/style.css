@@ -162,6 +162,66 @@ time {
 .record time {
   font-size: 23px;
 }
+#lapTiming {
+  margin-top: 12px;
+  width: 290px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #070e1ccd;
+  box-shadow: inset 0 0 0 1px #b1c7e721;
+  font-variant-numeric: tabular-nums;
+}
+#lapTiming[hidden], .online #lapTiming, .online #finishSectors {
+  display: none;
+}
+.clock .live-delta {
+  justify-content: space-between;
+  gap: 12px;
+}
+#deltaLabel, #sectorLabel {
+  color: #b7c5d8;
+  font-size: 11px;
+}
+#liveDelta {
+  font: 700 28px var(--race);
+  white-space: nowrap;
+}
+#sectorLabel {
+  margin: 8px 0 6px;
+  text-align: left;
+}
+.sector-splits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sector-splits li {
+  display: grid;
+  gap: 5px;
+  padding: 7px 4px;
+  text-align: center;
+  background: #ffffff07;
+  border-top: 2px solid #ffffff24;
+  border-radius: 3px;
+}
+.sector-splits li.active { border-top-color: var(--acid); }
+.sector-splits span { font-size: 10px; color: #b7c5d8; }
+.sector-splits time { font: 600 18px var(--race); color: white; }
+.sector-splits output { font: 600 16px var(--race); }
+[data-tone='ahead'] { color: #75f3b1; }
+[data-tone='behind'] { color: #ff858b; }
+[data-tone='neutral'] { color: #d4deeb; }
+#finishSectors { font: 500 14px/1.5 var(--race); max-width: 430px; }
+#finishSectors:empty { display: none; }
+@media (max-width: 620px), (max-height: 550px) {
+  #lapTiming { width: 236px; padding: 7px 9px; margin-top: 8px; }
+  #liveDelta { font-size: 24px; }
+  #deltaLabel, #sectorLabel { font-size: 10px; }
+  .sector-splits time { font-size: 16px; }
+}
 #map {
   width: clamp(110px, 11vw, 194px);
   bottom: var(--pad);
@@ -700,9 +760,68 @@ body:not(.paused) #break,
   filter: drop-shadow(0 3px 6px #071329);
 }
 #circuits .options {
-  grid-auto-rows: minmax(42px, 1fr);
+  display: flex;
+  flex-direction: column;
   contain: size;
   flex-basis: 0px;
+  min-height: 224px;
+  overflow: hidden;
+  gap: 10px;
+}
+.circuit-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #d5e0ff29;
+  border-radius: 10px;
+  background: #0c192c;
+}
+.circuit-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: transparent;
+  color: #ced9e9;
+  font: 600 15px/1.2 Barlow, sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.circuit-tabs button[aria-selected='true'] {
+  background: #344965;
+  color: white;
+}
+.circuit-tabs button:focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: -2px;
+}
+.circuit-tabs span {
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: #d5e0ff20;
+  font-size: 12px;
+}
+.circuit-group {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.circuit-group[hidden] {
+  display: none;
+}
+.circuit-tracks {
+  display: grid;
+  grid-auto-rows: 48px;
+  align-content: start;
+  gap: 4px;
+  min-height: 0;
+  flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
@@ -713,7 +832,15 @@ body:not(.paused) #break,
 #circuits input {
   touch-action: pan-y;
 }
-#circuits .flag {
+#setup #circuits label {
+  border-radius: 8px;
+  padding-inline: 6%;
+}
+#setup #circuits label:has(input:checked) {
+  box-shadow: inset 4px 0 var(--acid);
+}
+#setup #circuits label:after {
+  display: block;
   flex-shrink: 0;
 }
 #circuits label small {
@@ -1127,12 +1254,6 @@ body:not(.paused) #break,
 .flag.mexico {
   background: linear-gradient(90deg, #006845 33%, #fff 33% 67%, #ce1d32 67%);
 }
-[data-track='sepang'] .course i,
-.flag.sepang {
-  background:
-    linear-gradient(#14295c, #14295c) top left / 47% 54% no-repeat,
-    repeating-linear-gradient(#d41927 0 7.142%, white 7.142% 14.286%);
-}
 [data-track='shanghai'] .course i,
 .flag.shanghai {
   background: radial-gradient(circle at 23% 32%, #ffe431 0 11%, transparent 12%), #de2316;
@@ -1166,6 +1287,15 @@ body:not(.paused) #break,
     linear-gradient(white, white) center / 20% 75% no-repeat,
     linear-gradient(white, white) center / 66% 24% no-repeat,
     #ea243b;
+}
+
+[data-track='nordschleife'] .course i,
+.flag.nordschleife {
+  background: linear-gradient(#151515 33%, #d32830 33% 66%, #f5c633 66%);
+}
+[data-track='lemans'] .course i,
+.flag.lemans {
+  background: linear-gradient(90deg, #3069d2 33%, #fff 33% 66%, #ff4a56 66%);
 }
 #runProgress,
 #finish,

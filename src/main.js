@@ -11,18 +11,20 @@ import { vehicle, positionCar, positionRival, park, mountPod } from './car.js'
 import { shutterFraction } from './ride.js'
 import { racingGuide } from './guide.js'
 import { Race, clamp } from './race.js'
+import { rollingStart } from './rolling-start.js'
 import { el, hud, setupMap } from './hud.js'
 import { createSound } from './sound.js'
 import { lens } from './lens.js'
 import { scoreboards } from './arcade.js'
 import { drawGhost } from './ghost.js'
 import { recorder } from './records.js'
+import { LapTiming } from './timing.js'
 import { spray } from './spray.js'
 import { multiplayerUI, raceDisplay } from './multiplayer/ui.js'
 import { graphicsPreset, graphicsRatio, graphicsWorld, readQuality, saveQuality } from './graphics.js'
 
 const boards = scoreboards()
-let recording
+let recording, timing
 if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
   el('selection').href = 'http://127.0.0.1:8787/'
 const cars = [vehicle(), vehicle(true)]
@@ -71,6 +73,7 @@ function roomChanged(next) {
 }
 function selectCar() {
   race = new Race(bestLap(circuit.id, car.open, weather), car.open, weather === 'sunny')
+  timing = new LapTiming(car.open, weather)
   boards.select(car.open, weather)
   el('car').textContent = car.open ? 'Formula 53' : 'GT 27'
 }
@@ -272,10 +275,12 @@ function changeMode(next) {
 function restart() {
   boards.reset()
   document.body.classList.remove('finished')
-  race.reset()
+  race.beginRollingStart(rollingStart(race.open, race.sunny))
   race.best = bestLap(circuit.id, car.open, weather)
-  recording = recorder()
-  heading = at(0).yaw
+  race.best = Math.min(race.best, timing.best ?? Infinity)
+  timing.reset()
+  recording = recorder(race.launch.lineOffset)
+  heading = at(race.s).yaw + race.heading
   setView(defaultView)
   changeMode('drive')
 }
@@ -536,11 +541,15 @@ function follow(dt) {
 function stepTimeTrial(dt, gas, steer) {
   for (let t = 0; t < dt; t += 1 / 120) {
     const lap = race.lap
+    const before = { s: race.s, time: race.time, lap, rolling: race.rolling }
     race.step(Math.min(dt - t, 1 / 120), gas, steer)
+    timing.update(before, race)
     if (race.lap !== lap || race.finished) {
-      boards.finish(race.last, recording.finish(race.last, race.offset), race.newBest)
+      const replay = recording.finish(race.last, race.offset)
+      timing.finish(replay)
+      boards.finish(race.last, replay, race.newBest)
       if (race.finished) break
-    } else recording.sample(race)
+    } else if (!race.rolling) recording.sample(race)
   }
   if (!el('claim').hidden && race.time > 7) boards.reset()
 }
@@ -561,7 +570,7 @@ function frame(now) {
   const steer = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))
   if (mode === 'drive') {
     if (match) match.frame(gas, steer)
-    else stepTimeTrial(dt, gas, steer)
+    else if (!loading.isConnected) stepTimeTrial(dt, gas, steer)
   }
   const other = heat?.opponent()
   if (mode === 'drive' || !base) {
@@ -584,15 +593,20 @@ function frame(now) {
     }
   }
   const brakeIn = guide.update(scene.model, race, guidance && mode !== 'photo' && race.speed >= 0)
-  if (mode === 'drive') hud(race, brakeIn, match ? null : boards.frames, other)
+  if (mode === 'drive') hud(race, brakeIn, match ? null : boards.frames, other, match ? null : timing.view(race))
+  if (!match) {
+    el('signal').hidden = mode !== 'drive' || (!race.rolling && race.time >= 1)
+    el('signalText').textContent = race.rolling ? 'Rolling start · control at the line' : 'Go!'
+    el('lights').hidden = el('leaveGrid').hidden = true
+  }
   if (!match && race.finished && mode === 'drive') {
     document.body.classList.add('finished')
     changeMode('pause')
   }
-  audio?.(race, gas, mode === 'drive' && !muted, other)
+  audio?.(race, race.rolling ? Number(!race.braking) : gas, mode === 'drive' && !muted, other)
   follow(dt)
   if (match && mode === 'drive') raceDisplay(match, race, other, camera, view)
-  if (!match) drawGhost(scene, car, race, mode === 'photo' ? null : boards.frames)
+  if (!match) drawGhost(scene, car, race, mode === 'photo' || race.rolling ? null : boards.frames)
   if (base && plume) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds, remoteBase, other)
   beads?.(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
   scene.uniforms.motionBlur.value =

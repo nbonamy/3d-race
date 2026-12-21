@@ -8,8 +8,8 @@ export const eventFor = (id, open, weather) => ({
 // Frame layout is elapsed milliseconds, distance along the road and lateral
 // offset, both in metres. Only the driving simulation writes these samples.
 const cm = (n) => Math.round(n * 100) / 100
-export function recorder() {
-  let frames = [[0, 0, 0]],
+export function recorder(offset = 0) {
+  let frames = [[0, 0, cm(offset)]],
     interval = 100
   return {
     sample({ time, s, offset }) {

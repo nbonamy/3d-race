@@ -3,6 +3,7 @@ import { brakeNow } from './guide.js'
 import { outline } from './selection.js'
 import { circuit, length, at, halfWidthAt } from './track.js'
 import { formatTime, gear, rpm } from './race.js'
+import { formatDelta } from './timing.js'
 
 export const el = (id) => document.getElementById(id)
 let map
@@ -31,8 +32,33 @@ const ticks = Array.from({ length: 49 }, (_, i) => {
 function label(id, value) {
   if (el(id).textContent !== value) el(id).textContent = value
 }
-export function hud(race, brakeIn, frames, other) {
-  const ghost = other ? [other.s] : frames && frameAt(frames, race.time * 1000)
+function deltaTone(delta) {
+  return delta === null || Math.abs(delta) < 0.005 ? 'neutral' : delta < 0 ? 'ahead' : 'behind'
+}
+function timingHud(timing) {
+  el('lapTiming').hidden = !timing
+  if (!timing) return
+  label('liveDelta', formatDelta(timing.delta))
+  el('liveDelta').dataset.tone = deltaTone(timing.delta)
+  label('deltaLabel', timing.label)
+  label('sectorLabel', timing.lastLap ? 'Last lap sectors' : 'Sector splits')
+  for (let i = 0; i < 3; i++) {
+    const sector = timing.sectors[i]
+    label('sectorTime' + i, sector ? formatTime(sector.time) : '—')
+    label('sectorDelta' + i, sector ? formatDelta(sector.delta) : '—')
+    el('sector' + i).dataset.tone = deltaTone(sector?.delta ?? null)
+    el('sector' + i).classList.toggle('active', timing.active === i)
+  }
+  if (timing.completed) {
+    label('finishSectors', timing.completed.sectors.map((sector, i) =>
+      'S' + (i + 1) + '  ' + formatTime(sector.time) +
+      (sector.delta === null ? '' : ' (' + formatDelta(sector.delta) + ')'),
+    ).join(' · '))
+  } else label('finishSectors', '')
+}
+export function hud(race, brakeIn, frames, other, timing) {
+  timingHud(timing)
+  const ghost = other ? [other.s] : !race.rolling && frames && frameAt(frames, race.time * 1000)
   el('ghostDot').setAttribute('visibility', ghost ? 'visible' : 'hidden')
   if (ghost) {
     const [x, y] = map(at(ghost[0]))
@@ -76,5 +102,5 @@ export function hud(race, brakeIn, frames, other) {
   else if (race.speed < -1) notice = 'Reverse'
   else if (Math.abs(race.offset) > halfWidthAt(race.s) + 0.55) notice = 'Off track'
   label('notice', notice)
-  document.body.classList.toggle('driving', race.started || !!other)
+  document.body.classList.toggle('driving', race.started || race.rolling || !!other)
 }

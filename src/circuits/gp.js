@@ -1,7 +1,7 @@
 import { roadHeight } from '../pavement.js'
 import { masts } from './night.js'
 import { PlaneGeometry } from 'three'
-import { halfWidth, halfWidthAt, length, point, circuit, barrier } from '../track.js'
+import { halfWidthAt, length, point, circuit, barrier } from '../track.js'
 import { landscape } from './landscape.js'
 import {
   sides,
@@ -41,12 +41,11 @@ function verges(b, spec) {
       )
     const verge = spec.verge ?? [0.84, 0.85, 0.66, 21]
     // Model the change of slope where banked kerbs meet flat runoffs.
-    const edge = halfWidth - 0.015
-    if (circuit.banks) strip(0, length, (u) => [u ? halfWidth + 1 : edge, -0.005], verge)
+    if (circuit.banks) strip(0, length, (u, d, s) => [halfWidthAt(s) + (u ? 1 : -0.015), -0.005], verge)
     strip(
       0,
       length,
-      (u, d, s) => [u ? d + 0.26 : circuit.banks ? halfWidth + 1 : halfWidthAt(s) - 0.015, -0.005],
+      (u, d, s) => [u ? d + 0.26 : halfWidthAt(s) + (circuit.banks ? 1 : -0.015), -0.005],
       verge,
     )
     strip(
@@ -68,11 +67,11 @@ function verges(b, spec) {
     for (const [sign, a, , , end, , kind] of circuit.runoffs) {
       if (sign !== side) continue
       const surface = kind === 'gravel' ? [0.59, 0.48, 0.34, 0] : [0.185, 0.18, 0.17, 0]
-      strip(a, end, (u, d) => [u ? d : halfWidth + 1.16, 0.004], surface)
+      strip(a, end, (u, d, s) => [u ? d : halfWidthAt(s) + 1.16, 0.004], surface)
       strip(
         a,
         end,
-        (u, d) => [halfWidth + 1.13 + u * Math.min(1.72, d - halfWidth - 1.13), 0.01],
+        (u, d, s) => [halfWidthAt(s) + 1.13 + u * Math.min(1.72, d - halfWidthAt(s) - 1.13), 0.01],
         spec.paint ?? green,
       )
     }

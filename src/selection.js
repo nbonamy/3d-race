@@ -68,29 +68,68 @@ export function setupPicker(start, choose) {
   const back = document.querySelector('#cancelSetup')
   const list = form.querySelector('#circuits .options')
   const maps = new Map()
-  for (const c of circuits) {
-    const label = document.createElement('label')
-    label.innerHTML =
-      '<input type="radio" name="circuit" value="' +
-      c.id +
-      '"/><i class="flag ' +
-      c.id +
-      '"></i>' +
-      c.name +
-      '<small>' +
-      km(c) +
-      '</small>'
-    list.append(label)
-    maps.set(c.id, outline(c, true).path)
+  const groups = [
+    { title: 'F1', tracks: circuits.filter((c) => !['brume', 'alpine'].includes(c.id) && c.category !== 'other') },
+    { title: 'other', tracks: circuits.filter((c) => ['brume', 'alpine'].includes(c.id) || c.category === 'other') },
+  ]
+  const ordered = groups.flatMap((group) => group.tracks)
+  const rows = new Map()
+  const tabs = document.createElement('div')
+  tabs.className = 'circuit-tabs'
+  tabs.setAttribute('role', 'tablist')
+  tabs.setAttribute('aria-label', 'Track category')
+  list.append(tabs)
+  for (const [index, group] of groups.entries()) {
+    const section = document.createElement('section')
+    section.className = 'circuit-group'
+    section.id = 'circuit-panel-' + index
+    section.setAttribute('role', 'tabpanel')
+    section.setAttribute('aria-labelledby', 'circuit-tab-' + index)
+    const tab = document.createElement('button')
+    tab.type = 'button'
+    tab.id = 'circuit-tab-' + index
+    tab.setAttribute('role', 'tab')
+    tab.setAttribute('aria-controls', section.id)
+    tab.innerHTML = group.title + ' <span>' + group.tracks.length + '</span>'
+    tabs.append(tab)
+    Object.assign(group, { tab, section, last: group.tracks[0].id })
+    tab.onclick = () => rows.get(group.last).querySelector('input').click()
+    tab.onkeydown = (event) => {
+      const direction = { ArrowLeft: -1, ArrowRight: 1, Home: -index, End: groups.length - 1 - index }[event.key]
+      if (direction === undefined) return
+      event.preventDefault()
+      const next = groups[(index + direction + groups.length) % groups.length].tab
+      next.click()
+      next.focus()
+    }
+    const tracks = document.createElement('div')
+    tracks.className = 'circuit-tracks'
+    section.append(tracks)
+    list.append(section)
+    for (const c of group.tracks) {
+      const label = document.createElement('label')
+      label.innerHTML =
+        '<input type="radio" name="circuit" value="' +
+        c.id +
+        '"/>' +
+        c.name +
+        '<small>' +
+        km(c) +
+        '</small>'
+      tracks.append(label)
+      rows.set(c.id, label)
+      maps.set(c.id, outline(c, true).path)
+    }
   }
   const fields = form.elements
-  const selected = () => circuits.findIndex((c) => c.id === fields.circuit.value)
+  const selected = () => ordered.findIndex((c) => c.id === fields.circuit.value)
   function reveal() {
-    const row = list.children[selected()]
-    const dy = row.getBoundingClientRect().top - list.getBoundingClientRect().top
-    if (dy < 0) list.scrollTop += dy
-    else if (dy + row.offsetHeight > list.clientHeight)
-      list.scrollTop += dy + row.offsetHeight - list.clientHeight
+    const row = rows.get(fields.circuit.value)
+    const tracks = row.parentElement
+    const dy = row.getBoundingClientRect().top - tracks.getBoundingClientRect().top
+    if (dy < 0) tracks.scrollTop += dy
+    else if (dy + row.offsetHeight > tracks.clientHeight)
+      tracks.scrollTop += dy + row.offsetHeight - tracks.clientHeight
   }
   new ResizeObserver(() => {
     if (dialog.open) reveal()
@@ -103,9 +142,16 @@ export function setupPicker(start, choose) {
   }
   function sync() {
     const track = fields.circuit.value
+    for (const group of groups) {
+      const active = group.tracks.some((c) => c.id === track)
+      group.tab.setAttribute('aria-selected', String(active))
+      group.tab.tabIndex = active ? 0 : -1
+      group.section.hidden = !active
+      if (active) group.last = track
+    }
     const open = fields.car.value === 'formula'
     const choice = fields.weather.value
-    const course = circuits[selected()]
+    const course = ordered[selected()]
     const dry = document.getElementById('dryLabel')
     dry.textContent = course.night ? 'Clear' : 'Sunny'
     dry.parentElement.classList.toggle('night', !!course.night)
@@ -122,13 +168,13 @@ export function setupPicker(start, choose) {
           : value === 'random'
             ? 'sunny'
             : value) +
-        '.webp")'
+        (key === 'circuits' && course.poster ? course.poster : '.webp') + '")'
       poster.classList.toggle('shuffle', value === 'random')
     }
-    form.querySelector('#attribution').hidden = !circuits[selected()].geography
+    form.querySelector('#attribution').hidden = !course.geography && !course.mapCredit
     form.querySelector('#position').textContent = selected() + 1 + ' / ' + circuits.length
     if (dialog.open) reveal()
-    form.querySelector('#circuits h3').lastChild.textContent = circuits[selected()].stage
+    form.querySelector('#circuits h3').lastChild.textContent = course.stage
       ? ' Downhill'
       : ' Circuit'
     form.querySelector('#circuits path').setAttribute('d', maps.get(track))

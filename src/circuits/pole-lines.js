@@ -21,7 +21,6 @@ export const poleReferences = {
   hungaroring: { driver: 'Max Verstappen', year: 2019, video: 'https://www.youtube.com/watch?v=uvlHBDD2R2M', conditions: 'dry' },
   mexico: { driver: 'Max Verstappen', year: 2022, video: 'https://www.youtube.com/watch?v=mkNRa6qTxtE', conditions: 'dry' },
   miami: { driver: 'Max Verstappen', year: 2024, video: 'https://www.youtube.com/watch?v=rweng8ZTfm4', conditions: 'dry' },
-  sepang: { driver: 'Max Verstappen', year: 2026, video: 'https://www.youtube.com/watch?v=q7iVFMM0XQA', conditions: 'dry' },
   shanghai: { driver: 'Max Verstappen', year: 2024, video: 'https://www.youtube.com/watch?v=Kw8WpbDDmB8', conditions: 'dry' },
   singapore: { driver: 'Max Verstappen', year: 2026, video: 'https://www.youtube.com/watch?v=mQmE1m5Vz2c', conditions: 'dry' },
   baku: { driver: 'Max Verstappen', year: 2025, video: 'https://www.youtube.com/watch?v=eRWzYPUJsvc', conditions: 'damp' },
@@ -205,18 +204,6 @@ const lines = {
     [3550, 3.8], [3900, 0], [4520, 3.8], [4670, 4], [4768, -3.8],
     [4840, 3.9], [4920, -2.8], [5030, 2.6], [5176, 3.2], [5310, -3.6],
     [5412, -3.6],
-  ],
-  // Wide first portion of final hairpin; late left apex and open right exit.
-  sepang: [
-    [0, -4.5], [210, -5.7], [330, 0.7], [405, 5.5], [483, -5.4],
-    [590, 5.3], [835, 5.2], [1030, -5.6], [1190, -5.7], [1300, 5.5],
-    [1420, -5.4], [1480, 5.4], [1630, -5.3], [1740, -4.1], [1840, -4],
-    [1945, 5.4], [2110, -5.6], [2180, -5.7], [2285, 5.3], [2330, -2],
-    [2398, 5.4], [2520, -5.6], [2700, 5.6], [2780, 5.7], [2886, -5.5],
-    [2975, -5.4], [3030, 4.2], [3120, -4.8], [3240, 5.5], [3360, -5.3],
-    [3450, 5.4], [3560, -5.3], [3690, -5.4], [3820, -3.8], [3940, 5.5],
-    [4080, -5.6], [4400, 0], [4700, 5.7], [4790, 5.7], [4850, 3.2],
-    [4905, -5.2], [5030, 5.4], [5290, 0], [5543, -4.5],
   ],
   // Tightening opening spiral; linked lefts; release T13 to the left before the straight.
   shanghai: [

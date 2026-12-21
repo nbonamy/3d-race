@@ -1,3 +1,22 @@
+Endurance circuit additions
+--------------------------
+Le Mans OSM centreline and measured edges: track-atlas, revision
+8c12ac414ea74ffe4a3ef74b294a2eafab7ee60d, using IGN BD ORTHO 2022 and LiDAR HD.
+https://github.com/tobi/track-atlas/tree/8c12ac414ea74ffe4a3ef74b294a2eafab7ee60d
+Nordschleife centreline and widths: OpenStreetMap relation 38566 (2026-12-21 extract).
+https://www.openstreetmap.org/relation/38566
+Source geometry, derived layouts/widths, and public/maps/endurance extracts:
+© OpenStreetMap contributors, ODbL 1.0
+https://opendatacommons.org/licenses/odbl/1-0/
+https://www.openstreetmap.org/copyright
+IGN open data: Licence Ouverte / Open Licence 2.0
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+Road and terrain elevations: Open-Meteo, CC BY 4.0, Copernicus DEM GLO-90.
+https://open-meteo.com/en/docs/elevation-api
+https://creativecommons.org/licenses/by/4.0/
+Contains modified Copernicus data, provided by the European Union and ESA.
+Source data and accuracy notes: docs/endurance-tracks.md.
+
 Copyright (c) 2019-2025 Tomislav Bacinger
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

@@ -28,7 +28,7 @@ const sides = [-1, 1]
 function road(b, venue) {
   const street = circuit.id === 'monaco'
   b.patch(
-    18,
+    circuit.roadColumns ?? 18,
     length,
     (u, v) => {
       const s = v * length,
@@ -57,7 +57,7 @@ function road(b, venue) {
     return
   }
   for (const side of sides) {
-    const shift = circuit.narrow ? (s) => -side * narrowing(s) : undefined
+    const shift = circuit.narrow || circuit.widths ? (s) => side * (halfWidthAt(s) - halfWidth) : undefined
     const edge = (pairs, mat, start, end) =>
       strip(
         b,

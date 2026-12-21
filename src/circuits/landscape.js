@@ -80,8 +80,8 @@ export function landscape(b, spec, water) {
   const w = x1 - x0 + 2 * pad,
     h = z1 - z0 + 2 * pad
   b.patch(
-    Math.ceil(w / 12),
-    Math.ceil(h / 12),
+    Math.ceil(w / (spec.terrainStep ?? 12)),
+    Math.ceil(h / (spec.terrainStep ?? 12)),
     (u, v) => {
       const x = x0 - pad + u * w,
         z = z1 + pad - v * h

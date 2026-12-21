@@ -75,8 +75,10 @@ try {
     window.tick()
     return !document.querySelector('#loading')
   })
-  const { inputs } = driveLap(!stage, createGuide(!stage), !stage)
+  const { inputs } = driveLap(!stage, createGuide(!stage), !stage, true)
   async function drive() {
+    await page.keyboard.press('r')
+    await page.evaluate(() => window.tick())
     await page.evaluate(({ inputs, inputStepMs }) => {
       const codes = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
       for (const [a, b] of inputs) {

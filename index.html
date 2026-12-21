@@ -36,6 +36,15 @@
       <section class="clock">
         <div><b id="lap">LAP 01</b><time id="time">0:00.000</time></div>
         <div class="record">Best <time id="best">–:––.–––</time></div>
+        <section id="lapTiming" aria-label="Lap comparison" hidden>
+          <div class="live-delta"><span id="deltaLabel">Complete a lap to compare</span><output id="liveDelta" aria-live="off">—</output></div>
+          <p id="sectorLabel" title="Three equal-distance sectors; differences compare each sector with your best recorded lap.">Sector splits</p>
+          <ol class="sector-splits" aria-label="Sector times and differences">
+            <li id="sector0"><span>S1</span><time id="sectorTime0">—</time><output id="sectorDelta0">—</output></li>
+            <li id="sector1"><span>S2</span><time id="sectorTime1">—</time><output id="sectorDelta1">—</output></li>
+            <li id="sector2"><span>S3</span><time id="sectorTime2">—</time><output id="sectorDelta2">—</output></li>
+          </ol>
+        </section>
         <div id="gap" hidden><span id="opponent"></span><span id="interval"></span></div>
       </section>
       <div id="signal" hidden role="status">
@@ -112,6 +121,7 @@
         <b id="result"></b>
         <time id="finishTime"></time>
         <span id="finishBest"></span>
+        <span id="finishSectors"></span>
       </div>
       <form id="victory">
         <label for="signature">Your initials</label>

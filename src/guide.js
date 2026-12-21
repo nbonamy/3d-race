@@ -1,5 +1,6 @@
 import { Euler, Matrix4 } from 'three'
 import { poleLine } from './circuits/pole-lines.js'
+import lapTuning from './circuits/lap-tuning.json' with { type: 'json' }
 import { circuit, at, length, point, angle, bank, bankAssist, halfWidthAt } from './track.js'
 import { racingLine, roadHeight } from './pavement.js'
 import { lateralGrip, brakingGrip, straightMode, film } from './tyres.js'
@@ -9,7 +10,8 @@ export const cue = { go: 0, prepare: 1, brake: 2 }
 const horizon = 160
 export const brakeNow = (speed, distance) => speed > 4 && distance <= speed * 0.24
 
-export function createGuide(sunny = false) {
+export function createGuide(sunny = false, overrides) {
+  const tuning = overrides ?? lapTuning[circuit.id]?.[sunny ? 'dry' : 'wet'] ?? []
   const wrap = (s) =>
     circuit.stage ? Math.min(length - 1, Math.max(0, s)) : ((s % length) + length) % length
   const radius = 22
@@ -21,8 +23,19 @@ export function createGuide(sunny = false) {
     return x / (radius * radius)
   })
   const pole = poleLine(circuit.id, halfWidthAt)
+  const paths = [false, true].map((open) => {
+    const source = open && pole ? pole : offsets
+    if (tuning[Number(open)]?.width === undefined && tuning[Number(open)]?.shift === undefined) return source
+    const { width = 1, shift = 0 } = tuning[Number(open)] ?? {}
+    return Float32Array.from({ length }, (_, s) => {
+      const d = s + shift, i = Math.floor(d), f = d - i
+      const x = (source[wrap(i)] * (1 - f) + source[wrap(i + 1)] * f) * width
+      const edge = halfWidthAt(s) - 1.6
+      return Math.max(-edge, Math.min(edge, x))
+    })
+  })
   function offset(s, open = false) {
-    const path = open && pole ? pole : offsets
+    const path = paths[Number(open)]
     const i = Math.floor(s)
     return path[wrap(i)] * (1 - (s - i)) + path[wrap(i + 1)] * (s - i)
   }
@@ -36,7 +49,7 @@ export function createGuide(sunny = false) {
   })
   // Measure the Formula path itself, including the distance saved crossing a
   // chicane. Sample a car length either side to suppress survey noise.
-  const path = pole && Array.from(pole, (x, i) => point(i, x))
+  const path = pole && Array.from(paths[1], (x, i) => point(i, x))
   const metres = path && Float32Array.from(path, (p, i) => p.distanceTo(path[wrap(i + 1)]))
   const bends =
     path &&
@@ -47,7 +60,7 @@ export function createGuide(sunny = false) {
         bc = Math.atan2(c.x - b.x, b.z - c.z)
       return (Math.abs(angle(bc - ab)) * 2) / (a.distanceTo(b) + b.distanceTo(c))
     })
-  const water = Float32Array.from({ length }, (_, i) => (sunny ? 0 : film(i, (pole ?? offsets)[i])))
+  const water = Float32Array.from({ length }, (_, i) => (sunny ? 0 : film(i, paths[1][i])))
   // Find the speed at which corner demand meets available grip. Leave room
   // for changing direction and small corrections through an apex.
   function cornerLimit(curve, wet, assist) {
@@ -69,6 +82,7 @@ export function createGuide(sunny = false) {
   function profile(open) {
     const limit = new Float32Array(length)
     const traced = open && pole
+    const { pace = 1, braking = 1 } = tuning[Number(open)] ?? {}
 
     let next = topSpeed(open) ** 2
     for (let s = circuit.stage ? length - 1 : length + 400; s >= 0; s--) {
@@ -94,12 +108,54 @@ export function createGuide(sunny = false) {
       const decel = open
         ? 0.84 * brakingGrip(next, water[i], 0, shed) + resistance(next)
         : gtBrakes(sunny) * 0.8
-      next = Math.min(topSpeed(open) ** 2, turn, next + 2 * (decel + grade[i]) * (traced ? metres[i] : 1))
+      next = Math.min(topSpeed(open) ** 2, turn * pace ** 2, next + 2 * (decel * braking + grade[i]) * (traced ? metres[i] : 1))
       limit[i] = next
     }
     return limit
   }
   const limits = [profile(false), profile(true)]
+  const flying = []
+  // The braking envelope alone assumes unlimited acceleration. Walk forwards
+  // from the slowest corner to retain the speed actually gained on its exit.
+  function flyingProfile(open) {
+    const limit = limits[Number(open)]
+    const speeds = new Float32Array(length)
+    const runup = new Float32Array(49)
+    function accelerate(v2, s, ds) {
+      const i = wrap(s)
+      const k = open && bends ? bends[i] : curvature[i]
+      const grip = open ? lateralGrip(v2, water[i]) : 16.5 * gripFactor(sunny)
+      const load = Math.min(1, k * v2 / grip)
+      const power = Math.min(thrust(open, Math.sqrt(v2)), grip * Math.sqrt(1 - load * load))
+      const aero = open && straightMode(v2, curvature[i], curvature[wrap(i + 25)]) ? 1 : 0
+      return Math.max(0, v2 + 2 * ds * (power - resistance(v2, aero) - grade[i]))
+    }
+    let start = 0
+    for (let i = 1; i < length; i++) if (limit[i] < limit[start]) start = i
+    let v2 = limit[start]
+    if (circuit.stage) {
+      // The descent has 48 metres of paved run-up, not a preceding lap.
+      for (let i = 1; i < runup.length; i++)
+        runup[i] = Math.min(limit[0], accelerate(runup[i - 1], 0, 1))
+      start = 0
+      v2 = runup[48]
+    }
+    for (let n = 0; n < (circuit.stage ? length : length * 2); n++) {
+      const i = (start + n) % length
+      speeds[i] = Math.min(limit[i], v2)
+      v2 = accelerate(speeds[i], i, open && metres ? metres[i] : 1)
+    }
+    return { speeds, runup }
+  }
+  function speed(s, open = false) {
+    const { speeds, runup } = flying[Number(open)] ??= flyingProfile(open)
+    const i = Math.floor(s), f = s - i
+    if (circuit.stage && s < 0) {
+      const j = Math.max(0, Math.min(47, i + 48))
+      return Math.sqrt(runup[j] * (1 - f) + runup[j + 1] * f)
+    }
+    return Math.sqrt(speeds[wrap(i)] * (1 - f) + speeds[wrap(i + 1)] * f)
+  }
   const maxFilter = 5
   const marks = new Uint8Array(horizon + maxFilter)
   function predict(s, v, open, brakeEntry = 0) {
@@ -144,7 +200,7 @@ export function createGuide(sunny = false) {
     }
     return first
   }
-  return { offset, predict, state: (d) => marks[Math.round(d)] }
+  return { offset, predict, speed, state: (d) => marks[Math.round(d)] }
 }
 
 // Share a small pool of road markings between all the corners. Only move a

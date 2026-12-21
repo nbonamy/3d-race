@@ -21,7 +21,6 @@ These are visual reconstructions fitted to Rainline's road geometry, not GPS tel
 | Hungaroring | [2019 pole](https://www.youtube.com/watch?v=uvlHBDD2R2M) | Reviewed |
 | Mexico City | [2022 pole](https://www.youtube.com/watch?v=mkNRa6qTxtE) | Reviewed |
 | Miami | [2024 pole](https://www.youtube.com/watch?v=rweng8ZTfm4) | Reviewed |
-| Sepang | [2026 pole](https://www.youtube.com/watch?v=q7iVFMM0XQA) | Reviewed |
 | Shanghai | [2024 pole](https://www.youtube.com/watch?v=Kw8WpbDDmB8) | Reviewed |
 | Singapore | [2026 pole](https://www.youtube.com/watch?v=mQmE1m5Vz2c) | Reviewed |
 | Baku | [2025 pole](https://www.youtube.com/watch?v=eRWzYPUJsvc) | Reviewed; partly wet reference |
@@ -95,10 +94,6 @@ Sampled 0:10–1:00 every ten seconds and 1:05–1:25 every five; lap clock star
 ### Miami 2024
 
 Sampled 0:10–1:00 every ten seconds and 1:05–1:30 every five; lap clock starts near 0:05.2. T1 starts left (0:10); at 0:20 it is right before the esses. The long left starts from mid-right (0:30), releasing into the straight (0:40). T11 starts right (0:50). At 1:00 the car clips the tight left beneath the overpass, then exits onto the right of the straight (1:05). The straight is central before a gradual right setup (1:10–1:20). T17 exits right (1:25), and the final right kink uses its inside/right edge (1:30).
-
-### Sepang 2026
-
-Sampled 0:10–1:40 every ten seconds; lap clock starts near 0:02.2. T1 uses a right apex (0:10), T3 stays right (0:20), and T4 clips right (0:30). T6 holds right (0:40), T8 opens left onto the straight (0:50). At 1:00 the car is left approaching the long right; 1:10 uses the right apex toward the final back straight, which is central (1:20). At 1:30 it stays wide through the first portion of the final left hairpin before turning back toward the left. The finish straight is central-left (1:40).
 
 ### Shanghai 2024
 
