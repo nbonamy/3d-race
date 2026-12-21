@@ -2,7 +2,8 @@ import { racingLine } from '../src/pavement.js'
 import test from 'node:test'
 import { driveLap } from './lap.js'
 import assert from 'node:assert/strict'
-import { circuit, selectCircuit, length, halfWidth, circuits } from '../src/track.js'
+import { circuit, selectCircuit, length, halfWidth, halfWidthAt, circuits } from '../src/track.js'
+import { poleLine, poleReferences } from '../src/circuits/pole-lines.js'
 import { createModelBuilder } from '@nbonamy/3d'
 import { createGuide, cue, racingGuide } from '../src/guide.js'
 
@@ -82,15 +83,17 @@ for (const { id } of circuits)
         selectCircuit(id)
         const guide = createGuide(sunny)
         for (const open of [false, true]) {
-          const { race, maxOffset } = driveLap(open, guide, sunny)
+          const { race, maxOffset, minClearance } = driveLap(open, guide, sunny)
           if (circuit.stage) assert.ok(race.finished)
           else assert.equal(race.lap, 2)
           assert.ok(maxOffset < halfWidth - 1, 'keep all four wheels on the road, peak offset ' + maxOffset)
+          if (open && poleReferences[id])
+            assert.ok(minClearance > 1, 'whole-car clearance through local road pinches: ' + minClearance)
         }
       },
     )
 
-test('Formula follows the 2026 pole lap approaches, apexes and exits on the real circuits', () => {
+test('Formula follows the reviewed Verstappen approaches, apexes and exits at Monaco and Monza', () => {
   for (const [id, stations] of Object.entries({
     monza: [
       [520, -4],
@@ -129,8 +132,9 @@ test('Formula follows the 2026 pole lap approaches, apexes and exits on the real
       [1330, -2.4],
       [1370, 2.4],
       [1450, -2.5],
-      [1810, 2.4],
-      [1950, 2.5],
+      [1810, -2.4],
+      [1900, -2.2],
+      [1986, 2.7],
       [2029, -2],
       [2050, 2],
       [2230, 2.5],
@@ -159,6 +163,48 @@ test('Formula follows the 2026 pole lap approaches, apexes and exits on the real
     assert.equal(guide.offset(-1, true), guide.offset(length - 1, true))
     assert.equal(guide.offset(0, true), guide.offset(length, true))
   }
+})
+
+test('every reviewed Formula trace is continuous and clears the road edges, including street pinches', () => {
+  for (const id of Object.keys(poleReferences)) {
+    assert.ok(circuits.some((c) => c.id === id), 'reference has a playable circuit: ' + id)
+    selectCircuit(id)
+    const path = poleLine(id, halfWidthAt)
+    assert.equal(path.length, length, id + ' covers exactly one lap')
+    const guide = createGuide(true)
+    for (let s = 0; s < length; s++) {
+      const x = guide.offset(s, true)
+      assert.ok(Number.isFinite(x), id + ' has a finite line at ' + s)
+      assert.ok(Math.abs(x) <= halfWidthAt(s) - 1.59, id + ' road clearance at ' + s)
+      assert.ok(Math.abs(x - guide.offset(s - 1, true)) < 0.42, id + ' smooth transition at ' + s)
+    }
+    assert.equal(guide.offset(length + 0.5, true), guide.offset(0.5, true))
+    assert.equal(guide.offset(-0.5, true), guide.offset(length - 0.5, true))
+  }
+  for (const id of ['brume', 'alpine', 'madrid', 'vegas']) assert.equal(poleLine(id), null)
+})
+
+test('the reconstructed line preserves distinctive banking, linked corners and Yas Marina setups', () => {
+  selectCircuit('zandvoort')
+  let guide = createGuide(true)
+  // 2023 onboard 0:20: stay high/right throughout the banked left at Hugenholtz.
+  for (let s = 870; s <= 960; s += 10) assert.ok(guide.offset(s, true) > 3.5)
+  assert.ok(guide.offset(3820, true) > 3.5, 'low/right line at the final banking')
+
+  selectCircuit('spa')
+  guide = createGuide(true)
+  assert.ok(guide.offset(3685, true) < -3.5)
+  assert.ok(guide.offset(3800, true) > 1, 'open between the two Pouhon apexes')
+  assert.ok(guide.offset(3950, true) < -3.5)
+
+  selectCircuit('yas')
+  guide = createGuide(true)
+  // 2025 onboard: right entries to the hairpin, chicane and banked T9.
+  for (const s of [1190, 2435, 3440]) assert.ok(guide.offset(s, true) > 4)
+  assert.ok(guide.offset(1345, true) < -3.8)
+  assert.ok(guide.offset(2537, true) < -3.8)
+  assert.ok(guide.offset(2596, true) > 3.8)
+  assert.ok(guide.offset(5110, true) < -4, 'release left onto the finish straight')
 })
 
 test('GT and both cars at Brume retain the rubber-based guide', () => {
