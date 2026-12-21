@@ -26,6 +26,17 @@ const round = (n) => Math.round(n * 100) / 100
 const east = (x) => round((x - lon) * 111195 * Math.cos((lat * Math.PI) / 180))
 const south = (y) => round((lat - y) * 111195)
 let points = coordinates.slice(0, -1).map(([x, y]) => [east(x), south(y)])
+// Along the shared boulevard in Baku the two centre lines are as little
+// as 9.4 m apart. Move both lanes out from the median by up to 3.3 m so
+// neither direction's concrete wall or catch fence occupies the other road.
+if (id === 'az-2016') {
+  function shift(i, d) {
+    const [x, z] = points[i]
+    points[i] = [round(x + 0.61 * d), round(z + 0.7924 * d)]
+  }
+  ;[0.65, 1.96, 2.95, 3.3, 3.3, 3.3, 3.3, 1.95, 0.58].forEach((d, i) => shift(24 + i, -d))
+  ;[1.74, 3.28, 3.3, 3.3, 3.3, 2.81, 1.38].forEach((d, i) => shift(73 + i, d))
+}
 if (coordinates.at(-1)[0] !== lon || coordinates.at(-1)[1] !== lat) throw Error('Unclosed course')
 const { minLon, maxLon, minLat, maxLat } = manifest.bbox
 const { gridSize, heights } = terrain

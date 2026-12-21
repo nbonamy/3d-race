@@ -1,7 +1,7 @@
 import { guardrail } from './barriers.js'
 import { film, lateralGrip, brakingGrip, straightMode } from './tyres.js'
 import { Ride } from './ride.js'
-import { circuit, at, length, angle, halfWidth, bankAssist } from './track.js'
+import { circuit, at, length, angle, halfWidthAt, bankAssist } from './track.js'
 
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
@@ -79,7 +79,7 @@ export class Race {
     this.started = true
     const road = at(this.s),
       v = this.speed
-    const dirt = Math.abs(this.offset) > halfWidth + 0.55
+    const dirt = Math.abs(this.offset) > halfWidthAt(this.s) + 0.55
     this.braking = gas < 0 && v > 0
     // A one-frame release should not restore full braking pressure.
     this.brakeEntry = this.braking ? Math.max(this.brakeEntry, v) : ease(this.brakeEntry, 0, 6, dt)

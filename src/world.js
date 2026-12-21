@@ -12,7 +12,7 @@ import { monaco, galleryLights } from './circuits/harbour.js'
 import { alpine, weatherBanks } from './circuits/alpine.js'
 import { monza } from './circuits/park.js'
 import { ribbon as strip } from './circuits/raceway.js'
-import { circuit, length, at, point, halfWidth, barrier } from './track.js'
+import { circuit, length, at, point, halfWidth, halfWidthAt, narrowing, barrier } from './track.js'
 import { buildCar } from './car.js'
 
 const white = [0.87, 0.91, 0.94, 9],
@@ -31,8 +31,8 @@ function road(b, venue) {
     18,
     length,
     (u, v) => {
-      const x = (u * 2 - 1) * halfWidth,
-        s = v * length
+      const s = v * length,
+        x = (u * 2 - 1) * halfWidthAt(s)
       return point(s, x, roadHeight(s, x)).toArray()
     },
     asphalt,
@@ -57,6 +57,7 @@ function road(b, venue) {
     return
   }
   for (const side of sides) {
+    const shift = circuit.narrow ? (s) => -side * narrowing(s) : undefined
     const edge = (pairs, mat, start, end) =>
       strip(
         b,
@@ -65,6 +66,7 @@ function road(b, venue) {
         start,
         end,
         1.5,
+        shift,
       )
     edge(
       [

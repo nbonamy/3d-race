@@ -1094,6 +1094,10 @@ body:not(.paused) #break,
     radial-gradient(circle at 22% 26%, #df1429 0 11%, transparent 12%),
     radial-gradient(circle at 17% 26%, white 0 12%, transparent 13%), linear-gradient(#df1429 50%, white 50%);
 }
+[data-track='baku'] .course i,
+.flag.baku {
+  background: linear-gradient(#00a5df 33.33%, #ed164a 33.33% 66.67%, #009b4c 66.67%);
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:

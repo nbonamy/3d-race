@@ -2,6 +2,7 @@
 // can inspect and reuse the exact same data as the game under the ODbL.
 import { readFile, writeFile } from 'node:fs/promises'
 const layers = {
+  baku: { buildings: { minimumHeight: 21, bounds: [-2460, -714, 866, 1659] } },
   singapore: { buildings: { minimumHeight: 28, bounds: [-1980, -1170, 180, 1589] } },
   shanghai: { water: ['osm-relation-2094966'] },
   mexico: { buildings: ['osm-way-1315400018', 'osm-way-377679562'] },

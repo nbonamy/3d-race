@@ -1,7 +1,7 @@
 // Rebuild the linear material maps with "node tools/textures.js".
 import { PNG } from 'pngjs'
 import { writeFileSync } from 'node:fs'
-import { length, halfWidth, circuits, selectCircuit, shelter } from '../src/track.js'
+import { length, halfWidthAt, circuits, selectCircuit, shelter } from '../src/track.js'
 import { racingLine, drainage } from '../src/pavement.js'
 
 const track = process.argv[2]
@@ -25,7 +25,7 @@ function noise(x, y, n) {
   )
 }
 function texture(name, n, pixel) {
-  if (track) return
+  if (track && !(track === 'baku' && name === 'limestone')) return
   const image = new PNG({ width: n, height: n })
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
@@ -74,6 +74,7 @@ for (const { id, stops, survey } of circuits) {
 
   for (let j = 0; j < wear.height; j++) {
     const s = length * (1 - (j + 0.5) / wear.height),
+      halfWidth = halfWidthAt(s),
       line = racingLine(s)
     const braking = stops.reduce((v, t) => Math.max(v, Math.exp(-((s - t) ** 2) / 1140)), 0)
     const flare = Math.sin(s * 0.046) * 0.61
@@ -131,4 +132,18 @@ texture('lake', 512, (u, v) => {
   const waves = noise(u, 4 * v, 17) * 0.2 + noise(u, 3 * v, 39) * 0.14 + noise(u, v, 6) * 0.084
   const l = 0.76 + waves + 0.065 * noise(u, 2 * v, 128)
   return [l, l, l]
+})
+
+// Uneven limestone courses on the Old City wall. Keep the joints at the
+// same world height on the curved towers as on the straight curtain walls.
+texture('limestone', 512, (u, v) => {
+  const y = v * 17 + 0.046 * noise(u, v, 31) + 0.052 * noise(u, v, 101)
+  const row = Math.floor(y)
+  const x = u * 9 + 0.38 * Math.sin(((2 * Math.PI * row) / 17) * 5) + 0.055 * noise(u, v, 76)
+  const joint = Math.min(Math.abs(y - Math.round(y)), 1.8 * Math.abs(x - Math.round(x)))
+  const block = noise((Math.floor(x) + 9) / 9, (row + 17) / 17, 27)
+  const grain = noise(u, v, 128) * 0.09 + noise(u, v, 345) * 0.095 + noise(u, v, 506) * 0.064
+  const patina = 0.13 * block + noise(u, v, 8) * 0.104 + noise(u, v, 33) * 0.063
+  const value = 0.827 + patina + grain - 0.237 * Math.exp(-joint * 19)
+  return [value, value * 0.932 + 0.055 * block, value * 0.82 + 0.065 * block]
 })

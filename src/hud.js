@@ -1,7 +1,7 @@
 import { frameAt } from './records.js'
 import { brakeNow } from './guide.js'
 import { outline } from './selection.js'
-import { circuit, length, at, halfWidth } from './track.js'
+import { circuit, length, at, halfWidthAt } from './track.js'
 import { formatTime, gear, rpm } from './race.js'
 
 export const el = (id) => document.getElementById(id)
@@ -72,7 +72,7 @@ export function hud(race, brakeIn, frames) {
   let notice = ''
   if (race.last && !race.newBest && race.time < 4) notice = 'Lap  ' + formatTime(race.last)
   else if (race.speed < -1) notice = 'Reverse'
-  else if (Math.abs(race.offset) > halfWidth + 0.55) notice = 'Off track'
+  else if (Math.abs(race.offset) > halfWidthAt(race.s) + 0.55) notice = 'Off track'
   label('notice', notice)
   document.body.classList.toggle('driving', race.started)
 }

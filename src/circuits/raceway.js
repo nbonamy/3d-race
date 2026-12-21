@@ -11,13 +11,14 @@ export const sides = [-1, 1]
 export function place(b, s, x, fn, y = 0, yaw = 0) {
   b.group(...point(s, x, y).toArray(), -at(s).yaw + yaw, fn)
 }
-export function ribbon(b, coords, mat, start = 0, end = length, spacing = 3) {
+export function ribbon(b, coords, mat, start = 0, end = length, spacing = 3, shift) {
   b.patch(
     coords.length - 1,
     Math.ceil((end - start) / spacing),
     (u, v) => {
       const [x, y] = coords[Math.round(u * (coords.length - 1))]
-      return point(start + (end - start) * v, x, y).toArray()
+      const s = start + (end - start) * v
+      return point(s, shift ? x + shift(s) : x, y).toArray()
     },
     mat,
   )

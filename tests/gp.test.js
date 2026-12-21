@@ -2,7 +2,7 @@ import { lakes } from '../src/circuits/water.js'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { circuits, selectCircuit, at, angle, barrier, length, point } from '../src/track.js'
+import { circuits, selectCircuit, at, angle, barrier, halfWidthAt, length, point } from '../src/track.js'
 import { outline } from '../src/selection.js'
 
 test('Spa climbs from Eau Rouge over the blind Raidillon crest before Kemmel', () => {
@@ -165,6 +165,19 @@ test('Singapore runs anticlockwise from the pits, across Anderson Bridge to the 
   assert.ok(Math.cos(at(3800).yaw - at(4115).yaw) > 0.996)
 })
 
+test('Baku squeezes to 7.6 metres uphill at the castle before descending to the flat waterfront', () => {
+  selectCircuit('baku')
+  assert.equal(length, 6003)
+  assert.ok(at(3352).y - at(2412).y > 29 && at(3627).y - at(3978).y > 20)
+  assert.deepEqual(
+    [181, 519, 1390, 1624, 2402, 2604, 2626, 2701, 2768, 3978].map((s) => Math.sign(at(s).curve)),
+    [-1, -1, -1, 1, 1, -1, 1, 1, -1, -1],
+  )
+  assert.ok(Math.abs((barrier(2620, 1) - 0.165) * 2 - 7.6) < 0.001)
+  assert.ok(halfWidthAt(2620) < 3 && halfWidthAt(2500) > 5.5)
+  assert.ok(Math.cos(at(5055).yaw - at(5897).yaw) > 0.998)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
@@ -179,7 +192,7 @@ for (const track of circuits.filter((c) => c.load)) {
       assert.ok(Math.abs(p.pitch) < 0.19, 'grade at ' + s)
       for (const sign of [-1, 1]) {
         const wall = barrier(s, sign)
-        assert.ok(wall >= track.halfWidth + 0.63, 'no verge at ' + s)
+        assert.ok(wall >= halfWidthAt(s) + 0.63, 'no verge at ' + s)
         assert.ok(Math.abs(wall - barrier(s - 1, sign)) < 0.75, 'wall jumps at ' + s)
         assert.ok(Math.max(sign * p.curve, sign * angle(q.yaw - p.yaw)) * wall < 0.91, 'wall folds at ' + s)
       }

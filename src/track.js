@@ -262,8 +262,24 @@ export const runoffs = [
   [1, 3790, 3880, 3980, 4130, 25],
   [-1, 4690, 4820, 5000, 5250, 40],
 ]
+// Bring the painted edge and guardrail in together through a street pinch.
+// The width in the survey is the gap between the two exposed wall faces.
+export function narrowing(s) {
+  if (!circuit.narrow) return 0
+  const [a, b, c, e, gap] = circuit.narrow
+  const d = wrap(s)
+  if (d <= a || d >= e) return 0
+  const t = Math.min(1, (d - a) / (b - a), (e - d) / (e - c))
+  return (rail - (gap * 0.5 + 0.165)) * t * t * (3 - 2 * t)
+}
+export const halfWidthAt = (s) => halfWidth - narrowing(s)
+
 export function barrier(s, side) {
   const verges = circuit.id === 'monza' ? runoffs : circuit.runoffs
+  if (circuit.narrow) {
+    const offset = narrowing(s)
+    if (offset) return rail - offset
+  }
   if (!verges) return rail
   const d = wrap(s)
   for (const [sign, a, b, c, e, width] of verges) {

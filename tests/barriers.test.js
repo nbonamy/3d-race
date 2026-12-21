@@ -48,6 +48,8 @@ for (const open of [true, false])
     () => {
       const verify = verifyBody(open)
       for (const [id, s, side, heading, speed] of [
+        ['baku', 2607, -1, -0.33, 18],
+        ['baku', 2622, 1, 0.41, 13],
         ['interlagos', 1547, 1, 0.41, 28],
         ['monza', 635, -1, 0, 45],
         ['monaco', 1193, -1, 0.43, -8],

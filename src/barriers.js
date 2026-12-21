@@ -1,4 +1,4 @@
-import { at, barrier, length, point, rail } from './track.js'
+import { at, barrier, length, point, rail, narrowing } from './track.js'
 
 // Work in metres along the current tangent and out towards the rail. The
 // nose, wings, mirrors and turned front tyres all extend beyond the axles.
@@ -69,7 +69,7 @@ function contact(s, side, car) {
 export function guardrail(race) {
   const side = Math.sign(race.offset),
     d = Math.abs(race.offset)
-  if (d < rail - 3.5) return
+  if (d < rail - narrowing(race.s) - 3.5) return
   const bounds = () => contact(race.s, side, footprint(race.open, side * race.bodyHeading))
   const wall = bounds()
   if (d <= wall.limit) return
