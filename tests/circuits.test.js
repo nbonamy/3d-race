@@ -74,3 +74,34 @@ test('Monza opens up outside each Lesmo and Parabolica, then rejoins the park st
   selectCircuit('monaco')
   assert.equal(barrier(620, -1), rail)
 })
+
+test('both cars can round the Monaco hotel hairpin with one held steering input', () => {
+  selectCircuit('monaco')
+  for (const open of [true, false]) {
+    for (const sunny of [true, false]) {
+      const entry = (open ? 60 : 56) - (sunny ? 0 : 3)
+      for (const [kph, gas] of [
+        [40, 0],
+        [entry, 0],
+        [entry, 1],
+      ]) {
+        // Vary turn-in by two metres without correcting the steering at the apex.
+        for (const start of [1177, 1179]) {
+          const car = new Race(Infinity, open, sunny)
+          car.s = start
+          car.offset = 1.75
+          car.speed = kph / 3.6
+          car.started = true
+          while (car.s < 1217 && car.time < 5) {
+            car.step(1 / 120, gas, -1)
+            assert.ok(
+              Math.abs(car.offset) < 3.7,
+              `${open ? 'Formula' : 'GT'} ${sunny ? 'dry' : 'wet'} at ${kph} km/h from ${start} at ${car.s} m, offset ${car.offset}`,
+            )
+          }
+          assert.ok(car.s >= 1217)
+        }
+      }
+    }
+  }
+})

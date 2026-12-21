@@ -108,7 +108,7 @@ test('wet tyres find more grip in drained tracks and under cover, with more wate
 test('high-speed steering uses less lock than a hairpin', () => {
   const slow = turnIn(55, true).race
   const fast = turnIn(250, true).race
-  assert.equal(slow.steeringLock, 0.28)
+  assert.ok(slow.steeringLock > 0.36 && slow.steeringLock <= 0.42)
   assert.ok(fast.steeringLock < 0.105 && fast.steeringLock > 0.05)
 })
 

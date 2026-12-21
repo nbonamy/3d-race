@@ -87,31 +87,50 @@ export class Race {
       Math.abs(this.steer) < 0.08 &&
       straightMode(v2, road.curve, at(this.s + 25).curve)
     this.aero = ease(this.aero, straight ? 1 : 0, straight ? 10 : 22, dt)
-    this.steer = ease(this.steer, input, formula ? (input ? 11 : 19) : input ? 7 : 11, dt)
+    // Give full lock a wider usable speed range. Fade the extra response
+    // out by 86 km/h and keep the original small turning circle at a crawl.
+    const lowSpeed = dirt ? 0 : clamp((24 - v) / 6, 0, 1) * clamp(v / 10, 0, 1)
+    const response = formula ? (input ? 11 : 19) : input ? 7 : 11
+    this.steer = ease(this.steer, input, response + 3 * lowSpeed, dt)
     const grip = dirt ? 8 : formula ? lateralGrip(v2, water, this.aero) : 16.5 * gripFactor(this.sunny)
-    const lateral = grip * (this.braking ? (formula ? 0.81 : 0.83) : 1)
-    const limit = Math.min(Math.abs(v) * 0.14, lateral / Math.max(1, Math.abs(v)))
-    // Keep steering taps precise and unwind the yaw quickly on release.
-    // Bicycle steering angle at the current cornering limit, plus tyre slip.
-    if (this.open) this.steeringLock = Math.min(0.28, Math.atan((3.4 * lateral) / Math.max(1, v2)) + 0.052)
+    const cornerGrip = grip * (1 + lowSpeed * (formula ? 0.21 : 0.24))
+    const lateral = cornerGrip * (this.braking ? (formula ? 0.81 : 0.83) : 1)
+    const maxCurve = 0.14 - 0.04 * lowSpeed
+    const curveLimit = Math.min(maxCurve, lateral / Math.max(1, v2))
+    const limit = Math.abs(v) * curveLimit
+    // Front tyre angle follows the achievable turn radius, plus slip.
+    const wheelbase = this.open ? 3.4 : 2.79
+    const tyreAngle = Math.atan(wheelbase * curveLimit) + 0.052
+    this.steeringLock = Math.min(0.28 + 0.14 * lowSpeed, tyreAngle)
 
     const target =
       this.steer * Math.sign(v) * limit * (formula ? 1.28 : 1.45) +
       road.curve * v * 0.34 -
       this.heading * 1.28
-    this.turn = ease(this.turn, clamp(target, -limit, limit), dirt ? 4 : formula ? 18 : 9, dt)
+    this.turn = ease(
+      this.turn,
+      clamp(target, -limit, limit),
+      dirt ? 4 : (formula ? 18 : 9) + 5 * lowSpeed,
+      dt,
+    )
     let drive = 0
     if (gas > 0) drive = v < 0 ? 13 : thrust(this.open, v)
     else if (this.braking) drive = -(this.open ? brakingGrip(v2, water, this.aero) : gtBrakes(this.sunny))
     else if (gas < 0 && !this.reverseDelay) drive = -4
-    if (formula && v > 0) {
-      // Friction ellipse. Ease pedal force as the tyres take cornering load.
-      const share = Math.min(1, Math.abs(this.turn * v) / grip)
-      const remaining = Math.sqrt(1 - share * share)
+    const load = Math.abs(this.turn * v) / grip
+    if (v > 0 && (formula || (lowSpeed > 0 && gas > 0))) {
+      // Keep the normal traction budget. At low speed the GT also eases
+      // power as the tyres load up, so holding gas won't straighten the car.
+      const remaining = Math.sqrt(Math.max(0, 1 - load * load))
       if (this.braking) drive *= remaining
-      else if (gas > 0) drive = Math.min(drive, grip * remaining)
+      else if (gas > 0) {
+        const available = Math.min(drive, grip * remaining)
+        drive = formula ? available : drive + (available - drive) * lowSpeed
+      }
     }
-    const drag = resistance(v2, this.aero) + (dirt ? Math.abs(v) * 0.52 : 0)
+    // Tyre scrub bleeds excess speed when holding full lock into a tight bend.
+    const scrub = lowSpeed * clamp((load - 1) * 5, 0, 1)
+    const drag = 1.65 * scrub + resistance(v2, this.aero) + (dirt ? Math.abs(v) * 0.52 : 0)
     let next = v + dt * (drive - Math.sign(v) * drag - 9.81 * Math.sin(road.pitch))
     if ((!gas || this.braking || this.reverseDelay) && (v * next <= 0 || Math.abs(next) < 0.04)) next = 0
     this.speed = clamp(next, -9, topSpeed(this.open))
