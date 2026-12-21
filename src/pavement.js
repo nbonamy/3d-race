@@ -77,7 +77,7 @@ export function hasKerb(s, side) {
 export function kerbContact(s, x) {
   const d = Math.abs(x)
   const street = circuit.id === 'monaco'
-  const outer = street ? 5.36 : 7.68
+  const outer = street ? 5.36 : halfWidth + 1.08
   if (d <= halfWidth || d >= outer || !hasKerb(s, Math.sign(x))) return 0
   return Math.min(1, (d - halfWidth) / (street ? 0.12 : 0.22), (outer - d) / 0.13)
 }
@@ -90,6 +90,6 @@ export function wheelHeight(s, x, kerb = kerbContact(s, x)) {
     return (street ? 0.048 : 0.062) * kerb * (0.93 + 0.07 * wave)
   }
   if (circuit.id === 'monaco') return 0
-  if (circuit.id === 'monza') return -0.005 + 0.012 * Math.sin(5.5 * s + 2 * x)
+  if (circuit.id === 'monza' || circuit.survey) return -0.005 + 0.012 * Math.sin(5.5 * s + 2 * x)
   return -0.005 - 0.013 * Math.max(0, d - 7.6) + 0.012 * Math.sin(5.5 * s + 2 * x)
 }

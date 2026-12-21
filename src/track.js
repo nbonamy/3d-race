@@ -1,5 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
 
+import { calendar } from './circuits/calendar.js'
 import descent from './circuits/descent.js'
 import monaco from './circuits/monaco.js'
 import monza from './circuits/monza.js'
@@ -151,6 +152,15 @@ export const circuits = [
     ),
   },
   descent,
+  ...calendar.map((event) => {
+    let route
+    return {
+      ...event,
+      get route() {
+        return (route ??= survey(event.survey.points, event.length, event.levels, event.smoothing ?? 8))
+      },
+    }
+  }),
 ]
 export let circuit, length, halfWidth, rail
 let stations
@@ -224,9 +234,10 @@ export const runoffs = [
   [-1, 4690, 4820, 5000, 5250, 40],
 ]
 export function barrier(s, side) {
-  if (circuit.id !== 'monza') return rail
+  const verges = circuit.id === 'monza' ? runoffs : circuit.runoffs
+  if (!verges) return rail
   const d = wrap(s)
-  for (const [sign, a, b, c, e, width] of runoffs) {
+  for (const [sign, a, b, c, e, width] of verges) {
     if (side !== sign || d <= a || d >= e) continue
     const t = Math.min(1, (d - a) / (b - a), (e - d) / (e - c))
     return rail + (width - rail) * t * t * (3 - 2 * t)

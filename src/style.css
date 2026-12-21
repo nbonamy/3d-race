@@ -695,6 +695,70 @@ body:not(.paused) #break,
   stroke-linejoin: round;
   filter: drop-shadow(0 3px 6px #071329);
 }
+#circuits .options {
+  grid-auto-rows: minmax(42px, 1fr);
+  contain: size;
+  flex-basis: 0px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-color: #687c99 #101828;
+  scrollbar-width: thin;
+}
+#circuits label,
+#circuits input {
+  touch-action: pan-y;
+}
+#circuits .flag {
+  flex-shrink: 0;
+}
+#circuits label small {
+  white-space: nowrap;
+}
+#position {
+  position: absolute;
+  top: clamp(14px, 1.75vw, 26px);
+  right: 6%;
+  color: #fff;
+  text-shadow: 0 2px 6px #000;
+  letter-spacing: 0.05em;
+  font: italic 600 clamp(14px, 1.5vw, 22px)/1.3 var(--race);
+  z-index: 1;
+}
+#circuits [data-step] {
+  position: absolute;
+  top: 56%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  height: 42px;
+  width: 38px;
+  background: #08122580;
+  z-index: 2;
+  cursor: pointer;
+  border-radius: 5px;
+}
+[data-step='-1'] {
+  left: 4%;
+}
+[data-step='1'] {
+  right: 4%;
+}
+#circuits [data-step]:after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: translateX(-2px) rotate(45deg);
+}
+#circuits [data-step='-1']:after {
+  transform: translateX(2px) rotate(-135deg);
+}
+#circuits [data-step]:hover {
+  background: var(--acid);
+  color: #091422;
+}
 .options {
   padding: 0 4% 4%;
   display: grid;
@@ -830,6 +894,14 @@ body:not(.paused) #break,
     gap: 0.47em;
     font-size: clamp(16px, 4.1vw, 22px);
   }
+  #circuits [data-step] {
+    width: 26px;
+    height: 40px;
+    padding: 0;
+  }
+  #position {
+    display: none;
+  }
   #setup #circuits label {
     gap: 0.34em;
     padding-inline: 4%;
@@ -902,6 +974,24 @@ body:not(.paused) #break,
   #setup label:has(small):after {
     margin-left: auto;
   }
+}
+@media (max-width: 970px) and (orientation: landscape) {
+  #setup #circuits label {
+    padding-inline: 3%;
+    gap: 0.38em;
+  }
+  #setup #circuits label:after {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  #setup #circuits label:after {
+    display: none;
+  }
+}
+[data-track='spa'] .course i,
+.flag.spa {
+  background: linear-gradient(90deg, #121211 33%, #ffda27 33% 66%, #f33548 66%);
 }
 [data-track='alpine'] .course i,
 .flag.alpine {

@@ -651,7 +651,7 @@ function slab(b, s, x, width, depth, height, y = 0) {
 }
 
 // Batch the verge as crossed cutouts from the lower right of the alpine atlas.
-function vegetation(b, fir = false) {
+export function vegetation(b, fir = false, tint = [0.64, 0.8, 0.82]) {
   const positions = [],
     indices = [],
     uv = []
@@ -678,7 +678,7 @@ function vegetation(b, fir = false) {
     mesh.setAttribute('position', new Float32BufferAttribute(positions, 3))
     mesh.setAttribute('uv', new Float32BufferAttribute(uv, 2))
     mesh.setIndex(indices)
-    b.emit(mesh, [0.64, 0.8, 0.82, 25])
+    b.emit(mesh, [...tint, 25])
   }
   return { plant, finish }
 }

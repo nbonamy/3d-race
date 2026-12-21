@@ -49,10 +49,11 @@ async function loadCircuit() {
   progress(8, 'Starting graphics')
   await paint()
   engine ??= createEngine(canvas)
-  const circuit = world(cars, rotors, guide, race.sunny)
+  const venue = circuit.load && (await circuit.load()).default
+  const course = world(cars, rotors, guide, race.sunny, venue)
   progress(18, 'Loading circuit')
   await paint()
-  const scene = await engine.load(circuit, {
+  const scene = await engine.load(course, {
     onProgress({ completed, total }) {
       if (completed === total) progress(66, 'Building circuit')
       else progress(18 + Math.round((48 * completed) / total), 'Loading circuit')

@@ -304,6 +304,14 @@ try {
   await start({ car: 'gt', circuit: 'alpine', weather: 'rain' })
   assert.equal(await page.textContent('#best'), records.at(-1))
   assert.ok(!(await page.isVisible('#finish')))
+  if (process.env.CIRCUIT) {
+    const id = process.env.CIRCUIT
+    await page.keyboard.press('t')
+    await start({ car: 'formula', circuit: id, weather: 'sunny' })
+    assert.equal(await page.getAttribute('body', 'data-track'), id)
+    await lap(true, id, true)
+    console.log(id, 'Formula 53 lap', records.at(-1))
+  }
   await page.setViewportSize({ width: 390, height: 844 })
   await load()
   assert.equal(await page.textContent('#best'), records[0])

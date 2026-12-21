@@ -10,6 +10,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Monaco](http://127.0.0.1:5187/?circuit=monaco) | 3.337 km | Casino Square, the hotel hairpin, the tunnel and Port Hercule |
 | [Monza](http://127.0.0.1:5187/?circuit=monza) | 5.793 km | Parkland straights, tight chicanes and the banking overpass before Ascari |
 | [Lac des Cimes](http://127.0.0.1:5187/?circuit=alpine) | 4.002 km | A 218 m descent through forest switchbacks, across a lake and through a rock tunnel |
+| [Spa-Francorchamps](http://127.0.0.1:5187/?circuit=spa) | 7.004 km | La Source, Eau Rouge and Raidillon, forested Kemmel straight and the Bus Stop |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -49,7 +50,7 @@ Touch controls appear on small screens and touch devices.
 
 ## Checks
 
-Run `npm test` for handling and timing tests. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive both cars on the three circuits and drive the downhill stage in the production build. Set `SHOTS` to an existing directory to save screenshots.
+Run `npm test` for handling and timing tests. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive both cars on the original three circuits and the downhill stage in the production build. Set `CIRCUIT=spa` to include a full lap of another circuit by its URL identifier. Set `SHOTS` to an existing directory to save screenshots.
 
 For shared records, run the sibling `3d-games-server` on port 8787. Run `node tests/arcade.js` after building to exercise the local API with a test lap.
 
@@ -65,4 +66,8 @@ The handling model is tuned for time trials. Reference points include [Brembo’
 
 The Formula 53 guide follows reconstructions of the 2026 pole laps by [Kimi Antonelli in Monaco](https://www.youtube.com/watch?v=h42iD4tm4OA) and [Pierre Gasly at Monza](https://www.youtube.com/watch?v=EITo7M9RKMA). The onboards show the drivers’ positioning, with [OpenF1 pedal traces](https://openf1.org/docs/#car-data) providing timing references. Rainline fits the paths to its road widths and calculates braking cues from your speed and available grip. The GT 27 and Col de Brume guides follow the rubber on the road.
 
-Monaco and Monza use smoothed outlines adapted from Tomislav Bacinger’s [F1 circuits dataset](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2) under the [MIT license](public/circuits-LICENSE.txt). Lap lengths follow the Formula 1 guides for [Monaco](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-circuit-de-monaco.vFsmfGHr6RWyLFtxi58wi) and [Monza](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-autodromo-nazionale-monza.51PKqBRlxNs0fzLWQzsnd0). The 2026 onboards, the [Monaco event map](https://api.fia.com/sites/default/files/dossier_media_2025_gb_-_bat2.pdf#page=9) and the [Monza grandstand map](https://www.monzanet.it/wp-content/uploads/2026/03/GP_F1_2026_LISTINO_PREZZI_3_2.pdf#page=1) guide the placement of landmarks, stands and runoff areas. Elevation, road widths and scenery are artistic approximations.
+The Grand Prix tracks use smoothed outlines adapted from Tomislav Bacinger’s [F1 circuits dataset](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2) under the [MIT license](public/circuits-LICENSE.txt). Lap lengths follow the Formula 1 guides for [Monaco](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-circuit-de-monaco.vFsmfGHr6RWyLFtxi58wi) and [Monza](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-autodromo-nazionale-monza.51PKqBRlxNs0fzLWQzsnd0). The 2026 onboards, the [Monaco event map](https://api.fia.com/sites/default/files/dossier_media_2025_gb_-_bat2.pdf#page=9) and the [Monza grandstand map](https://www.monzanet.it/wp-content/uploads/2026/03/GP_F1_2026_LISTINO_PREZZI_3_2.pdf#page=1) guide the placement of landmarks, stands and runoff areas. Elevation, road widths and scenery are artistic approximations.
+
+The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) terrain via [Open-Meteo](https://open-meteo.com/en/docs/elevation-api) and [F1TrackViewer](https://github.com/Makakashan/F1TrackViewer/tree/10c0b6c5ac09cdbc2023c6485a4421d3c6e44af7), reprojected into local metres and shaped around the driving surface. See the [credits and licenses](public/circuits-LICENSE.txt). To rebuild Spa's source grids and rubber deposits, run `node tools/survey.js spa be-1925` and `node tools/textures.js spa`.
+
+- [Spa-Francorchamps](https://www.formula1.com/en/racing/2026/belgium) uses the [circuit profile](https://www.spa-francorchamps.be/en/the-circuit) and [Belgian GP grandstand map](https://www.spagrandprix.com/en/ticketing/ticket/map).

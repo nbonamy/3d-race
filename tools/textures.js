@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs'
 import { length, halfWidth, circuits, selectCircuit, shelter } from '../src/track.js'
 import { racingLine, drainage } from '../src/pavement.js'
 
+const track = process.argv[2]
 let seed = 8097
 const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 const noiseTable = Float32Array.from({ length: 1024 * 1024 }, () => rand() - 0.5)
@@ -24,6 +25,7 @@ function noise(x, y, n) {
   )
 }
 function texture(name, n, pixel) {
+  if (track) return
   const image = new PNG({ width: n, height: n })
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
@@ -63,8 +65,10 @@ texture('mist', 256, (x, y) => {
 
 // One UV unwrap of the whole circuit. AsphaltWear uses linear channels for
 // tire rubber, drainage and roughness. The image origin is at the top left.
-for (const { id, stops } of circuits) {
+for (const { id, stops, survey } of circuits) {
+  if (track && id !== track) continue
   const initialSeed = seed
+  if (survey) seed = [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0)
   selectCircuit(id)
   const wear = new PNG({ width: id === 'brume' ? 384 : 256, height: 4096 })
 
@@ -101,7 +105,7 @@ for (const { id, stops } of circuits) {
     new URL('../public/' + (id === 'brume' ? 'wear' : id) + '.png', import.meta.url),
     PNG.sync.write(wear),
   )
-  if (id === 'alpine') seed = initialSeed
+  if (id === 'alpine' || survey) seed = initialSeed
 }
 
 // One concrete ceiling bay. Formwork joints and recessed tie holes follow

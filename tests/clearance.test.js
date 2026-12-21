@@ -2,13 +2,17 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Triangle } from 'three'
 import { createModelBuilder } from '@nbonamy/3d'
-import { selectCircuit, point, length, barrier } from '../src/track.js'
+import { circuits, selectCircuit, point, length, barrier } from '../src/track.js'
 import { alpine } from '../src/circuits/alpine.js'
 import { monaco } from '../src/circuits/harbour.js'
 import { monza } from '../src/circuits/park.js'
 // Bucket one-metre samples so each scenery triangle is only tested against
 // nearby sections, including adjacent roads at different heights.
-for (const [id, build] of Object.entries({ monaco, monza, alpine }))
+const scenery = { monaco, monza, alpine }
+for (const course of circuits.filter((c) => c.load)) {
+  scenery[course.id] = (await course.load()).default.build
+}
+for (const [id, build] of Object.entries(scenery))
   test(id + ' scenery clears the car and chase camera', () => {
     selectCircuit(id)
     const b = createModelBuilder(1, { seed: 67 })

@@ -46,6 +46,7 @@ export function stand(b, s, side, n, roof = true, offset = rail + 1) {
         b.box(0, 1.38, 0, 12, 2.86, 10.6, steel)
         b.box(0, 1.38, 5.36, 12, 1.58, 0.22, ink)
         if (i % 3 === 0) {
+          const flag = circuit.bunting
           const italy = circuit.id === 'monza'
           for (let j = 0; j < 3; j++)
             b.box(
@@ -55,9 +56,9 @@ export function stand(b, s, side, n, roof = true, offset = rail + 1) {
               1.5,
               1.45,
               0.05,
-              italy ? [[0.01, 0.36, 0.15, 8], ivory, red][j] : ivory,
+              flag ? flag[j] : italy ? [[0.01, 0.36, 0.15, 8], ivory, red][j] : ivory,
             )
-          if (!italy) b.box(0, 2.46, 5.55, 4.5, 0.73, 0.05, red)
+          if (!italy && !flag) b.box(0, 2.46, 5.55, 4.5, 0.73, 0.05, red)
         } else b.box(0, 2.27, 5.5, 12, 0.1, 0.07, steel)
         b.box(0, 5.9, -4.88, 12, 7, 0.54, ink)
         panel(b, 3, 0, 6.1, 0.07, 12, 12, 8, 8, [1.72, 1.71, 1.64], -0.98)

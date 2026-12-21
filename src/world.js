@@ -1,4 +1,5 @@
 import { roadHeight, hasKerb } from './pavement.js'
+import { eventTexture } from './circuits/event.js'
 import { village } from './village.js'
 import { lensCapacity } from './lens.js'
 import { capacity } from './spray.js'
@@ -23,7 +24,7 @@ const ink = [0.009, 0.013, 0.024, 8],
 const asphalt = [0.081, 0.08, 0.084, 26]
 const sides = [-1, 1]
 
-function road(b) {
+function road(b, venue) {
   const street = circuit.id === 'monaco'
   b.patch(
     18,
@@ -131,7 +132,7 @@ function road(b) {
       ],
       zinc,
     )
-    if (!street)
+    if (!street && !venue)
       edge(
         [
           [7.6, 0.001],
@@ -165,16 +166,18 @@ function road(b) {
       }
       continue
     }
+    const kerbs =
+      venue?.kerbs ?? (circuit.id === 'monza' ? [red, paint, [0.018, 0.38, 0.14, 29]] : [red, paint])
     for (let i = 0; i < length; i += 3) {
       if (hasKerb(i, side))
         edge(
           [
-            [6.59, 0],
-            [6.82, 0.065],
-            [7.55, 0.058],
-            [7.68, 0],
+            [halfWidth - 0.01, 0],
+            [halfWidth + 0.22, 0.065],
+            [halfWidth + 0.95, 0.058],
+            [halfWidth + 1.08, 0],
           ],
-          circuit.id === 'monza' ? [red, paint, [0.018, 0.38, 0.14, 29]][(i / 3) % 3] : i % 6 ? paint : red,
+          kerbs[(i / 3) % kerbs.length],
           i,
           i + 2.98,
         )
@@ -361,7 +364,7 @@ function hills(b, rotors) {
     })
   }
 }
-export function world(cars, rotors, guide, sunny = false) {
+export function world(cars, rotors, guide, sunny = false, venue) {
   const street = circuit.id === 'monaco',
     original = circuit.id === 'brume'
   const stage = circuit.stage
@@ -370,8 +373,9 @@ export function world(cars, rotors, guide, sunny = false) {
   return {
     build() {
       const b = createModelBuilder(1, { seed: 67 })
-      road(b)
-      if (stage) alpine(b)
+      road(b, venue)
+      if (venue) venue.build(b, sunny)
+      else if (stage) alpine(b)
       else if (street) monaco(b)
       else if (original) {
         hills(b, rotors)
@@ -384,26 +388,33 @@ export function world(cars, rotors, guide, sunny = false) {
       return model
     },
     textures: {
-      cutout: stage ? 'spruce.webp' : 'atlas.png',
+      cutout: stage || venue?.firs ? 'spruce.webp' : 'atlas.png',
       stone: street ? 'concrete.png' : 'ground.png',
       asphalt: 'aggregate.png',
       asphaltWear: original ? 'wear.png' : circuit.id + '.png',
       ...(stage
         ? { sky: 'massif.webp', cliff: 'granite.webp', meadow: 'meadow.webp', lake: 'lake.png' }
         : !original && { facades: 'facades.png' }),
+      ...(venue && {
+        meadow: 'meadow.webp',
+        event: eventTexture(venue.title ?? circuit.name, venue.colors),
+        ...venue.textures,
+      }),
       ...(!sunny && { sprite: 'mist.png' }),
     },
-    sky: sky(sunny, circuit.id),
+    sky: sky(sunny, venue ? (venue.sky ?? 'monza') : circuit.id),
     aperture: 0,
     atmosphere: { cover: sunny ? 0.14 : 0.67, offset: 0.26 },
     environment: {
-      center: stage ? point(72, 0, 4).toArray() : street ? [171, 9, -126] : [0, 4, -54],
+      center: stage || venue ? point(72, 0, 4).toArray() : street ? [171, 9, -126] : [0, 4, -54],
       exclude: 24,
       resolution: 512,
       far: 500,
     },
     lighting: {
-      sun: stage ? [-0.97, 0.63, -0.52] : sunny ? [-0.71, 0.83, -0.44] : [-0.48, 0.074, -1],
+      sun:
+        venue?.sun?.(sunny) ??
+        (stage ? [-0.97, 0.63, -0.52] : sunny ? [-0.71, 0.83, -0.44] : [-0.48, 0.074, -1]),
       sunlight: stage && !sunny ? [1.16, 0.94, 0.62] : sunny ? [2.48, 2.23, 1.81] : [0.24, 0.151, 0.121],
       ambient: stage ? 0.56 : sunny ? (original ? 0.79 : 0.61) : street ? 0.62 : 0.405,
       skyTint: sunny || stage ? [0.82, 0.91, 1.14] : [0.57, 0.608, 0.74],
@@ -415,7 +426,7 @@ export function world(cars, rotors, guide, sunny = false) {
     },
     rendering: {
       basicSky: true,
-      camera: { near: 0.19, far: stage ? 2450 : 1000, fov: 48 },
+      camera: { near: 0.19, far: stage ? 2450 : venue ? 1480 : 1000, fov: 48 },
       shadow: { size: 2048, distance: 700, far: 2600 },
       lighting: {
         fixtures: { roughness: 0.36, lights: [{ cone: 1 }, { cone: 1 }, { spot }, { spot }, ...lamps] },
@@ -445,6 +456,13 @@ export function world(cars, rotors, guide, sunny = false) {
                   roughness: 0.22,
                   reflection: 0.22,
                 },
+              ]
+            : []),
+          ...(venue
+            ? [
+                { id: 20, texture: 'event', emission: sunny ? 0 : 0.61 },
+                { id: 21, texture: 'meadow', projection: 'xz', tileSize: 14, roughness: 1 },
+                ...(venue.surfaces ?? []),
               ]
             : []),
           ...(original || stage ? [] : [{ id: 31, texture: 'facades', emission: sunny ? 0 : 2.4 }]),

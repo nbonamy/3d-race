@@ -35,8 +35,9 @@ export function saveBest(key, time, name) {
 }
 
 // All maps use the same metre-to-viewBox transform, including the moving dot.
-export function outline({ route, stage }) {
-  const pts = route.getSpacedPoints(650)
+export function outline(track, preview = false) {
+  const { stage, survey } = track
+  const pts = preview && survey ? survey.points.map(([x, z]) => ({ x, z })) : track.route.getSpacedPoints(650)
   const xs = pts.map((p) => p.x),
     zs = pts.map((p) => p.z)
   const x = Math.min(...xs),
@@ -62,6 +63,7 @@ export function setupPicker(start) {
   const dialog = document.querySelector('#picker')
   const form = document.querySelector('#setup')
   const back = document.querySelector('#cancelSetup')
+  const list = form.querySelector('#circuits .options')
   const maps = new Map()
   for (const c of circuits) {
     const label = document.createElement('label')
@@ -75,10 +77,27 @@ export function setupPicker(start) {
       '<small>' +
       km(c) +
       '</small>'
-    form.querySelector('#circuits .options').append(label)
-    maps.set(c.id, outline(c).path)
+    list.append(label)
+    maps.set(c.id, outline(c, true).path)
   }
   const fields = form.elements
+  const selected = () => circuits.findIndex((c) => c.id === fields.circuit.value)
+  function reveal() {
+    const row = list.children[selected()]
+    const dy = row.getBoundingClientRect().top - list.getBoundingClientRect().top
+    if (dy < 0) list.scrollTop += dy
+    else if (dy + row.offsetHeight > list.clientHeight)
+      list.scrollTop += dy + row.offsetHeight - list.clientHeight
+  }
+  new ResizeObserver(() => {
+    if (dialog.open) reveal()
+  }).observe(list)
+  for (const arrow of form.querySelectorAll('[data-step]')) {
+    arrow.onclick = () => {
+      const index = (selected() + Number(arrow.dataset.step) + circuits.length) % circuits.length
+      fields.circuit[index].click()
+    }
+  }
   function sync() {
     const track = fields.circuit.value
     const open = fields.car.value === 'formula'
@@ -93,7 +112,9 @@ export function setupPicker(start) {
         value === 'random' ? 'url("./setup/sunny.webp")' : 'url("./setup/' + value + '.webp")'
       poster.classList.toggle('shuffle', value === 'random')
     }
-    form.querySelector('#circuits h3').lastChild.textContent = circuits.find((c) => c.id === track).stage
+    form.querySelector('#position').textContent = selected() + 1 + ' / ' + circuits.length
+    if (dialog.open) reveal()
+    form.querySelector('#circuits h3').lastChild.textContent = circuits[selected()].stage
       ? ' Downhill'
       : ' Circuit'
     form.querySelector('#circuits path').setAttribute('d', maps.get(track))
@@ -122,6 +143,7 @@ export function setupPicker(start) {
       else cancel()
     }
     dialog.showModal()
+    reveal()
     form.querySelector('#start').focus({ preventScroll: true })
   }
 }

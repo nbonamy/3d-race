@@ -1,0 +1,48 @@
+// node tools/survey.js spa be-1925
+// Reproject the MIT-licensed circuit outline into local metres. Keep the
+// Copernicus terrain separate so only the selected venue loads its landscape.
+import { writeFile } from 'node:fs/promises'
+const [, , name, id] = process.argv
+if (!/^[a-z]+$/.test(name ?? '') || !/^[a-z]{2}-\d{4}$/.test(id ?? ''))
+  throw Error('Expected route and survey ID')
+const routes = 'bacinger/f1-circuits/fda4a2f74728fa033c81ba8d3b628966a4a095d2/circuits/'
+const maps =
+  'Makakashan/F1TrackViewer/10c0b6c5ac09cdbc2023c6485a4421d3c6e44af7/public/environments/' + id + '/'
+async function json(path) {
+  const r = await fetch('https://raw.githubusercontent.com/' + path)
+  if (!r.ok) throw Error(path + ' ' + r.status)
+  return r.json()
+}
+const [outline, manifest, terrain] = await Promise.all([
+  json(routes + id + '.geojson'),
+  json(maps + 'manifest.json'),
+  json(maps + 'terrain.json'),
+])
+const coordinates = outline.features[0].geometry.coordinates
+const [lon, lat] = coordinates[0]
+const round = (n) => Math.round(n * 100) / 100
+const east = (x) => round((x - lon) * 111195 * Math.cos((lat * Math.PI) / 180))
+const south = (y) => round((lat - y) * 111195)
+const points = coordinates.slice(0, -1).map(([x, y]) => [east(x), south(y)])
+if (coordinates.at(-1)[0] !== lon || coordinates.at(-1)[1] !== lat) throw Error('Unclosed course')
+const { minLon, maxLon, minLat, maxLat } = manifest.bbox
+const { gridSize, heights } = terrain
+if (gridSize ** 2 !== heights.length || manifest.sources.terrain !== 'open-meteo-elevation')
+  throw Error('Check terrain source')
+const grid = {
+  left: east(minLon),
+  top: south(maxLat),
+  right: east(maxLon),
+  bottom: south(minLat),
+  gridSize,
+  heights,
+}
+for (const [part, data] of [
+  ['layouts', { id, points }],
+  ['venues', grid],
+]) {
+  await writeFile(
+    new URL('../src/circuits/' + part + '/' + name + '.json', import.meta.url),
+    JSON.stringify(data) + '\n',
+  )
+}
