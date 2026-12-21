@@ -112,6 +112,20 @@ test('Hungaroring runs downhill to Turn 3 before cresting at Turn 4 and threadin
   assert.ok(at(3746).curve > 0.014 && at(3821).curve > 0.014)
 })
 
+test('Mexico City runs from a kilometre of pit straight through the two stadium stands', async () => {
+  selectCircuit('mexico')
+  assert.equal(length, 4304)
+  assert.ok(Math.abs(angle(at(950).yaw - at(0).yaw)) < 0.035)
+  assert.deepEqual(
+    [1164, 1249, 1297, 3791, 3845, 3890, 3968].map((s) => Math.sign(at(s).curve)),
+    [1, -1, 1, -1, 1, -1, 1],
+  )
+  const { buildings } = JSON.parse(await readFile('public/maps/mexico.json'))
+  const [south, north] = buildings.map((f) => f.points)
+  const exit = at(3920)
+  assert.ok(exit.z > north[9][1] + 9 && exit.z < south[9][1] - 9)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)

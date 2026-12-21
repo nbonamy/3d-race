@@ -2,6 +2,7 @@
 // can inspect and reuse the exact same data as the game under the ODbL.
 import { readFile, writeFile } from 'node:fs/promises'
 const layers = {
+  mexico: { buildings: ['osm-way-1315400018', 'osm-way-377679562'] },
   interlagos: { water: ['osm-way-138417940'] },
   montreal: { water: ['osm-way-129924946', 'osm-relation-2223658', 'osm-way-697836070'] },
   melbourne: { water: ['osm-relation-346429'] },
@@ -40,7 +41,7 @@ for (const [layer, ids] of Object.entries(include)) {
   const items = raw.polygons ?? raw[layer]
   data[layer] = ids.map((id) => {
     const item = items.find((a) => a.id === id)
-    const points = item.points.map(local)
+    const points = (item.points ?? item.footprint).map(local)
     return {
       id,
       points: points.filter(([x, y], i) => !i || x !== points[i - 1][0] || y !== points[i - 1][1]),

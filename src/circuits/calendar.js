@@ -9,6 +9,7 @@ import barcelona from './layouts/barcelona.json' with { type: 'json' }
 import austin from './layouts/austin.json' with { type: 'json' }
 import zandvoort from './layouts/zandvoort.json' with { type: 'json' }
 import hungaroring from './layouts/hungaroring.json' with { type: 'json' }
+import mexico from './layouts/mexico.json' with { type: 'json' }
 
 // The picker needs only the plan. Load buildings, terrain and landmarks when
 // the driver starts a run. Distances are measured from the timing line.
@@ -654,6 +655,56 @@ export const calendar = [
       [-1, 3094, 3262, 3281, 3414, 37],
       [1, 3420, 3519, 3559, 3644, 31],
       [-1, 3620, 3745, 3850, 3979, 25],
+    ],
+  },
+  {
+    id: 'mexico',
+    name: 'Mexico City',
+    country: 'Mexico',
+    survey: mexico,
+    load: () => import('./venues/mexico.js'),
+    length: 4304,
+    geography: true,
+    halfWidth: 6.25,
+    rail: 8.6,
+    smoothing: 11,
+    levels: [
+      [0, 0],
+      [475, 0.61],
+      [857, 0.32],
+      [1166, -0.46],
+      [1340, 0.02],
+      [1813, -0.74],
+      [2021, -0.93],
+      [2193, -0.42],
+      [2352, -0.91],
+      [2569, -1.69],
+      [2723, -0.38],
+      [3126, 0.29],
+      [3393, 0.73],
+      [3609, 0.31],
+      [3782, -0.28],
+      [3931, -0.26],
+      [4085, 0.61],
+      [4304, 0],
+    ],
+    stops: [1137, 1251, 1979, 2056, 2208, 2548, 2721, 2920, 3025, 3589, 3772, 3944],
+    runoffs: [
+      [-1, 927, 1161, 1190, 1235, 26],
+      [1, 1175, 1244, 1254, 1290, 25],
+      [-1, 1266, 1299, 1358, 1492, 23],
+      [1, 1800, 2004, 2021, 2057, 23],
+      [-1, 2018, 2074, 2086, 2141, 30],
+      [-1, 2148, 2235, 2251, 2368, 43],
+      [1, 2420, 2559, 2584, 2651, 29],
+      [-1, 2599, 2666, 2683, 2733, 29],
+      [1, 2682, 2734, 2780, 2858, 31],
+      [-1, 2820, 2939, 2954, 3022, 28],
+      [1, 2967, 3045, 3080, 3178, 34],
+      [-1, 3430, 3606, 3623, 3658, 24],
+      [1, 3712, 3786, 3791, 3824, 18],
+      [-1, 3831, 3849, 3852, 3879, 14],
+      [-1, 3945, 3992, 4064, 4161, 16],
     ],
   },
 ]

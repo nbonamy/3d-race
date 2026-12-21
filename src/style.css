@@ -1068,6 +1068,10 @@ body:not(.paused) #break,
 .flag.hungaroring {
   background: linear-gradient(#ce2534 33%, #fff 33% 67%, #467947 67%);
 }
+[data-track='mexico'] .course i,
+.flag.mexico {
+  background: linear-gradient(90deg, #006845 33%, #fff 33% 67%, #ce1d32 67%);
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:
