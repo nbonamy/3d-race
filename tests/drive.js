@@ -120,13 +120,54 @@ try {
     if (process.env.SHOTS)
       await page.screenshot({ path: process.env.SHOTS + '/' + label + '.jpg', quality: 94 })
   }
+  // Measure the actual WebGL work. A smaller canvas alone still pays for
+  // the reflection, shadow and post-processing passes on the full renderer.
+  const frameDraws = async () => {
+    await page.waitForFunction(() => !document.querySelector('canvas[aria-busy]'), null, { polling: 20 })
+    return page.locator('canvas').evaluate((canvas) => {
+      const gl = canvas.getContext('webgl2')
+      window.tick()
+      let draws = 0
+      const methods = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']
+      for (const method of methods) {
+        const draw = gl[method].bind(gl)
+        gl[method] = (...args) => {
+          draws++
+          draw(...args)
+        }
+      }
+      try {
+        window.tick()
+        if (gl.getError() !== gl.NO_ERROR) throw Error('WebGL error after changing graphics quality')
+        return draws
+      } finally {
+        for (const method of methods) delete gl[method]
+      }
+    })
+  }
   await load()
   await shot('grid')
   assert.ok((await page.getAttribute('#view', 'title')).endsWith('TV Pod'))
+  await page.keyboard.down('w')
+  await page.evaluate(() => {
+    for (let i = 0; i < 10; i++) window.tick()
+  })
+  await page.keyboard.up('w')
   await page.keyboard.press('Escape')
+  const lapTime = await page.textContent('#time')
+  assert.notEqual(lapTime, '0:00.000')
+  const high = await frameDraws()
+  assert.ok(high > 1)
   await page.selectOption('#pauseQuality', 'low')
+  assert.equal(await frameDraws(), 1)
   assert.equal(await page.inputValue('#setupQuality'), 'low')
   assert.equal(await page.locator('canvas').evaluate((c) => c.width), 855)
+  await page.selectOption('#pauseQuality', 'medium')
+  assert.ok((await frameDraws()) > 1)
+  await page.selectOption('#pauseQuality', 'low')
+  assert.equal(await frameDraws(), 1)
+  assert.equal(await page.textContent('#time'), lapTime)
+  console.log('Paused lap preserved. WebGL draws per rainy frame', { high, low: 1 })
   await page.reload()
   assert.equal(await page.inputValue('#setupQuality'), 'low')
   await page.selectOption('#setupQuality', 'high')

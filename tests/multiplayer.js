@@ -166,6 +166,7 @@ try {
   const width = (p) => p.locator('canvas').evaluate((c) => c.width)
   const before = await both(width)
   await guest.selectOption('#duelQuality', 'low')
+  await guest.waitForSelector('canvas[aria-busy]', { state: 'detached' })
   assert.equal(await width(host), before[0])
   assert.ok((await width(guest)) < before[1])
   await host.waitForTimeout(300)

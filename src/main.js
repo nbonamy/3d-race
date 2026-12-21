@@ -19,7 +19,7 @@ import { drawGhost } from './ghost.js'
 import { recorder } from './records.js'
 import { spray } from './spray.js'
 import { multiplayerUI, raceDisplay } from './multiplayer/ui.js'
-import { graphicsPreset, graphicsRatio, readQuality, saveQuality } from './graphics.js'
+import { graphicsPreset, graphicsRatio, graphicsWorld, readQuality, saveQuality } from './graphics.js'
 
 const boards = scoreboards()
 let recording
@@ -29,7 +29,7 @@ const cars = [vehicle(), vehicle(true)]
 const picker = el('picker')
 const options = new URLSearchParams(location.search)
 let car = cars[options.get('car') === 'formula' ? 1 : 0]
-let engine, scene, camera, race, guide, plume, beads
+let engine, engineMode, scene, camera, race, venue, guide, plume, beads, rotors
 let quality = readQuality()
 let mode = 'setup',
   weather,
@@ -65,7 +65,7 @@ function roomChanged(next) {
     startRace(match.settings)
     return
   }
-  if (!scene) return
+  if (!scene || mode === 'loading') return
   const nextMode = match.connected && ['running', 'loading'].includes(match.phase) ? 'drive' : 'hold'
   if (mode !== nextMode) changeMode(nextMode)
 }
@@ -75,8 +75,7 @@ function selectCar() {
   el('car').textContent = car.open ? 'Formula 53' : 'GT 27'
 }
 const loading = el('loading')
-const canvas = document.querySelector('canvas')
-const rotors = []
+let canvas = document.querySelector('canvas')
 function progress(percent, stage) {
   loading.querySelector('progress').value = percent
   el('percent').textContent = percent + '%'
@@ -84,28 +83,75 @@ function progress(percent, stage) {
 }
 // Let the browser paint the stage before synchronous texture and model work.
 const paint = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
-async function loadCircuit(token, grid) {
-  progress(8, 'Starting graphics')
-  await paint()
+async function loadCircuit(token, initial = false) {
+  const selected = quality
+  const preset = graphicsPreset(selected)
+  if (initial) {
+    progress(8, 'Starting graphics')
+    await paint()
+    if (token !== generation) return
+    // Keep the map for the whole race, including quality changes while paused.
+    const nextVenue = await loadVenue(circuit)
+    if (token !== generation) return
+    venue = nextVenue
+  }
+  const grid = match ? [car, rival] : cars
+  const nextGuide = racingGuide()
+  const nextRotors = []
+  const course = graphicsWorld(world(grid, nextRotors, nextGuide, race.sunny, venue), selected)
+  if (initial) {
+    progress(18, 'Loading circuit')
+    await paint()
+    if (token !== generation) return
+  }
+
+  // The pinned engine selects its mode at construction. Give it a fresh
+  // context on a switch. Newer engines reuse the same renderer for both.
+  if (!engine) {
+    engineMode = preset.mode
+    engine = createEngine(canvas, { mode: engineMode })
+  }
+  const replace = engine.supportsLoadMode !== true && engineMode !== preset.mode
+  const target = replace ? canvas.cloneNode(false) : canvas
+  const next = replace ? createEngine(target, { mode: preset.mode }) : engine
+  let loaded
+  try {
+    loaded = await next.load(course, {
+      mode: preset.mode,
+      onProgress({ completed, total }) {
+        if (!initial || token !== generation) return
+        if (completed === total) progress(66, 'Building circuit')
+        else progress(18 + Math.round((48 * completed) / total), 'Loading circuit')
+      },
+    })
+  } finally {
+    if (replace && (!loaded || token !== generation)) next.dispose()
+  }
   if (token !== generation) return
-  engine ??= createEngine(canvas)
-  const venue = await loadVenue(circuit)
-  if (token !== generation) return
-  const course = world(grid, rotors, guide, race.sunny, venue)
-  progress(18, 'Loading circuit')
-  await paint()
-  if (token !== generation) return
-  const scene = await engine.load(course, {
-    onProgress({ completed, total }) {
-      if (token !== generation) return
-      if (completed === total) progress(66, 'Building circuit')
-      else progress(18 + Math.round((48 * completed) / total), 'Loading circuit')
-    },
-  })
-  if (token !== generation) return
-  progress(90, 'Lighting the grid')
-  await paint()
-  return scene
+  if (replace) {
+    engine.dispose()
+    canvas.replaceWith(target)
+    canvas = target
+    bindPhotoControls()
+    engine = next
+  }
+  engineMode = preset.mode
+  appliedQuality = selected
+  scene = loaded
+  camera = scene.camera
+  rotors = nextRotors
+  guide = nextGuide
+  const rain = !race.sunny && engineMode !== 'basic'
+  plume = rain ? spray() : null
+  beads = rain ? lens() : null
+  base = remoteBase = null
+  if (match) rival.parked = false
+  else park(scene, cars[car.open ? 0 : 1])
+  resize()
+  if (initial) {
+    progress(90, 'Lighting the grid')
+    await paint()
+  }
 }
 async function startRace(config) {
   const token = ++generation
@@ -135,21 +181,13 @@ async function startRace(config) {
     car = cars[open ? 1 : 0]
     selectCar()
   }
-  rotors.length = 0
-  guide = racingGuide()
-  plume = race.sunny ? null : spray()
-  beads = race.sunny ? null : lens()
   try {
-    const loaded = await loadCircuit(token, match ? [car, rival] : cars)
+    await loadCircuit(token, true)
     if (token !== generation) return
-    scene = loaded
-    camera = scene.camera
-    resize()
     if (match) {
       heading = at(0).yaw
       changeMode('drive')
     } else {
-      park(scene, cars[car.open ? 0 : 1])
       restart()
     }
   } catch (err) {
@@ -170,14 +208,42 @@ function resize() {
 }
 addEventListener('resize', resize)
 const qualityControls = document.querySelectorAll('[data-graphics-quality]')
+let changingQuality, appliedQuality
+async function applyQuality() {
+  if (!scene || mode === 'loading' || changingQuality === generation || quality === appliedQuality) return
+  // Replace only the graphics. Race clocks, controls, ghosts and room state
+  // keep running independently of asset loading and GPU setup.
+  const token = generation
+  changingQuality = token
+  canvas.setAttribute('aria-busy', 'true')
+  try {
+    while (token === generation && graphicsPreset(quality).mode !== engineMode) await loadCircuit(token)
+    if (token === generation && appliedQuality !== quality) {
+      appliedQuality = quality
+      resize()
+      scene.reset()
+    }
+  } catch (error) {
+    if (token !== generation) return
+    console.error('Unable to switch graphics quality', error)
+    quality = appliedQuality
+    saveQuality(quality)
+    for (const control of qualityControls) control.value = quality
+    resize()
+  } finally {
+    if (changingQuality === token) {
+      changingQuality = undefined
+      canvas.removeAttribute('aria-busy')
+    }
+  }
+}
 for (const control of qualityControls) {
   control.value = quality
   control.onchange = () => {
     quality = control.value
     saveQuality(quality)
     for (const other of qualityControls) other.value = quality
-    resize()
-    scene?.reset()
+    if (!picker.open) applyQuality()
   }
 }
 const keys = new Set()
@@ -267,7 +333,10 @@ function newGame() {
   const previousMode = mode
   changeMode('pause')
   audio?.(race, 0, false)
-  setup.show(soloSettings(), () => changeMode(previousMode))
+  setup.show(soloSettings(), () => {
+    changeMode(previousMode)
+    applyQuality()
+  })
 }
 function showRecords() {
   if (mode === 'photo') return
@@ -381,23 +450,26 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) match?.pause()
 })
 addEventListener('pagehide', () => match?.room.leave())
-canvas.onpointerdown = (e) => {
-  if (mode === 'photo') canvas.setPointerCapture(e.pointerId)
+function bindPhotoControls() {
+  canvas.onpointerdown = (e) => {
+    if (mode === 'photo') canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onpointermove = (e) => {
+    if (mode !== 'photo' || !canvas.hasPointerCapture(e.pointerId)) return
+    azimuth += e.movementX * 0.008
+    elevation = clamp(elevation + e.movementY * 0.006, -0.07, 1.43)
+  }
+  canvas.onwheel = (e) => {
+    if (mode === 'photo') distance = clamp(distance * Math.exp(e.deltaY * 0.0015), 3.7, 10)
+  }
 }
-canvas.onpointermove = (e) => {
-  if (mode !== 'photo' || !canvas.hasPointerCapture(e.pointerId)) return
-  azimuth += e.movementX * 0.008
-  elevation = clamp(elevation + e.movementY * 0.006, -0.07, 1.43)
-}
-canvas.onwheel = (e) => {
-  if (mode === 'photo') distance = clamp(distance * Math.exp(e.deltaY * 0.0015), 3.7, 10)
-}
+bindPhotoControls()
 
 function follow(dt) {
   const grid = match && view === 0 ? Math.exp(-race.time * 0.74) : 0
   const road = at(race.s),
     p = point(race.s, race.offset * (1 - grid))
-  scene.setShadowCenter(p.x, p.y, p.z)
+  if (scene.mode === 'hdr') scene.setShadowCenter(p.x, p.y, p.z)
   const speed = Math.max(0, race.speed)
   const intro = !match && view === 0 && race.lap === 1 ? Math.exp(-race.time * 3.35) : 0
   const portrait = Math.max(0, 1.28 - camera.aspect)
@@ -492,18 +564,24 @@ function frame(now) {
     else stepTimeTrial(dt, gas, steer)
   }
   const other = heat?.opponent()
-  if (mode === 'drive') {
-    seconds += dt
-    for (const rotor of rotors) {
-      const transform = rotor.position
-        ? rotor.position(seconds, new Matrix4())
-        : new Matrix4().makeRotationZ(seconds * 0.57 + rotor.offset).setPosition(rotor.x, rotor.y, rotor.z)
-      scene.model.updateTransform(rotor, transform)
+  if (mode === 'drive' || !base) {
+    if (mode === 'drive') seconds += dt
+    // Place turbines, observation wheels and fountains once on Low. Moving
+    // these meshes requires transforming and uploading their vertices.
+    if (!base || engineMode !== 'basic') {
+      for (const rotor of rotors) {
+        const transform = rotor.position
+          ? rotor.position(seconds, new Matrix4())
+          : new Matrix4().makeRotationZ(seconds * 0.57 + rotor.offset).setPosition(rotor.x, rotor.y, rotor.z)
+        scene.model.updateTransform(rotor, transform)
+      }
     }
     base = positionCar(scene, car, race)
     remoteBase = other && positionRival(scene, rival, other, race)
-    if (tunnels.length) lightGallery(scene, race.s)
-    if (circuit.night) floodlights(scene, race.s)
+    if (scene.mode === 'hdr') {
+      if (tunnels.length) lightGallery(scene, race.s)
+      if (circuit.night) floodlights(scene, race.s)
+    }
   }
   const brakeIn = guide.update(scene.model, race, guidance && mode !== 'photo' && race.speed >= 0)
   if (mode === 'drive') hud(race, brakeIn, match ? null : boards.frames, other)

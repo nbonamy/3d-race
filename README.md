@@ -72,7 +72,7 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 
 Touch controls appear on small screens and touch devices.
 
-Choose **Graphics quality** in the setup or pause menu. **High** keeps the original visuals; **Medium** and **Low** lower rendering resolution for smoother play, and Low also disables motion blur. Changes apply immediately without restarting a lap and are saved in your browser. Reduced quality also applies in photo mode.
+Choose **Graphics quality** in setup or while paused. **High** gives the most detail. **Medium** lowers resolution. **Low** reduces resolution further and turns off shadows, reflections, dynamic lighting, motion blur and rain effects. Wet roads still affect grip. You can switch mid-lap, and your browser remembers the setting for driving and photos.
 
 ## Checks
 
