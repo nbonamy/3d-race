@@ -15,6 +15,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Red Bull Ring](http://127.0.0.1:5187/?circuit=spielberg) | 4.326 km | Uphill hairpin, the steel arch in the infield and the downhill run through Rindt |
 | [Suzuka](http://127.0.0.1:5187/?circuit=suzuka) | 5.807 km | The Esses, Degner underpass, Spoon, 130R and the paddock Ferris wheel |
 | [Albert Park](http://127.0.0.1:5187/?circuit=melbourne) | 5.278 km | Lakeside sweeps, the fast Turns 9 and 10 and the Melbourne skyline |
+| [Gilles Villeneuve](http://127.0.0.1:5187/?circuit=montreal) | 4.361 km | The island hairpin, the Olympic Basin and the Wall of Champions |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -79,5 +80,6 @@ The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.e
 - [Red Bull Ring](https://www.formula1.com/en/racing/2026/austria) uses the venue’s [grades and turn descriptions](https://www.redbullring.com/en/events-tickets/formula-1/formula-1-circuit/) and [infield landmark dimensions](https://www.redbullring.com/en/history/).
 - [Suzuka](https://www.formula1.com/en/racing/2026/japan) follows the [course guide and elevation profile](https://www.suzukacircuit.jp/course_s/pdf/suzuka_courseguide.pdf) and the [Circuit Wheel](https://www.suzukacircuit.jp/eng/park/attraction/circuit-wheel/).
 - [Albert Park](https://www.formula1.com/en/racing/2026/australia) follows the [Australian GP track guide](https://program.grandprix.com.au/issue-0-formula-1/track-guide/) and [park precincts](https://shop.grandprix.com.au/pages/about-us).
+- [Gilles Villeneuve](https://www.formula1.com/en/racing/2026/canada) uses the [Canadian GP site map](https://gpcanada.ca/wp-content/uploads/2025/06/guide_2025_-2.pdf#page=7), [grandstand guide](https://gpcanada.ca/en/type-de-billet/grandstands/) and [Olympic Basin](https://www.parcjeandrapeau.com/en/olympic-basin-montreal/).
 
 Shorelines and building footprints are separate [map extracts](public/maps) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file names its source and origin. Run `node tools/geography.js melbourne` to regenerate the [Albert Park shoreline](public/maps/melbourne.json).

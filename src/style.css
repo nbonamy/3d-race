@@ -1037,6 +1037,12 @@ body:not(.paused) #break,
     linear-gradient(#f03741, #f03741) 20% top / 10% 47% no-repeat,
     #113791;
 }
+[data-track='montreal'] .course i,
+.flag.montreal {
+  background:
+    linear-gradient(90deg, #d31c32 24%, transparent 24% 76%, #d31c32 76%),
+    radial-gradient(ellipse at center, #d31c32 19%, white 21%);
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:

@@ -3,6 +3,7 @@ import silverstone from './layouts/silverstone.json' with { type: 'json' }
 import spielberg from './layouts/spielberg.json' with { type: 'json' }
 import suzuka from './layouts/suzuka.json' with { type: 'json' }
 import melbourne from './layouts/melbourne.json' with { type: 'json' }
+import montreal from './layouts/montreal.json' with { type: 'json' }
 
 // The picker needs only the plan. Load buildings, terrain and landmarks when
 // the driver starts a run. Distances are measured from the timing line.
@@ -294,6 +295,56 @@ export const calendar = [
       [-1, 4278, 4354, 4430, 4500, 26],
       [1, 4516, 4611, 4632, 4691, 28],
       [-1, 4687, 4771, 4803, 4890, 32, 'gravel'],
+    ],
+  },
+  {
+    id: 'montreal',
+    name: 'Gilles Villeneuve',
+    country: 'Canada',
+    survey: montreal,
+    load: () => import('./venues/montreal.js'),
+    length: 4361,
+    halfWidth: 6.16,
+    rail: 8.45,
+    geography: true,
+    smoothing: 9,
+    levels: [
+      [0, 0],
+      [360, 0.1],
+      [491, 0.8],
+      [632, 2.1],
+      [777, 2.5],
+      [893, 1.3],
+      [970, 0.9],
+      [1140, 1.6],
+      [1301, 0.6],
+      [1477, 1.4],
+      [1692, 1.1],
+      [2019, 0.15],
+      [2357, 0.3],
+      [2559, 0.4],
+      [2707, 2.8],
+      [2832, 1.23],
+      [2892, 0.7],
+      [3024, 0.87],
+      [3137, 2.42],
+      [3284, 1.18],
+      [3679, 0.28],
+      [4092, 0.09],
+      [4361, 0],
+    ],
+    stops: [436, 509, 901, 1426, 2192, 2868, 4090],
+    runoffs: [
+      [1, 320, 452, 469, 504, 24],
+      [-1, 487, 524, 567, 624, 26],
+      [-1, 830, 935, 957, 980, 19],
+      [1, 977, 1001, 1020, 1054, 16],
+      [1, 1347, 1448, 1476, 1512, 25],
+      [-1, 1490, 1521, 1538, 1599, 18],
+      [-1, 2099, 2212, 2231, 2250, 17],
+      [1, 2235, 2269, 2299, 2364, 16],
+      [-1, 2788, 2883, 2922, 2999, 31, 'gravel'],
+      [-1, 3983, 4103, 4115, 4134, 16],
     ],
   },
 ]

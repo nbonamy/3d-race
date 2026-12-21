@@ -49,6 +49,14 @@ test('Albert Park sweeps along the lake to the left-right at Turns 9 and 10', ()
   assert.ok(at(4098).curve > 0.04 && at(4617).curve < -0.04)
 })
 
+test('Montréal pairs a 180 degree hairpin with the narrow Wall of Champions exit', () => {
+  selectCircuit('montreal')
+  assert.equal(length, 4361)
+  assert.ok(at(2889).curve > 0.05)
+  assert.ok(at(4107).curve > 0.038 && at(4135).curve < -0.032)
+  assert.ok(barrier(4160, 1) < 9)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
