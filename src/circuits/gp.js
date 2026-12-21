@@ -106,6 +106,7 @@ export function event(spec) {
             rise: 7.5,
             roof: covered ? ivory : null,
             trim: spec.trim ?? scarlet,
+            bracing: spec.bracing,
           })
         else stand(b, ...row)
       }
@@ -129,7 +130,7 @@ export function terrace(
   end,
   side,
   offset,
-  { depth = 18, rise = 11, roof = ink, trim = ivory, base = 2.6 } = {},
+  { depth = 18, rise = 11, roof = ink, trim = ivory, base = 2.6, bracing = false } = {},
 ) {
   const n = Math.ceil((end - a) / 9)
   const pt = (s, x, y) => point(s, side * (offset + x), y).toArray()
@@ -138,7 +139,19 @@ export function terrace(
   const top = base + rise
   edge(0, -3, 0, base, steel)
   edge(0, base, depth, top, ink)
-  edge(depth, top, depth, -3, ink)
+  if (bracing) {
+    // Open scaffolding keeps the view through adjacent temporary stands.
+    edge(depth, top, depth, top - 1.1, trim)
+    edge(depth, base, depth, base + 0.25, steel)
+    for (let i = 0; i < n; i++) {
+      const s = a + ((end - a) * i) / n,
+        next = a + ((end - a) * (i + 1)) / n
+      b.rod(pt(s, depth, -6), pt(s, depth, top), 0.21, steel, 0.17, 6)
+      b.rod(pt(s, depth, 0), pt(next, depth, top - 1), 0.124, steel, 0.124, 5)
+      b.rod(pt(s, depth, top - 1), pt(next, depth, 0), 0.124, steel, 0.124, 5)
+      b.rod(pt(s, depth * 0.53, -4), pt(s, depth * 0.53, base + rise * 0.53), 0.18, steel, 0.17, 5)
+    }
+  } else edge(depth, top, depth, -3, ink)
   for (const s of [a, end]) b.patch(1, 1, (u, v) => pt(s, depth * u, -3 + v * (base + 3 + rise * u)), ink)
   for (let i = 0; i <= n; i++) {
     const s = a + ((end - a) * i) / n

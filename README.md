@@ -18,6 +18,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Gilles Villeneuve](http://127.0.0.1:5187/?circuit=montreal) | 4.361 km | The island hairpin, the Olympic Basin and the Wall of Champions |
 | [Interlagos](http://127.0.0.1:5187/?circuit=interlagos) | 4.309 km | A steep dive through the Senna S, a technical infield and the climb out of Junção |
 | [Barcelona](http://127.0.0.1:5187/?circuit=barcelona) | 4.657 km | A long Turn 3, the Rooftop crossing and the fast final right-handers at Montmeló |
+| [Austin](http://127.0.0.1:5187/?circuit=austin) | 5.513 km | Big Red, the esses and the red steel observation tower at Circuit of the Americas |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -85,5 +86,6 @@ The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.e
 - [Gilles Villeneuve](https://www.formula1.com/en/racing/2026/canada) uses the [Canadian GP site map](https://gpcanada.ca/wp-content/uploads/2025/06/guide_2025_-2.pdf#page=7), [grandstand guide](https://gpcanada.ca/en/type-de-billet/grandstands/) and [Olympic Basin](https://www.parcjeandrapeau.com/en/olympic-basin-montreal/).
 - [Interlagos](https://www.formula1.com/en/racing/2026/brazil) uses the [São Paulo GP sector plan](https://f1saopaulo.com.br/en/stands/) and [Interlagos track guide](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-autodromo-jose-carlos-pace.409YTahcP9tBxfYEkjAeoD).
 - [Barcelona](https://www.formula1.com/en/racing/2026/barcelona-catalunya) uses the [venue map](https://www.circuitcat.com/wp-content/uploads/2022/05/Info_GPF1-1.pdf#page=2) for the seating areas and [Torrella’s building description](https://www.torrellaingenieria.com/torrella-finaliza-la-construccion-del-rooftop-el-nuevo-edificio-emblema-del-circuit-de-barcelona-catalunya/) for the Rooftop.
+- [Austin](https://www.formula1.com/en/racing/2026/united-states) uses the [COTA course guide](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-circuit-of-the-americas.3OjhBbugiQRmN4FnlpBtBc), [Turn 1 profile](https://www.mercedesamgf1.com/news/six-things-you-didnt-know-about-the-us-gp-2026) and [Miró Rivera’s tower design](https://www.mirorivera.com/observation-tower).
 
 Shorelines and building footprints are separate [map extracts](public/maps) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file names its source and origin. Run `node tools/geography.js melbourne` to regenerate the [Albert Park shoreline](public/maps/melbourne.json).

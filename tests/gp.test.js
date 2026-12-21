@@ -74,6 +74,14 @@ test('Barcelona has the unbroken 2026 right-hand finish after the stadium', () =
   for (let s = 4000; s < 4150; s += 5) assert.ok(at(s).curve > 0.001)
 })
 
+test('Austin climbs Big Red into a blind left and brakes hard again at the end of the back straight', () => {
+  selectCircuit('austin')
+  assert.equal(length, 5513)
+  assert.ok(at(336).y - at(0).y > 36)
+  assert.ok(at(338).curve < -0.04 && at(3475).curve < -0.046)
+  assert.ok(at(225).pitch > 0.13 && at(480).pitch < -0.091)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
