@@ -1,6 +1,6 @@
 import { Euler, Matrix4 } from 'three'
 import { poleLine } from './circuits/pole-lines.js'
-import { circuit, at, length, point, angle, bank, bankAssist } from './track.js'
+import { circuit, at, length, point, angle, bank, bankAssist, halfWidthAt } from './track.js'
 import { racingLine, roadHeight } from './pavement.js'
 import { lateralGrip, brakingGrip, straightMode, film } from './tyres.js'
 import { gtBrakes, thrust, topSpeed, gripFactor, resistance } from './race.js'
@@ -20,7 +20,7 @@ export function createGuide(sunny = false) {
     for (let j = 1 - radius; j < radius; j++) x += rubber[wrap(i + j)] * (radius - Math.abs(j))
     return x / (radius * radius)
   })
-  const pole = poleLine(circuit.id)
+  const pole = poleLine(circuit.id, halfWidthAt)
   function offset(s, open = false) {
     const path = open && pole ? pole : offsets
     const i = Math.floor(s)
@@ -55,7 +55,10 @@ export function createGuide(sunny = false) {
       hi = topSpeed(true) ** 2
     for (let i = 0; i < 14; i++) {
       const v2 = (lo + hi) * 0.5
-      if (curve * v2 > 0.925 * (lateralGrip(v2, wet) + assist)) hi = v2
+      // Traced changes of direction can overlap braking. The Formula physics
+      // retain 81% lateral grip on the brake; leave a small steering reserve.
+      const reserve = pole ? 0.78 : 0.925
+      if (curve * v2 > reserve * (lateralGrip(v2, wet) + assist)) hi = v2
       else lo = v2
     }
     return lo
@@ -78,9 +81,12 @@ export function createGuide(sunny = false) {
         for (let j = 0; j <= 6; j++) k = Math.max(k, bends[wrap(i + j)])
       }
       const sweep = open && k < 0.01 ? Math.abs(angle(at(i + 41).yaw - at(i - 35).yaw)) / 76 : k
+      // The traced path already smooths the survey and includes lateral changes.
+      // A centreline-only sweep can erase the turn-in/exit demand of that path.
+      const demand = traced ? k : Math.min(k, Math.max(k * 0.54, sweep))
       const assist = circuit.banks ? bankAssist(i, offset(i, open), at(i).curve) : 0
       const turn = open
-        ? cornerLimit(Math.min(k, Math.max(k * 0.54, sweep)), water[i], assist)
+        ? cornerLimit(demand, water[i], assist)
         : (13 * gripFactor(sunny) + assist) / Math.max(0.0001, k)
       // When planning backwards the approach speed is unknown. Reserve
       // pressure release in proportion to the speed left to shed.
