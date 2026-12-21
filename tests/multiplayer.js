@@ -249,10 +249,13 @@ try {
   assert.ok(!(await guest.isVisible('#rival')))
   assert.equal(await guest.getAttribute('#ghostDot', 'visibility'), 'hidden')
   await guest.keyboard.down('w')
-  await guest.waitForFunction(() => Number(document.querySelector('#speed').textContent) > 10)
+  await guest.waitForFunction(() => document.querySelector('#time').textContent !== '0:00.000')
   await guest.keyboard.up('w')
   await guest.keyboard.press('r')
-  await guest.waitForFunction(() => Number(document.querySelector('#speed').textContent) === 0)
+  // Restarting a solo time trial restores the moving, untimed approach.
+  await guest.waitForFunction(() => document.querySelector('#time').textContent === '0:00.000')
+  assert.match(await guest.textContent('#signalText'), /Rolling start/)
+  assert.ok(Number(await guest.textContent('#speed')) > 10)
   assert.deepEqual(errors, [])
   console.log('Rematch, course and car change, reconnect, room cleanup passed', frames)
 } catch (error) {

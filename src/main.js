@@ -539,7 +539,9 @@ function follow(dt) {
 }
 
 function stepTimeTrial(dt, gas, steer) {
-  for (let t = 0; t < dt; t += 1 / 120) {
+  // At 50 ms, six steps leave a floating-point residue. A seventh step
+  // would divide the rolling start's change in heading by almost zero.
+  for (let t = 0; dt - t > 1e-9; t += 1 / 120) {
     const lap = race.lap
     const before = { s: race.s, time: race.time, lap, rolling: race.rolling }
     race.step(Math.min(dt - t, 1 / 120), gas, steer)

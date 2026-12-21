@@ -148,9 +148,12 @@ try {
   await load()
   await shot('grid')
   assert.ok((await page.getAttribute('#view', 'title')).endsWith('TV Pod'))
+  // The rolling approach is untimed. Wait for the crossing before testing a paused lap.
+  assert.equal(await page.textContent('#time'), '0:00.000')
+  assert.match(await page.textContent('#signalText'), /Rolling start/)
   await page.keyboard.down('w')
   await page.evaluate(() => {
-    for (let i = 0; i < 10; i++) window.tick()
+    for (let i = 0; i < 40 && document.querySelector('#time').textContent === '0:00.000'; i++) window.tick()
   })
   await page.keyboard.up('w')
   await page.keyboard.press('Escape')
@@ -197,7 +200,6 @@ try {
     await page.keyboard.press('r')
     await page.evaluate(() => window.tick())
     let peak = 0
-    records.push(formatTime(race.best))
     const held = new Set()
     assert.equal(await guideOn(), true)
     let warned = false,
@@ -238,8 +240,15 @@ try {
       assert.ok(peak > 300)
     }
     assert.ok(braking, id + ' should count down to a braking point')
+    // Node and Chromium can round a sub-millisecond physics difference to
+    // adjacent clock ticks. Check the replay against the reference, then
+    // require every in-game display to agree with the browser's exact time.
+    const best = await page.textContent('#best')
+    const [minutes, seconds] = best.split(':').map(Number)
+    assert.ok(Math.abs(minutes * 60 + seconds - race.best) < 0.001, id + ': ' + best + ' vs ' + race.best)
+    records.push(best)
     if (race.finished) {
-      assert.equal(await page.textContent('#finishTime'), formatTime(race.best))
+      assert.equal(await page.textContent('#finishTime'), best)
       assert.equal(await page.textContent('#lap'), '0 M')
       assert.equal(await page.locator('#runProgress').evaluate((p) => p.value), 1)
       assert.ok(await page.isVisible('#finish'))
@@ -250,18 +259,17 @@ try {
       for (const key of held) await page.keyboard.up(key)
       await page.keyboard.press('Escape')
       await page.evaluate(() => window.tick())
-      assert.equal(await page.textContent('#time'), formatTime(race.best))
+      assert.equal(await page.textContent('#time'), best)
       await page.evaluate(() => {
         document.querySelector('#restart').click()
         window.tick()
       })
       assert.equal(await page.textContent('#time'), '0:00.000')
-      assert.equal(await page.textContent('#best'), formatTime(race.best))
+      assert.equal(await page.textContent('#best'), best)
       assert.equal(await page.locator('#runProgress').evaluate((p) => p.value), 0)
       return
     }
     assert.equal(await page.textContent('#lap'), 'LAP 02')
-    assert.equal(await page.textContent('#best'), formatTime(race.best))
     await shot(prefix + (open ? 'finish-formula' : 'finish'))
     for (const key of held) await page.keyboard.up(key)
     await page.keyboard.press('Escape')
