@@ -5,6 +5,7 @@ import {
   sides,
   steel,
   markers,
+  panel,
   fence,
   boards,
   pits,
@@ -90,7 +91,17 @@ export function event(spec) {
       verges(b, spec)
       const land = landscape(b, spec)
       for (const p of spec.garages ?? []) pits(b, ...p)
-      for (const p of spec.stands ?? []) stand(b, ...p)
+      for (const row of spec.stands ?? []) {
+        const [start, side, bays, covered, setback] = row
+        if (spec.continuous)
+          terrace(b, start - 5, start + bays * 12 - 6, side, setback, {
+            depth: 12,
+            rise: 7.5,
+            roof: covered ? ivory : null,
+            trim: spec.trim ?? scarlet,
+          })
+        else stand(b, ...row)
+      }
       for (const [a, end, side, h] of spec.fences ?? [])
         for (const sign of side ? [side] : sides) fence(b, a, end, sign, h)
       for (const [a, end, side, color, label = 'RAINLINE', tint = ivory] of spec.signs ?? [])
@@ -151,4 +162,55 @@ export function terrace(
     edge(-3, top + 5.3, -3, top + 5.99, trim)
     edge(-2.87, top + 5.26, -2.87, top + 5.37, ice)
   }
+}
+
+// Telescopic camera jib and lift basket behind the spectators.
+export function crane(b, s, d, height = 28, yaw = 0) {
+  const yellow = [0.89, 0.46, 0.028, 8]
+  place(
+    b,
+    s,
+    d,
+    () => {
+      b.box(0, 1.22, 0, 9, 2.7, 3.8, ink)
+      b.box(-3.2, 3, 0, 3.31, 2, 3.5, yellow)
+      b.box(-3.25, 4.87, 0, 2.78, 1.69, 3.1, steel)
+      for (const sign of sides) {
+        for (let i = 0; i < 3; i++)
+          b.rod(
+            [i * 5.2, 2 + (i * height) / 3, sign * 0.46],
+            [5.2 + i * 5.2, 2 + ((i + 1) * height) / 3, sign * 0.46],
+            0.49 - 0.094 * i,
+            i === 0 ? yellow : steel,
+            0.49 - 0.094 * i,
+            6,
+          )
+        b.rod([-4, 2, sign * 1.1], [4.3, 1 + height * 0.28, sign * 0.47], 0.195, steel)
+      }
+      b.box(15.6, height + 2, 0, 3.81, 0.71, 2.82, yellow)
+      b.box(15.6, height + 3.4, 0, 3.8, 1.03, 2.74, ink)
+      b.box(15.6, height + 4.4, 0, 0.62, 0.97, 1.36, ink)
+      b.cyl(15.6, height + 4.5, 0.87, 0.29, 0.8, steel, 0.35, [Math.PI / 2, 0, 0], 8)
+    },
+    0,
+    yaw,
+  )
+}
+
+export function videoWall(b, s, d, yaw = 0) {
+  place(
+    b,
+    s,
+    d,
+    () => {
+      for (const x of [-4, 4]) b.box(x, 4, 0, 0.54, 11, 0.51, steel)
+      b.box(0, 9, 0, 17, 9.85, 0.89, ink)
+      panel(b, 3, 0, 9, 0.46, 16.3, 9, 8, 7, [0.53, 0.61, 0.8])
+      b.box(0, 8.7, 0.58, 16.3, 2.26, 0.15, ink)
+      b.patch(1, 1, (u, v) => [16.2 * (u - 0.5), 7.67 + 2.01 * v, 0.69], [2.5, 2.5, 2.5, 20])
+      b.box(0, 13.95, 0, 17.1, 0.14, 1.02, steel)
+    },
+    0,
+    yaw,
+  )
 }

@@ -993,6 +993,17 @@ body:not(.paused) #break,
 .flag.spa {
   background: linear-gradient(90deg, #121211 33%, #ffda27 33% 66%, #f33548 66%);
 }
+[data-track='silverstone'] .course i,
+.flag.silverstone {
+  background:
+    linear-gradient(#d6203e, #d6203e) center / 100% 20% no-repeat,
+    linear-gradient(#d6203e, #d6203e) center / 14% 100% no-repeat,
+    linear-gradient(white, white) center / 100% 35% no-repeat,
+    linear-gradient(white, white) center / 25% 100% no-repeat,
+    linear-gradient(35deg, transparent 41%, white 41% 47%, #d6203e 47% 54%, white 54% 60%, transparent 60%),
+    linear-gradient(-35deg, transparent 41%, white 41% 47%, #d6203e 47% 54%, white 54% 60%, transparent 60%),
+    #123884;
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:

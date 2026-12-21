@@ -23,7 +23,7 @@ const [lon, lat] = coordinates[0]
 const round = (n) => Math.round(n * 100) / 100
 const east = (x) => round((x - lon) * 111195 * Math.cos((lat * Math.PI) / 180))
 const south = (y) => round((lat - y) * 111195)
-const points = coordinates.slice(0, -1).map(([x, y]) => [east(x), south(y)])
+let points = coordinates.slice(0, -1).map(([x, y]) => [east(x), south(y)])
 if (coordinates.at(-1)[0] !== lon || coordinates.at(-1)[1] !== lat) throw Error('Unclosed course')
 const { minLon, maxLon, minLat, maxLat } = manifest.bbox
 const { gridSize, heights } = terrain
@@ -36,6 +36,27 @@ const grid = {
   bottom: south(minLat),
   gridSize,
   heights,
+}
+// Some files start at the historic line. Timing fractions are from
+// F1TrackViewer's FastF1 session markers, matched to this outline revision.
+const timing = { 'gb-1948': 0.53798 }
+if (timing[id]) {
+  const d = [0]
+  for (const [i, [x, z]] of points.entries()) {
+    const [a, b] = points[(i + 1) % points.length]
+    d.push(d[i] + Math.hypot(x - a, z - b))
+  }
+  const station = d.at(-1) * timing[id]
+  const j = d.findIndex((s) => s >= station)
+  const t = (station - d[j - 1]) / (d[j] - d[j - 1])
+  const next = points[j % points.length]
+  const start = points[j - 1].map((c, k) => round(c + (next[k] - c) * t))
+  const [x0, z0] = start
+  points = [start, ...points.slice(j), ...points.slice(0, j)].map(([x, z]) => [round(x - x0), round(z - z0)])
+  grid.left = round(grid.left - x0)
+  grid.right = round(grid.right - x0)
+  grid.top = round(grid.top - z0)
+  grid.bottom = round(grid.bottom - z0)
 }
 for (const [part, data] of [
   ['layouts', { id, points }],

@@ -13,6 +13,16 @@ test('Spa climbs from Eau Rouge over the blind Raidillon crest before Kemmel', (
   assert.ok(barrier(1780, 1) < barrier(2270, -1))
 })
 
+test('Silverstone starts at Hamilton Straight and threads Maggotts and Becketts', () => {
+  selectCircuit('silverstone')
+  assert.equal(length, 5891)
+  assert.ok(at(300).curve > 0.01 && at(785).curve > 0.03 && at(928).curve < -0.03)
+  assert.deepEqual(
+    [3503, 3607, 3791, 3934, 4081].map((s) => Math.sign(at(s).curve)),
+    [-1, 1, -1, 1, -1],
+  )
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)

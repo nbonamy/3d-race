@@ -11,6 +11,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Monza](http://127.0.0.1:5187/?circuit=monza) | 5.793 km | Parkland straights, tight chicanes and the banking overpass before Ascari |
 | [Lac des Cimes](http://127.0.0.1:5187/?circuit=alpine) | 4.002 km | A 218 m descent through forest switchbacks, across a lake and through a rock tunnel |
 | [Spa-Francorchamps](http://127.0.0.1:5187/?circuit=spa) | 7.004 km | La Source, Eau Rouge and Raidillon, forested Kemmel straight and the Bus Stop |
+| [Silverstone](http://127.0.0.1:5187/?circuit=silverstone) | 5.891 km | The Wing, the Village loop, Copse and the Maggotts–Becketts–Chapel sequence |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -71,3 +72,4 @@ The Grand Prix tracks use smoothed outlines adapted from Tomislav Bacinger’s [
 The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) terrain via [Open-Meteo](https://open-meteo.com/en/docs/elevation-api) and [F1TrackViewer](https://github.com/Makakashan/F1TrackViewer/tree/10c0b6c5ac09cdbc2023c6485a4421d3c6e44af7), reprojected into local metres and shaped around the driving surface. See the [credits and licenses](public/circuits-LICENSE.txt). To rebuild Spa's source grids and rubber deposits, run `node tools/survey.js spa be-1925` and `node tools/textures.js spa`.
 
 - [Spa-Francorchamps](https://www.formula1.com/en/racing/2026/belgium) uses the [circuit profile](https://www.spa-francorchamps.be/en/the-circuit) and [Belgian GP grandstand map](https://www.spagrandprix.com/en/ticketing/ticket/map).
+- [Silverstone](https://www.formula1.com/en/racing/2026/great-britain) follows the [Silverstone grandstand guide](https://www.silverstone.co.uk/news/silverstone-grandstands-faqs) and the [hotel bridge across Hamilton Straight](https://www.silverstone.co.uk/news/silverstone-bridges-gap-connect-trackside-hotel-international-conference-and-exhibition-centre).
