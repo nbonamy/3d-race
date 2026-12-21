@@ -126,6 +126,14 @@
       </form>
       <button id="resume">Resume</button><button id="restart">Restart</button>
       <button id="guideOption" aria-pressed="false">Racing line <b>Off</b></button>
+      <div class="graphics-setting">
+        <label for="pauseQuality">Graphics quality</label>
+        <select id="pauseQuality" data-graphics-quality>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
       <button id="showRecords" title="Records (B)">Records &amp; ghosts</button>
       <button id="tracks">New game</button>
       <a id="selection" href="/3d-games/">Game selection</a>
@@ -241,6 +249,17 @@
               >
             </div>
           </fieldset>
+        </div>
+        <div class="graphics-setting setup-graphics">
+          <div>
+            <span id="graphicsLabel">Graphics quality</span>
+            <small id="graphicsHint">Lower quality for smoother play. Saved automatically.</small>
+          </div>
+          <select id="setupQuality" data-graphics-quality aria-labelledby="graphicsLabel" aria-describedby="graphicsHint">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
         </div>
         <div class="launch">
           <div>Personal best <time id="record"></time></div>

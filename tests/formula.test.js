@@ -4,7 +4,7 @@ import { Race, gear, electricPower } from '../src/race.js'
 import { axleZ, halfTrack, tyreWidth } from '../src/ride.js'
 import { film, lateralGrip, brakingGrip } from '../src/tyres.js'
 import { racingLine } from '../src/pavement.js'
-import { selectCircuit } from '../src/track.js'
+import { selectCircuit, at, angle } from '../src/track.js'
 
 test('Formula dimensions include the different front and rear tyre widths', () => {
   const [front, rear] = axleZ(true)
@@ -25,6 +25,8 @@ test('Formula power tapers at speed and braking returns both wings to corner mod
     [310, 8, 11],
   ]) {
     while (race.speed * 3.6 < kph && race.time < max) {
+      // Measure acceleration along a fixed tangent, without relying on road following.
+      race.s = race.offset = race.heading = 0
       race.step(1 / 120, 1, 0)
       gears.add(gear(race.speed, true))
     }
@@ -112,21 +114,42 @@ test('high-speed steering uses less lock than a hairpin', () => {
   assert.ok(fast.steeringLock < 0.105 && fast.steeringLock > 0.05)
 })
 
-test('a quick correction at 250 km/h settles on the Monza straight without costing launch speed', () => {
+test('neutral steering does not follow road bends or pull towards the road heading', () => {
   selectCircuit('monza')
-  for (const sunny of [true, false]) {
-    const race = new Race(Infinity, true, sunny)
-    const hold = (ticks, steer) => {
-      for (let i = 0; i < ticks; i++) race.step(1 / 120, 1, steer)
+  for (const open of [false, true]) {
+    for (const sunny of [false, true]) {
+      for (const heading of [-0.08, 0, 0.08]) {
+        const race = new Race(Infinity, open, sunny)
+        race.started = true
+        race.s = 1100
+        race.speed = 35
+        race.heading = heading
+        const initial = at(race.s).yaw + race.heading
+        for (let i = 0; i < 24; i++) race.step(1 / 120, 0, 0)
+        assert.equal(race.turn, 0)
+        assert.ok(Math.abs(angle(at(race.s).yaw + race.heading - initial)) < 1e-10)
+        assert.equal(race.impact, 0)
+      }
     }
-    hold(696, 0)
-    assert.ok(Math.abs(race.speed * 3.6 - 250) < 5)
-    hold(12, 1)
-    assert.ok(race.turn > 0)
-    hold(12, -1)
-    hold(276, 0)
-    assert.ok(Math.abs(race.heading) < 0.01 && Math.abs(race.offset) < 1.5)
-    assert.ok(race.speed * 3.6 > 300)
+  }
+})
+
+test('steering still returns smoothly to neutral without straightening the cars heading', () => {
+  selectCircuit('monza')
+  for (const open of [false, true]) {
+    for (const sunny of [false, true]) {
+      const race = new Race(Infinity, open, sunny)
+      race.started = true
+      race.speed = 100 / 3.6
+      const initial = at(race.s).yaw + race.heading
+      for (let i = 0; i < 12; i++) race.step(1 / 120, 0, 1)
+      assert.ok(race.steer > 0 && race.steer < 1, 'retain gradual steering response')
+      assert.ok(race.turn > 0)
+      for (let i = 0; i < 120; i++) race.step(1 / 120, 0, 0)
+      assert.ok(Math.abs(race.turn) < 0.001 && Math.abs(race.steer) < 0.001)
+      assert.ok(angle(at(race.s).yaw + race.heading - initial) > 0.02, 'keep the direction chosen by the driver')
+      assert.equal(race.impact, 0)
+    }
   }
 })
 

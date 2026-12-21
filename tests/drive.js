@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { createGuide } from '../src/guide.js'
 import { selectCircuit, tunnel } from '../src/track.js'
 import { createKerbSound } from '../src/sound.js'
-import { driveLap } from './lap.js'
+import { driveLap, inputStepMs } from './lap.js'
 import { formatTime } from '../src/race.js'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
@@ -164,10 +164,10 @@ try {
           held.delete(key)
         }
       }
-      const message = await page.evaluate(() => {
-        window.tick()
+      const message = await page.evaluate((ms) => {
+        window.tick(ms)
         return document.querySelector('#braking').textContent
-      })
+      }, inputStepMs)
       if (sunny && id === 'monaco' && distances[i] > tunnel[0] && distances[i] < tunnel[1]) {
         const speed = Number(await page.textContent('#speed'))
         if (speed > 300 && peak <= 300) await shot('sunny-tunnel')

@@ -42,7 +42,7 @@ Press **L** or select **Racing line** in the pause menu to see the suggested pat
 
 Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
 
-Try [Formula 53 at Monaco in the sun](http://127.0.0.1:5187/?car=formula&circuit=monaco&weather=sunny). Press **C** three times for TV Pod. Watch the gear display and shift lights on the steering wheel. At [Monaco](https://www.formula1.com/en/latest/article/the-risk-perspective-how-f1-drivers-engineers-and-strategists-tackle-the-monaco-grand-prix.2GImf5MWJqGNRgUx7ZhNh8), the wings stay in corner mode for the whole lap. At Monza and Col de Brume they flatten on fast straights and return to corner mode when you lift, brake or steer.
+Try [Formula 53 at Monaco in the sun](http://127.0.0.1:5187/?car=formula&circuit=monaco&weather=sunny). TV Pod is the default camera; press **C** to cycle views. Watch the gear display and shift lights on the steering wheel. At [Monaco](https://www.formula1.com/en/latest/article/the-risk-perspective-how-f1-drivers-engineers-and-strategists-tackle-the-monaco-grand-prix.2GImf5MWJqGNRgUx7ZhNh8), the wings stay in corner mode for the whole lap. At Monza and Col de Brume they flatten on fast straights and return to corner mode when you lift, brake or steer.
 
 ## Local play
 
@@ -67,6 +67,8 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 | P | Freeze for a photo. Drag to orbit and scroll to zoom |
 
 Touch controls appear on small screens and touch devices.
+
+Choose **Graphics quality** in the setup or pause menu. **High** keeps the original visuals; **Medium** and **Low** lower rendering resolution for smoother play, and Low also disables motion blur. Changes apply immediately without restarting a lap and are saved in your browser. Reduced quality also applies in photo mode.
 
 ## Checks
 

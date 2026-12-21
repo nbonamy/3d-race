@@ -98,7 +98,7 @@ export class Race {
     // Give full lock a wider usable speed range. Fade the extra response
     // out by 86 km/h and keep the original small turning circle at a crawl.
     const lowSpeed = dirt ? 0 : clamp((24 - v) / 6, 0, 1) * clamp(v / 10, 0, 1)
-    const response = formula ? (input ? 11 : 19) : input ? 7 : 11
+    const response = formula ? (input ? 11 : this.sunny ? 26 : 19) : input ? 7 : 11
     this.steer = ease(this.steer, input, response + 3 * lowSpeed, dt)
     const grip = dirt ? 8 : formula ? lateralGrip(v2, water, this.aero) : 16.5 * gripFactor(this.sunny)
     const assist = dirt
@@ -114,10 +114,9 @@ export class Race {
     const tyreAngle = Math.atan(wheelbase * curveLimit) + 0.052
     this.steeringLock = Math.min(0.28 + 0.14 * lowSpeed, tyreAngle)
 
-    const target =
-      this.steer * Math.sign(v) * limit * (formula ? 1.28 : 1.45) +
-      road.curve * v * 0.34 -
-      this.heading * 1.28
+    // Only the driver's steering requests a turn. Input smoothing and yaw
+    // response remain, but the road's curve and heading never steer the car.
+    const target = this.steer * Math.sign(v) * limit * (formula ? 1.28 : 1.45)
     this.turn = ease(
       this.turn,
       clamp(target, -limit, limit),
