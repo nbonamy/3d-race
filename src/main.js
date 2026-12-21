@@ -19,6 +19,7 @@ import { drawGhost } from './ghost.js'
 import { recorder } from './records.js'
 import { spray } from './spray.js'
 import { multiplayerUI, raceDisplay } from './multiplayer/ui.js'
+import { graphicsPreset, graphicsRatio, readQuality, saveQuality } from './graphics.js'
 
 const boards = scoreboards()
 let recording
@@ -29,6 +30,7 @@ const picker = el('picker')
 const options = new URLSearchParams(location.search)
 let car = cars[options.get('car') === 'formula' ? 1 : 0]
 let engine, scene, camera, race, guide, plume, beads
+let quality = readQuality()
 let mode = 'setup',
   weather,
   forecast = options.get('weather')
@@ -163,20 +165,27 @@ async function startRace(config) {
 }
 function resize() {
   if (!scene) return
-  // Spend the extra pixels on stills while the race clock is frozen.
-  const pixels = innerWidth * innerHeight
-  const ratio =
-    mode === 'photo'
-      ? Math.min(2, Math.sqrt(6_100_000 / pixels))
-      : Math.min(devicePixelRatio, 1.65, Math.sqrt(2_350_000 / pixels))
+  const ratio = graphicsRatio(quality, innerWidth, innerHeight, devicePixelRatio, mode === 'photo')
   scene.resize(innerWidth, innerHeight, ratio)
 }
 addEventListener('resize', resize)
+const qualityControls = document.querySelectorAll('[data-graphics-quality]')
+for (const control of qualityControls) {
+  control.value = quality
+  control.onchange = () => {
+    quality = control.value
+    saveQuality(quality)
+    for (const other of qualityControls) other.value = quality
+    resize()
+    scene?.reset()
+  }
+}
 const keys = new Set()
 const views = ['Chase', 'Wide', 'Hood', 'TV Pod']
+const defaultView = 3
 let muted = false,
   audio,
-  view = 0,
+  view = defaultView,
   previous = 0,
   seconds = 0
 let azimuth = 0.5,
@@ -201,7 +210,7 @@ function restart() {
   race.best = bestLap(circuit.id, car.open, weather)
   recording = recorder()
   heading = at(0).yaw
-  setView(0)
+  setView(defaultView)
   changeMode('drive')
 }
 function photo() {
@@ -240,7 +249,7 @@ function setView(index) {
   el('view').title = label
   el('view').setAttribute('aria-label', label)
 }
-setView(0)
+setView(defaultView)
 function cycle() {
   setView((view + 1) % views.length)
   scene.reset()
@@ -326,6 +335,7 @@ function press(code) {
 }
 addEventListener('keydown', (e) => {
   if (el('records').open || el('invite').open || el('duelMenu').open) return
+  if (e.target instanceof HTMLSelectElement) return
   if (e.target === el('signature')) {
     if (e.code === 'Escape') {
       e.preventDefault()
@@ -507,7 +517,8 @@ function frame(now) {
   if (!match) drawGhost(scene, car, race, mode === 'photo' ? null : boards.frames)
   if (base && plume) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds, remoteBase, other)
   beads?.(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
-  scene.uniforms.motionBlur.value = mode === 'drive' ? shutterFraction(race.speed, dt) : 0
+  scene.uniforms.motionBlur.value =
+    mode === 'drive' && graphicsPreset(quality).motionBlur ? shutterFraction(race.speed, dt) : 0
   scene.render(seconds)
   if (loading.isConnected && loading.querySelector('progress').value < 100) {
     const token = generation

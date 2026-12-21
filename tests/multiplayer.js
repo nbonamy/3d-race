@@ -118,7 +118,10 @@ try {
   )
   await guest.tap('#joinRoom')
   await host.waitForSelector('#start:enabled')
+  await guest.selectOption('#setupQuality', 'medium')
   await configure(first)
+  assert.equal(await host.inputValue('#setupQuality'), 'high')
+  assert.equal(await guest.inputValue('#setupQuality'), 'medium')
   assert.ok(await guest.isDisabled('#cars input[value=gt]'))
   assert.ok(await guest.isDisabled('#start'))
   assert.equal(await host.textContent('#theirName'), 'ACE')
@@ -131,8 +134,10 @@ try {
     assert.equal(await p.textContent('#time'), '0:00.000')
     assert.equal(await p.getAttribute('body', 'data-track'), first.circuit)
     assert.equal(await p.getAttribute('body', 'data-weather'), first.weather)
-    assert.ok(await p.isVisible('#you'))
-    assert.ok(await p.isVisible('#rival'))
+    assert.match(await p.getAttribute('#view', 'title'), /TV Pod$/)
+    await p.keyboard.press('c')
+    await p.waitForSelector('#you:visible')
+    await p.waitForSelector('#rival:visible')
   })
   await pictures('countdown')
   await host.keyboard.down('w')
@@ -158,6 +163,11 @@ try {
   await host.keyboard.up('w')
   assert.equal(await guest.isVisible('#continueRace'), false)
   const frozen = await both((p) => p.textContent('#time'))
+  const width = (p) => p.locator('canvas').evaluate((c) => c.width)
+  const before = await both(width)
+  await guest.selectOption('#duelQuality', 'low')
+  assert.equal(await width(host), before[0])
+  assert.ok((await width(guest)) < before[1])
   await host.waitForTimeout(300)
   assert.deepEqual(await both((p) => p.textContent('#time')), frozen)
   await host.click('#continueRace')
@@ -177,13 +187,11 @@ try {
   assert.ok(frames.maxBytes < 16000)
   await both(async (p) => {
     assert.ok(!(await p.isVisible('#claim')))
-    assert.equal(
-      await p.evaluate(
-        () =>
-          Object.keys(localStorage).filter((k) => k.startsWith('sillage:') || k.startsWith('rainline:'))
-            .length,
+    assert.deepEqual(
+      await p.evaluate(() =>
+        Object.keys(localStorage).filter((k) => k.startsWith('sillage:') || k.startsWith('rainline:')),
       ),
-      0,
+      p === guest ? ['rainline:graphics'] : [],
     )
   })
   await pictures('finish')
@@ -194,6 +202,7 @@ try {
   await host.click('#changeEvent')
   await guest.waitForSelector('#picker[open]')
   assert.equal(await guest.textContent('#code'), code)
+  assert.equal(await guest.inputValue('#setupQuality'), 'low')
   await configure(second)
   await host.click('#start')
   await waitGrid()

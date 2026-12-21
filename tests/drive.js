@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { createGuide } from '../src/guide.js'
 import { selectCircuit, tunnel } from '../src/track.js'
 import { createKerbSound } from '../src/sound.js'
-import { driveLap } from './lap.js'
+import { driveLap, inputStepMs } from './lap.js'
 import { formatTime } from '../src/race.js'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
@@ -122,13 +122,24 @@ try {
   }
   await load()
   await shot('grid')
+  assert.ok((await page.getAttribute('#view', 'title')).endsWith('TV Pod'))
+  await page.keyboard.press('Escape')
+  await page.selectOption('#pauseQuality', 'low')
+  assert.equal(await page.inputValue('#setupQuality'), 'low')
+  assert.equal(await page.locator('canvas').evaluate((c) => c.width), 855)
+  await page.reload()
+  assert.equal(await page.inputValue('#setupQuality'), 'low')
+  await page.selectOption('#setupQuality', 'high')
+  assert.equal(await page.inputValue('#pauseQuality'), 'high')
+  await start()
+  assert.equal(await page.locator('canvas').evaluate((c) => c.width), 1140)
   const guideOn = async () => (await page.getAttribute('#guide', 'aria-pressed')) === 'true'
   assert.equal(await guideOn(), false)
   await page.keyboard.press('l')
   await page.evaluate(() => window.tick())
   assert.equal(await guideOn(), true)
   await shot('grid-guide')
-  for (const view of ['Wide', 'Hood', 'TV Pod', 'Chase']) {
+  for (const view of ['Chase', 'Wide', 'Hood', 'TV Pod']) {
     await page.keyboard.press('c')
     await page.evaluate(() => {
       for (let i = 0; i < 6; i++) window.tick()
@@ -164,10 +175,10 @@ try {
           held.delete(key)
         }
       }
-      const message = await page.evaluate(() => {
-        window.tick()
+      const message = await page.evaluate((ms) => {
+        window.tick(ms)
         return document.querySelector('#braking').textContent
-      })
+      }, inputStepMs)
       if (sunny && id === 'monaco' && distances[i] > tunnel[0] && distances[i] < tunnel[1]) {
         const speed = Number(await page.textContent('#speed'))
         if (speed > 300 && peak <= 300) await shot('sunny-tunnel')
@@ -265,14 +276,10 @@ try {
     await start({ circuit: id })
     assert.equal(await page.textContent('#car'), open ? 'Formula 53' : 'GT 27')
     assert.equal(await page.textContent('#best'), formatTime(Infinity))
-    if (open) {
-      for (let i = 0; i < 3; i++) await page.evaluate(() => document.querySelector('#view').click())
-      await page.evaluate(() => window.tick())
-      assert.ok((await page.getAttribute('#view', 'title')).endsWith('TV Pod'))
-    }
+    assert.ok((await page.getAttribute('#view', 'title')).endsWith('TV Pod'))
     await shot(id)
     await lap(open, id)
-    assert.ok((await page.getAttribute('#view', 'title')).endsWith('Chase'))
+    assert.ok((await page.getAttribute('#view', 'title')).endsWith('TV Pod'))
     await page.evaluate(() => document.querySelector('#course').click())
     const record = await page.textContent('#record')
     assert.equal(record, records.at(-1))

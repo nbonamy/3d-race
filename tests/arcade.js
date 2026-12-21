@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { createGuide } from '../src/guide.js'
 import { selectCircuit } from '../src/track.js'
 import { checkedTrail } from '../src/records.js'
-import { driveLap } from './lap.js'
+import { driveLap, inputStepMs } from './lap.js'
 
 // Integration test. Requires the local selector and API on 8787.
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
@@ -41,10 +41,10 @@ try {
     let time = 0,
       queue = []
     window.requestAnimationFrame = (fn) => queue.push(fn)
-    window.tick = () => {
+    window.tick = (ms = 100) => {
       const now = queue
       queue = []
-      time += 100
+      time += ms
       for (const f of now) f(time)
     }
   })
@@ -77,14 +77,14 @@ try {
   })
   const { inputs } = driveLap(!stage, createGuide(!stage), !stage)
   async function drive() {
-    await page.evaluate((inputs) => {
+    await page.evaluate(({ inputs, inputStepMs }) => {
       const codes = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
       for (const [a, b] of inputs) {
         for (const [i, held] of [a > 0, a < 0, b < 0, b > 0].entries())
           window.dispatchEvent(new KeyboardEvent(held ? 'keydown' : 'keyup', { code: codes[i] }))
-        window.tick()
+        window.tick(inputStepMs)
       }
-    }, inputs)
+    }, { inputs, inputStepMs })
   }
   if (stage) {
     await drive()

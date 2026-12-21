@@ -103,6 +103,12 @@
 #duelTitle {
   outline: none;
 }
+#duelMenu .graphics-setting {
+  margin-top: 12px;
+}
+#standings:not([hidden]) ~ .graphics-setting {
+  display: none;
+}
 .duel button {
   background: #ffffff0c;
   font-size: 13px;
@@ -315,6 +321,11 @@
   #start:disabled {
     font-size: 16px;
   }
+  #start {
+    gap: 8px;
+    white-space: nowrap;
+    padding-inline: 12px;
+  }
 }
 @media (max-width: 540px) {
   #setup:has(#roomCode:not([hidden])) h1 {
@@ -328,11 +339,6 @@
   }
   #signal:not([hidden]) {
     width: 95%;
-  }
-  #start {
-    gap: 8px;
-    white-space: nowrap;
-    padding-inline: 12px;
   }
   #roster:not(.ready) {
     flex-wrap: wrap;
@@ -354,7 +360,7 @@
   }
   #setup .options {
     padding: 4px;
-    min-height: clamp(112px, (100dvh - 186px) / 3, 135px);
+    min-height: clamp(112px, (100dvh - 210px) / 3, 135px);
   }
 }
 @media (max-height: 490px) {

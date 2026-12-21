@@ -143,7 +143,8 @@ export function setupPicker(start, choose) {
     circuit: fields.circuit.value,
     weather: fields.weather.value,
   })
-  form.onchange = () => {
+  form.onchange = (event) => {
+    if (event.target.type !== 'radio') return
     sync()
     choose(read())
   }
