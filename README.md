@@ -2,13 +2,18 @@
 
 Choose your car, circuit and weather, then select **Start race**. Accelerate to start the clock. Press **T** or click the circuit name to set up a new time trial.
 
-**Sunny** gives you a dry track with more grip and later braking points. **Rain** brings wet tarmac, spray and a twilight sky. **Random** picks one when the race loads. Restarting keeps the same conditions. Your browser saves separate best laps for each car, circuit and weather combination.
+**Sunny** gives you a dry track with more grip and later braking points. **Rain** brings wet tarmac and tire spray. **Random** picks one when the race loads. Restarting keeps the same conditions. Your browser saves separate best times for each car, circuit and weather combination.
 
 | Circuit | Length | Highlights |
 | --- | ---: | --- |
 | [Col de Brume](http://127.0.0.1:5187/?circuit=brume) | 2.39 km | Hill crests, sweeping bends and a downhill braking zone |
 | [Monaco](http://127.0.0.1:5187/?circuit=monaco) | 3.337 km | Casino Square, the hotel hairpin, the tunnel and Port Hercule |
 | [Monza](http://127.0.0.1:5187/?circuit=monza) | 5.793 km | Parkland straights, tight chicanes and the banking overpass before Ascari |
+| [Lac des Cimes](http://127.0.0.1:5187/?circuit=alpine) | 4.002 km | A 218 m descent through forest switchbacks, across a lake and through a rock tunnel |
+
+**Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
+
+Open **Records & ghosts** from pause or the finish screen. Select **Race ghost** on **Mine** or **All-time** to follow a cyan trail. Restart to race it from the line. **Save runs** publishes your initials, times and replays for the selected course, car and weather until you stop saving or reload the page. Local bests work offline.
 
 Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits.
 
@@ -32,6 +37,7 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 | V | Switch cars on the grid |
 | C | Cycle chase, wide, hood and TV Pod views |
 | L | Toggle the racing line and braking points |
+| B | Open records and ghosts |
 | R | Restart at the grid |
 | Esc | Pause or resume |
 | M | Toggle audio |
@@ -41,7 +47,9 @@ Touch controls appear on small screens and touch devices.
 
 ## Checks
 
-Run `npm test` for handling and timing tests. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive both cars and all three circuits in the production build. Set `SHOTS` to an existing directory to save screenshots.
+Run `npm test` for handling and timing tests. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive both cars on the three circuits and drive the downhill stage in the production build. Set `SHOTS` to an existing directory to save screenshots.
+
+For shared records, run the sibling `3d-games-server` on port 8787. Run `node tests/arcade.js` after building to exercise the local API with a test lap.
 
 Run `node tools/textures.js` to regenerate the original road, terrain, tunnel and spray textures. Run `node tools/atlas.js` with Playwright Chromium installed to regenerate the foliage and lettering. Run `node tools/facades.js` to regenerate the window and grandstand textures.
 

@@ -176,6 +176,25 @@ try {
       assert.ok(peak > 300)
     }
     assert.ok(braking, id + ' should count down to a braking point')
+    if (race.finished) {
+      assert.equal(await page.textContent('#finishTime'), formatTime(race.best))
+      assert.equal(await page.textContent('#lap'), '0 M')
+      assert.equal(await page.locator('#runProgress').evaluate((p) => p.value), 1)
+      assert.ok(await page.isVisible('#finish'))
+      await shot('downhill-finish')
+      for (const key of held) await page.keyboard.up(key)
+      await page.keyboard.press('Escape')
+      await page.evaluate(() => window.tick())
+      assert.equal(await page.textContent('#time'), formatTime(race.best))
+      await page.evaluate(() => {
+        document.querySelector('#restart').click()
+        window.tick()
+      })
+      assert.equal(await page.textContent('#time'), '0:00.000')
+      assert.equal(await page.textContent('#best'), formatTime(race.best))
+      assert.equal(await page.locator('#runProgress').evaluate((p) => p.value), 0)
+      return
+    }
     assert.equal(await page.textContent('#lap'), 'LAP 02')
     assert.equal(await page.textContent('#best'), formatTime(race.best))
     await shot(prefix + (open ? 'finish-formula' : 'finish'))
@@ -267,6 +286,13 @@ try {
   await page.evaluate(() => window.tick())
   assert.equal(await page.getAttribute('body', 'data-weather'), weather)
   assert.equal(await page.textContent('#best'), weather === 'rain' ? records[2] : records.at(-1))
+  await page.keyboard.press('t')
+  await start({ car: 'gt', circuit: 'alpine', weather: 'rain' })
+  await lap(false, 'alpine')
+  await page.keyboard.press('t')
+  await start({ car: 'gt', circuit: 'alpine', weather: 'rain' })
+  assert.equal(await page.textContent('#best'), records.at(-1))
+  assert.ok(!(await page.isVisible('#finish')))
   await page.setViewportSize({ width: 390, height: 844 })
   await load()
   assert.equal(await page.textContent('#best'), records[0])
@@ -309,7 +335,7 @@ try {
   await shot('basic')
   assert.deepEqual(errors, [])
   console.log(
-    'Verified loading progress, TV Pod, racing line and braking cues, setup, weather, six keyboard laps on three circuits, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
+    'Verified loading progress, TV Pod, racing line and braking cues, setup, weather, six keyboard laps on three circuits and a full downhill stage, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
     records,
   )
 } finally {

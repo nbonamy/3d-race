@@ -33,7 +33,7 @@ const stations = [
 ]
 const wrap = (s) => ((s % length) + length) % length
 export function racingLine(s) {
-  const pos = wrap(s)
+  const pos = circuit.stage ? Math.max(0, Math.min(length - 1, s)) : wrap(s)
   if (circuit.id !== 'brume') {
     const bend = (d) => Math.tanh(48 * at(pos + d).curve)
     return (bend(0) - 0.69 * bend(27) - 0.31 * bend(-29)) * halfWidth * 0.42
@@ -64,6 +64,7 @@ export function roadHeight(s, x) {
   )
 }
 export function hasKerb(s, side) {
+  if (circuit.stage) return false
   const segment = circuit.id === 'monaco' ? 2 : 3
   const pos = segment * Math.floor(wrap(s) / segment)
   const curve = at(pos).curve

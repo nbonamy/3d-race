@@ -2,17 +2,22 @@ import { racingLine } from '../src/pavement.js'
 import test from 'node:test'
 import { driveLap } from './lap.js'
 import assert from 'node:assert/strict'
-import { selectCircuit, length, halfWidth, circuits } from '../src/track.js'
+import { circuit, selectCircuit, length, halfWidth, circuits } from '../src/track.js'
 import { createModelBuilder } from '@nbonamy/3d'
 import { createGuide, cue, racingGuide } from '../src/guide.js'
 
 for (const { id } of circuits)
-  test(id + ' racing line is smooth, loops and stays on the asphalt', () => {
+  test(id + ' racing line is smooth and stays on the asphalt', () => {
     selectCircuit(id)
     const guide = createGuide()
     for (let s = 0; s < length; s++) {
       assert.ok(Math.abs(guide.offset(s)) < halfWidth - 1.1)
       assert.ok(Math.abs(guide.offset(s) - guide.offset(s - 1)) < 0.29)
+    }
+    if (circuit.stage) {
+      assert.equal(guide.offset(-1), guide.offset(0))
+      assert.equal(guide.offset(length), guide.offset(length - 1))
+      return
     }
     assert.equal(guide.offset(-1), guide.offset(length - 1))
     assert.equal(guide.offset(length), guide.offset(0))
@@ -78,7 +83,8 @@ for (const { id } of circuits)
         const guide = createGuide(sunny)
         for (const open of [false, true]) {
           const { race, maxOffset } = driveLap(open, guide, sunny)
-          assert.equal(race.lap, 2)
+          if (circuit.stage) assert.ok(race.finished)
+          else assert.equal(race.lap, 2)
           assert.ok(maxOffset < halfWidth - 1, 'keep all four wheels on the road, peak offset ' + maxOffset)
         }
       },

@@ -10,7 +10,8 @@ const horizon = 160
 export const brakeNow = (speed, distance) => speed > 4 && distance <= speed * 0.24
 
 export function createGuide(sunny = false) {
-  const wrap = (s) => ((s % length) + length) % length
+  const wrap = (s) =>
+    circuit.stage ? Math.min(length - 1, Math.max(0, s)) : ((s % length) + length) % length
   const radius = 22
   const rubber = Float32Array.from({ length }, (_, i) => racingLine(i))
   // Ease the abrupt changes of direction in the rubber map across chicanes.
@@ -67,7 +68,7 @@ export function createGuide(sunny = false) {
     const traced = open && pole
 
     let next = topSpeed(open) ** 2
-    for (let s = length + 400; s >= 0; s--) {
+    for (let s = circuit.stage ? length - 1 : length + 400; s >= 0; s--) {
       const i = s % length
       // Resolve broad bends over the distance travelled during turn-in.
       // Short GPS kinks would otherwise erase the Formula car's downforce advantage.
@@ -94,14 +95,14 @@ export function createGuide(sunny = false) {
     let v2 = Math.max(0, v) ** 2
     let i = wrap(Math.floor(s))
     for (let d = 0; d < marks.length; d++) {
-      const next = (i + 1) % length
+      const next = wrap(i + 1)
       // Gentle deceleration can be handled by lifting off the throttle.
       const slowing = limit[i] - limit[next] > 6
       const brake = v2 > limit[i] + 30 || (slowing && v2 >= limit[i] - 1)
       marks[d] = brake ? cue.brake : cue.go
       const acceleration =
         thrust(open, Math.sqrt(v2)) -
-        resistance(v2, open && straightMode(v2, curvature[i], curvature[(i + 25) % length]) ? 1 : 0) -
+        resistance(v2, open && straightMode(v2, curvature[i], curvature[wrap(i + 25)]) ? 1 : 0) -
         grade[i]
       const ds = open && metres ? metres[i] : 1
       const braking = open ? brakingGrip(v2, water[i]) + resistance(v2) : gtBrakes(sunny)
@@ -192,7 +193,13 @@ export function racingGuide() {
     const first = Math.ceil((race.s + start) / step)
     for (let i = first; i < first + slots; i++) {
       const s = i * step
-      show(model, markers[((i % slots) + slots) % slots], s, line.state(s - race.s), race.open)
+      show(
+        model,
+        markers[((i % slots) + slots) % slots],
+        s,
+        circuit.stage && s >= length ? null : line.state(s - race.s),
+        race.open,
+      )
     }
     return brakeIn
   }

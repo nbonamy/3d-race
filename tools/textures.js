@@ -64,6 +64,7 @@ texture('mist', 256, (x, y) => {
 // One UV unwrap of the whole circuit. AsphaltWear uses linear channels for
 // tire rubber, drainage and roughness. The image origin is at the top left.
 for (const { id, stops } of circuits) {
+  const initialSeed = seed
   selectCircuit(id)
   const wear = new PNG({ width: id === 'brume' ? 384 : 256, height: 4096 })
 
@@ -100,6 +101,7 @@ for (const { id, stops } of circuits) {
     new URL('../public/' + (id === 'brume' ? 'wear' : id) + '.png', import.meta.url),
     PNG.sync.write(wear),
   )
+  if (id === 'alpine') seed = initialSeed
 }
 
 // One concrete ceiling bay. Formwork joints and recessed tie holes follow
@@ -118,4 +120,11 @@ texture('concrete', 512, (u, v) => {
   const dirt = 0.04 * Math.exp(-Math.abs(Math.abs(x) - 4.5) * 3)
   const n = 0.79 + grain - edge - dirt - (hole < 0.04 ? 0.29 : 0)
   return [n, n, n]
+})
+
+// Long wind ripples cross smaller wavelets on the lake.
+texture('lake', 512, (u, v) => {
+  const waves = noise(u, 4 * v, 17) * 0.2 + noise(u, 3 * v, 39) * 0.14 + noise(u, v, 6) * 0.084
+  const l = 0.76 + waves + 0.065 * noise(u, 2 * v, 128)
+  return [l, l, l]
 })

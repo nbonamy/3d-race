@@ -3,7 +3,7 @@ import { gear, rpm } from './race.js'
 import { formula, slick, shiftLights, sleeve, gearDisplay, steeringWheel, wingFlaps } from './formula.js'
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { lettering } from './lettering.js'
-import { at, point } from './track.js'
+import { at, point, circuit, shelter } from './track.js'
 
 const blue = [0.014, 0.061, 0.326, 27],
   ice = [0.86, 0.94, 1, 27],
@@ -620,7 +620,7 @@ export function positionCar(scene, car, race) {
   if (!lamps || !lampColor || !fixtureColor || !fixtureDirection) return base // Basic rendering only supports the LED material.
   lampColor.value.set(1, 1, 1)
   const spread = car.open ? 0.034 : 0.613
-  const beam = car.open || race.sunny ? 0 : 680
+  const beam = car.open || race.sunny ? 0 : circuit.stage ? 68 + 260 * shelter(race.s) : 680
   for (const [i, s] of sides.entries()) {
     lamps.value[i].set(s * spread, car.open ? 0.31 : 0.53, car.open ? 2.19 : 2.39).applyMatrix4(base)
     fixtureColor.value[i].set(race.braking ? 0.94 : 0.34, 0.002, 0.001, 1)

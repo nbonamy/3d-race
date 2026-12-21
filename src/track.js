@@ -1,5 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
 
+import descent from './circuits/descent.js'
 import monaco from './circuits/monaco.js'
 import monza from './circuits/monza.js'
 
@@ -72,6 +73,7 @@ function survey(points, metres, levels, sigma) {
   route.updateArcLengths()
   return route
 }
+export const tunnel = [1480, 1900]
 export const circuits = [
   {
     id: 'brume',
@@ -87,6 +89,7 @@ export const circuits = [
     id: 'monaco',
     name: 'Monaco',
     country: 'Monaco',
+    tunnel,
     length: 3337,
     halfWidth: 4.7,
     rail: 5.48,
@@ -147,36 +150,50 @@ export const circuits = [
       8,
     ),
   },
+  descent,
 ]
 export let circuit, length, halfWidth, rail
 let stations
-const wrap = (s) => ((s % length) + length) % length
+const wrap = (s) => (circuit.stage ? Math.max(0, Math.min(length, s)) : ((s % length) + length) % length)
 export function selectCircuit(id) {
   circuit = circuits.find((c) => c.id === id) ?? circuits[0]
   ;({ length, halfWidth, rail } = circuit)
   const { route } = circuit
-  stations = Array.from({ length }, (_, i) => {
+  stations = Array.from({ length: circuit.stage ? length + 1 : length }, (_, i) => {
     const { x, y, z } = route.getPointAt(i / length)
     const t = route.getTangentAt(i / length)
     return { x, y, z, yaw: Math.atan2(t.x, -t.z), pitch: Math.asin(t.y) }
   })
-  for (let i = 0; i < length; i++) {
+  for (let i = 0; i < stations.length; i++) {
     stations[i].curve = angle(stations[wrap(i + 3)].yaw - stations[wrap(i - 3)].yaw) / 6
   }
 }
 selectCircuit(new URLSearchParams(globalThis.location?.search).get('circuit'))
-export const tunnel = [1480, 1900]
 export function shelter(s) {
-  if (circuit.id !== 'monaco') return 0
+  const { tunnel } = circuit
+  if (!tunnel) return 0
   const d = wrap(s)
   return Math.max(0, Math.min(1, (d - tunnel[0]) / 9, (tunnel[1] - d) / 9))
 }
 export function at(s) {
+  if (circuit.stage && (s < 0 || s >= length)) {
+    const end = wrap(s),
+      p = stations[end],
+      delta = s - end
+    const run = delta * Math.cos(p.pitch)
+    return {
+      ...p,
+      x: p.x + run * Math.sin(p.yaw),
+      y: p.y + delta * Math.sin(p.pitch),
+      z: p.z - run * Math.cos(p.yaw),
+      curve: 0,
+    }
+  }
   const d = wrap(s),
     i = Math.floor(d),
     f = d - i
   const a = stations[i],
-    b = stations[(i + 1) % length]
+    b = stations[i + 1] ?? stations[0]
   return {
     x: a.x + (b.x - a.x) * f,
     y: a.y + (b.y - a.y) * f,

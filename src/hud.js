@@ -1,3 +1,4 @@
+import { frameAt } from './records.js'
 import { brakeNow } from './guide.js'
 import { outline } from './selection.js'
 import { circuit, length, at, halfWidth } from './track.js'
@@ -6,13 +7,16 @@ import { formatTime, gear, rpm } from './race.js'
 export const el = (id) => document.getElementById(id)
 let map
 export function setupMap() {
+  el('map').setAttribute('viewBox', '0 0 680 795')
+  el('dot').setAttribute('r', circuit.stage ? 8 : 28)
   const result = outline(circuit)
   map = result.map
   const { path } = result
   for (const id of ['route', 'done']) el(id).setAttribute('d', path)
+  const line = at(circuit.stage ? length : 0)
   el('line').setAttribute(
     'transform',
-    'translate(' + map(at(0)).join(' ') + ') rotate(' + (at(0).yaw * 180) / Math.PI + ')',
+    'translate(' + map(line).join(' ') + ') rotate(' + (line.yaw * 180) / Math.PI + ')',
   )
   el('done').setAttribute('pathLength', length)
 }
@@ -27,13 +31,22 @@ const ticks = Array.from({ length: 49 }, (_, i) => {
 function label(id, value) {
   if (el(id).textContent !== value) el(id).textContent = value
 }
-export function hud(race, brakeIn) {
+export function hud(race, brakeIn, frames) {
+  const ghost = frames && frameAt(frames, race.time * 1000)
+  el('ghostDot').setAttribute('visibility', ghost ? 'visible' : 'hidden')
+  if (ghost) {
+    const [x, y] = map(at(ghost[0]))
+    el('ghostDot').setAttribute('r', circuit.stage ? 7 : 24)
+    el('ghostDot').setAttribute('cx', x)
+    el('ghostDot').setAttribute('cy', y)
+  }
   const braking = race.speed > 4 && brakeIn <= race.speed * 2.35
   const now = brakeNow(race.speed, brakeIn)
   label('braking', !braking ? '' : now ? 'Brake' : 'Brake in ' + Math.ceil(brakeIn / 5) * 5 + ' m')
   el('braking').classList.toggle('now', now)
   const pos = at(race.s)
   const [x, y] = map(pos)
+  if (circuit.stage) el('map').setAttribute('viewBox', [x - 95, y - 162, 190, 222].join(' '))
   el('dot').setAttribute('cx', x)
   el('dot').setAttribute('cy', y)
   el('done').setAttribute('stroke-dasharray', Math.max(0, race.s) + ' ' + length)
@@ -47,7 +60,15 @@ export function hud(race, brakeIn) {
   label('gear', String(gear(race.speed, race.open)))
   label('time', formatTime(race.time))
   label('best', formatTime(race.best))
-  label('lap', 'LAP ' + String(race.lap).padStart(2, '0'))
+  if (circuit.stage) {
+    el('runProgress').value = race.s / length
+    label('lap', Math.ceil(length - race.s) + ' M')
+    if (race.finished) {
+      label('result', race.last === race.best ? 'New best' : 'Stage complete')
+      label('finishTime', formatTime(race.time))
+      label('finishBest', race.last === race.best ? circuit.name : 'Best  ' + formatTime(race.best))
+    }
+  } else label('lap', 'LAP ' + String(race.lap).padStart(2, '0'))
   let notice = ''
   if (race.last && race.time < 4)
     notice = (race.last === race.best ? 'New best  ' : 'Lap  ') + formatTime(race.last)

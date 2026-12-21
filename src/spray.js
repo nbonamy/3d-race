@@ -90,7 +90,7 @@ export function spray() {
     red = [1.65, 0.141, 0.111]
   let particles = [],
     carry = 0
-  return (scene, base, race, dt, time) => {
+  return (scene, base, race, dt, time, trail = []) => {
     if (!race.started) {
       particles = []
       carry = 0
@@ -149,6 +149,6 @@ export function spray() {
     }
     const falling = cover === 1 ? [] : rain(scene.camera, time, base, race.speed)
     if (cover > 0) for (const d of falling) d.opacity *= 1 - cover
-    scene.setSprites(particles.concat(falling))
+    scene.setSprites(particles.concat(falling, trail))
   }
 }

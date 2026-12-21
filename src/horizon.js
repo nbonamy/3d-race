@@ -97,6 +97,23 @@ vec3 atmosphere(vec3 d){
   c+=vec3(1.,.865,.57)*(.28*west+.056/(.013+sunDist)+8.*(1.-smoothstep(.008,.015,sunDist)));
 `
 export function sky(sunny, id) {
+  if (id === 'alpine') return clouds + day + alps(sunny)
   const skyline = id === 'monza' ? 'return c; }' : mountains(sunny, id)
   return clouds + (sunny ? day : stormDeck) + skyline
 }
+
+// Wrap the distant massif behind the moving shoreline. Ease away from
+// the panorama near the zenith and down in the lake haze.
+const alps = (sunny) => `
+  float az=atan(d.x,-d.z);
+  float el=asin(clamp(d.y,-1.,1.));
+  float u=.5+asin(sin(az+.32))/PI;
+  float v=.518+el*1.84;
+  vec3 ridge=texture(panorama,vec2(clamp(u,.002,.998),clamp(v,.002,.998))).rgb;
+  vec3 air=vec3(.17,.30,.45);
+  ridge=mix(air,ridge,smoothstep(.22,.74,v)*.92);
+  c=mix(ridge,c,smoothstep(.86,1.08,v));
+  c=mix(c,vec3(dot(c,vec3(.25,.65,.10))),${sunny ? '.14' : '.45'});
+  c=c*${sunny ? '1.14' : '.54'}+west*vec3(.28,.18,.08);
+  return c;
+}`

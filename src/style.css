@@ -90,7 +90,8 @@ nav {
   top: calc(var(--pad) + 77px);
   gap: 5px;
 }
-button {
+button,
+#selection {
   border: none;
   background: #0a122363;
   color: white;
@@ -108,6 +109,8 @@ nav button {
   width: 35px;
   padding: 8px;
 }
+#selection:hover,
+#selection:focus-visible,
 button:not([data-key]):hover,
 button.held,
 #resume,
@@ -827,6 +830,14 @@ body:not(.paused) #break,
     gap: 0.47em;
     font-size: clamp(16px, 4.1vw, 22px);
   }
+  #setup #circuits label {
+    gap: 0.34em;
+    padding-inline: 4%;
+  }
+  #setup #circuits small {
+    white-space: nowrap;
+    letter-spacing: 0.025em;
+  }
   #setup h3 {
     font-size: 16px;
     gap: 0.45em;
@@ -891,4 +902,216 @@ body:not(.paused) #break,
   #setup label:has(small):after {
     margin-left: auto;
   }
+}
+[data-track='alpine'] .course i,
+.flag.alpine {
+  background:
+    linear-gradient(white, white) center / 20% 75% no-repeat,
+    linear-gradient(white, white) center / 66% 24% no-repeat,
+    #ea243b;
+}
+#runProgress,
+#finish,
+.finished #break h2,
+.finished #resume,
+.finished #guideOption {
+  display: none;
+}
+[data-track='alpine'].driving #runProgress {
+  display: block;
+  position: absolute;
+  top: calc(var(--pad) + 10px);
+  left: 37%;
+  width: 26%;
+  height: 4px;
+  appearance: none;
+  background: #0005;
+  border: none;
+  transform: skewX(-20deg);
+}
+#runProgress::-webkit-progress-bar {
+  background: #fff4;
+}
+#runProgress::-webkit-progress-value {
+  background: var(--acid);
+}
+#runProgress::-moz-progress-bar {
+  background: var(--acid);
+}
+@media (max-width: 820px) {
+  [data-track='alpine'].driving #runProgress {
+    top: 74px;
+    left: 25%;
+    width: 50%;
+  }
+}
+.finished #break {
+  background: linear-gradient(180deg, #07132296, #0713226e, #071322d9);
+}
+.finished #finish {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 1em;
+  text-shadow: 0 2px 6px #030913;
+}
+#finishTime {
+  font: italic 800 clamp(40px, 10vw, 90px)/1 var(--race);
+}
+#result {
+  color: var(--acid);
+  font: italic 700 24px var(--race);
+}
+.finished #restart {
+  background: var(--acid);
+  color: #101823;
+}
+[data-track='alpine'] #map {
+  mask-image: linear-gradient(transparent, black 13% 89%, transparent);
+}
+[data-track='alpine'] #route,
+[data-track='alpine'] #done {
+  stroke-width: 4;
+}
+[data-track='alpine'] #dot {
+  stroke-width: 2;
+}
+
+#break {
+  overflow: auto;
+  align-content: safe center;
+  touch-action: pan-y;
+  padding: 12px;
+}
+#selection {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+#selection::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  transform: skewX(-10deg);
+  background: linear-gradient(currentColor 0 0) 0 0 / 6px 6px space;
+}
+#selection:not(:hover, :focus-visible)::before {
+  color: var(--acid);
+}
+#break button,
+#records button {
+  touch-action: manipulation;
+}
+@media (max-height: 500px) {
+  #break {
+    gap: 5px;
+  }
+  #break h2 {
+    margin: 0;
+    font-size: 32px;
+  }
+  #break button,
+  #selection {
+    padding-block: 8px;
+  }
+  .finished #finish {
+    padding-bottom: 0;
+  }
+  #finishTime {
+    font-size: 42px;
+  }
+}
+#records {
+  background: linear-gradient(145deg, #1d3047, #090f1d 68%);
+  border: 1px solid #ffffff26;
+  border-radius: 10px;
+  width: min(440px, 93vw);
+  box-sizing: border-box;
+  color: white;
+  padding: clamp(14px, 4vw, 25px);
+  touch-action: pan-y;
+  max-height: 94dvh;
+  font-size: 12px;
+}
+#records::backdrop {
+  background: #040911aa;
+}
+#records h2 {
+  margin: 0;
+  font: italic 700 36px var(--race);
+}
+.recordBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+#records button {
+  padding: 11px 10px;
+  letter-spacing: 0.04em;
+}
+#records button[aria-pressed='true'],
+#saveRuns {
+  color: #101823;
+  background: var(--acid);
+}
+#records button:disabled,
+#clearGhost {
+  color: #54e7ff;
+  background: #103141;
+}
+#eventName {
+  color: var(--acid);
+  margin: 7px 0 22px;
+}
+#initials {
+  width: 3.4em;
+  color: white;
+  background: #060d1b;
+  border: 1px solid #ffffff45;
+  border-radius: 4px;
+  margin-left: 6px;
+  padding: 7px 4px;
+  letter-spacing: 0.13em;
+  font: italic 700 18px var(--race);
+  text-align: center;
+  user-select: text;
+}
+#privacy {
+  text-transform: none;
+  letter-spacing: normal;
+  color: #bbc7db;
+  line-height: 1.45;
+  margin: 8px 0 0;
+}
+#saveState {
+  line-height: 36px;
+  font-size: 11px;
+}
+#scores {
+  margin: 12px 0 0;
+  list-style: none;
+  padding: 0;
+  min-height: 44px;
+}
+#scores li {
+  display: grid;
+  grid-template-columns: 10% 22% 1fr auto;
+  align-items: center;
+  border-top: 1px solid #ffffff26;
+  min-height: 48px;
+}
+#scores time {
+  font: italic 700 21px var(--race);
+}
+#scores span {
+  color: #a5b3cc;
+}
+#scores b {
+  font-size: 16px;
+}
+#scores .mine {
+  color: var(--acid);
 }

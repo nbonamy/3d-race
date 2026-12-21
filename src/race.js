@@ -1,6 +1,6 @@
 import { film, lateralGrip, brakingGrip, straightMode } from './tyres.js'
 import { Ride } from './ride.js'
-import { at, length, angle, halfWidth, barrier } from './track.js'
+import { circuit, at, length, angle, halfWidth, barrier } from './track.js'
 
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
@@ -60,7 +60,7 @@ export class Race {
     this.ride = new Ride(this.open)
     this.lap = 1
     this.last = null
-    this.started = this.braking = false
+    this.finished = this.started = this.braking = false
   }
 
   get bodyHeading() {
@@ -69,7 +69,11 @@ export class Race {
 
   // Integrate in the road's tangent frame. Distance remains unwrapped when reversing.
   step(dt, gas, input) {
-    if (!this.started && !gas) return
+    if (this.finished || (!this.started && !gas)) return
+    if (circuit.stage && this.s === 0 && this.speed <= 0 && gas <= 0) {
+      if (this.started) this.time += dt
+      return
+    }
     this.started = true
     const road = at(this.s),
       v = this.speed
@@ -151,13 +155,20 @@ export class Race {
       this.turn = 0
     }
     this.s += ds
+    if (circuit.stage && this.s < 0) this.s = this.speed = 0
     this.ride.update(this, dt)
     this.time += dt
     if (this.s >= length) {
-      this.s -= length
-      const remainder = (this.s / ds) * dt
+      const remainder = ((this.s - length) / ds) * dt
       this.last = this.time - remainder
       this.best = Math.min(this.best, this.last)
+      if (circuit.stage) {
+        this.finished = true
+        this.s = length
+        this.time = this.last
+        return
+      }
+      this.s -= length
       this.time = remainder
       this.lap++
     }

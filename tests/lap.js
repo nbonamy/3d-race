@@ -8,7 +8,7 @@ export function driveLap(open = false, guide = null, sunny = false) {
     inputs = [],
     distances = []
   let maxOffset = 0
-  for (let i = 0; i < 2300 && race.lap === 1; i++) {
+  for (let i = 0; i < 2300 && !race.finished && race.lap === 1; i++) {
     const road = at(race.s + race.speed * 0.19)
     let gas,
       target = 0

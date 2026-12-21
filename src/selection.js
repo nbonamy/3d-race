@@ -22,7 +22,7 @@ export function bestLap(id, open, weather = 'rain') {
 }
 
 // All maps use the same metre-to-viewBox transform, including the moving dot.
-export function outline({ route }) {
+export function outline({ route, stage }) {
   const pts = route.getSpacedPoints(650)
   const xs = pts.map((p) => p.x),
     zs = pts.map((p) => p.z)
@@ -32,7 +32,7 @@ export function outline({ route }) {
     h = Math.max(...zs) - z
   const scale = Math.min(585 / w, 696 / h)
   const map = (p) => [340 + (p.x - x - w / 2) * scale, 397 + (p.z - z - h / 2) * scale]
-  const path = 'M' + pts.map((p) => map(p).map(Math.round).join(',')).join('L') + 'Z'
+  const path = 'M' + pts.map((p) => map(p).map(Math.round).join(',')).join('L') + (stage ? '' : 'Z')
   return { path, map }
 }
 const km = (c) => (c.length / 1000).toFixed(c.id === 'brume' ? 2 : 3) + ' km'
@@ -80,6 +80,9 @@ export function setupPicker(start) {
         value === 'random' ? 'url("./setup/sunny.webp")' : 'url("./setup/' + value + '.webp")'
       poster.classList.toggle('shuffle', value === 'random')
     }
+    form.querySelector('#circuits h3').lastChild.textContent = circuits.find((c) => c.id === track).stage
+      ? ' Downhill'
+      : ' Circuit'
     form.querySelector('#circuits path').setAttribute('d', maps.get(track))
     const best =
       choice === 'random'

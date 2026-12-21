@@ -1,6 +1,6 @@
 // Render branch sprays, cypresses, scrub and grass once, alongside the vinyl.
 import { chromium } from 'playwright'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 
 function paintAtlas() {
   // Reserve the lower quarter of the silhouette atlas for vinyl lettering.
@@ -160,6 +160,31 @@ try {
   const page = await browser.newPage()
   const { image, markings } = await page.evaluate(paintAtlas)
   writeFileSync(new URL('../public/atlas.png', import.meta.url), Buffer.from(image.split(',')[1], 'base64'))
+  // Keep the vinyl and verge tiles in place for the mountain stage.
+  const source = readFileSync(new URL('spruce.webp', import.meta.url)).toString('base64')
+  const alpine = await page.evaluate(
+    async ([base, trees]) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 3072
+      canvas.height = 1024
+      const ctx = canvas.getContext('2d')
+      for (const url of [base, trees]) {
+        const img = new Image()
+        img.src = url
+        await img.decode()
+        if (url === base) ctx.drawImage(img, 0, 0)
+        else {
+          ctx.clearRect(0, 0, 3072, 384)
+          ctx.clearRect(0, 384, 1536, 384)
+          ctx.drawImage(img, 0, 0, 1536, 830, 0, 4, 1536, 760)
+          ctx.drawImage(img, 0, 834, 1536, 190, 1536, 8, 1536, 190)
+        }
+      }
+      return canvas.toDataURL('image/webp', 0.94).split(',')[1]
+    },
+    [image, 'data:image/webp;base64,' + source],
+  )
+  writeFileSync(new URL('../public/spruce.webp', import.meta.url), Buffer.from(alpine, 'base64'))
   writeFileSync(new URL('../src/markings.json', import.meta.url), JSON.stringify(markings, null, 2) + '\n')
 } finally {
   await browser.close()

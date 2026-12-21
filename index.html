@@ -32,6 +32,7 @@
         </h1>
         <button id="course" class="course" title="New game (T)" aria-haspopup="dialog"></button>
       </header>
+      <progress id="runProgress" aria-label="Stage progress" max="1"></progress>
       <section class="clock">
         <div><b id="lap">LAP 01</b><time id="time">0:00.000</time></div>
         <div class="record">Best <time id="best">–:––.–––</time></div>
@@ -75,6 +76,7 @@
         <path id="route" />
         <path id="done" />
         <path id="line" d="M-26 0H26" stroke-width="9" stroke="white" />
+        <circle id="ghostDot" fill="#52eaff" visibility="hidden" />
         <circle id="dot" r="28" />
       </svg>
       <section id="gauge">
@@ -94,10 +96,34 @@
     </main>
     <section id="break">
       <h2>Paused</h2>
+      <div id="finish" role="status"><b id="result"></b><time id="finishTime"></time><span id="finishBest"></span></div>
       <button id="resume">Resume</button><button id="restart">Restart</button>
       <button id="guideOption" aria-pressed="false">Racing line <b>Off</b></button>
+      <button id="showRecords" title="Records (B)">Records &amp; ghosts</button>
       <button id="tracks">New game</button>
+      <a id="selection" href="/3d-games/">Game selection</a>
     </section>
+    <dialog id="records" aria-labelledby="recordsTitle">
+      <div class="recordBar">
+        <h2 id="recordsTitle">Records</h2>
+        <button id="closeRecords">Back</button>
+      </div>
+      <p id="eventName"></p>
+      <form id="publish" class="recordBar">
+        <label>Initials <input id="initials" required maxlength="3" pattern="[A-Z0-9]{3}" autocomplete="off" placeholder="AAA" aria-describedby="privacy" /></label>
+        <button id="saveRuns">Save runs</button>
+      </form>
+      <p id="privacy">Save this session’s runs on this course. Initials, times and replays are public.</p>
+      <div class="recordBar">
+        <span id="saveState" role="status"></span>
+        <button id="retrySave" hidden>Retry</button>
+      </div>
+      <div class="recordBar">
+        <div><button id="all" aria-pressed="true">All-time</button><button id="mine" aria-pressed="false">Mine</button></div>
+        <button id="clearGhost" hidden>Ghost off</button>
+      </div>
+      <ol id="scores" aria-live="polite"></ol>
+    </dialog>
     <section id="studio">
       <button id="back">Back to track</button><span>Drag to orbit · Scroll to zoom</span
       ><button id="save">Save photo</button>

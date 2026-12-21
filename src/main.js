@@ -12,8 +12,14 @@ import { Race, clamp } from './race.js'
 import { el, hud, setupMap } from './hud.js'
 import { createSound } from './sound.js'
 import { lens } from './lens.js'
+import { scoreboards } from './arcade.js'
+import { recorder, ghostTrail } from './records.js'
 import { spray } from './spray.js'
 
+const boards = scoreboards()
+let recording
+if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
+  el('selection').href = 'http://127.0.0.1:8787/3d-games/'
 const cars = [vehicle(), vehicle(true)]
 const picker = el('picker')
 const options = new URLSearchParams(location.search)
@@ -25,6 +31,7 @@ let mode = 'setup',
 const showSetup = setupPicker(startRace)
 function selectCar() {
   race = new Race(bestLap(circuit.id, car.open, weather), car.open, weather === 'sunny')
+  boards.select(car.open, weather)
   el('car').textContent = car.open ? 'Formula 53' : 'GT 27'
 }
 const loading = el('loading')
@@ -56,7 +63,7 @@ async function loadCircuit() {
 }
 async function startRace(config) {
   mode = 'loading'
-  document.body.classList.remove('paused', 'driving')
+  document.body.classList.remove('paused', 'driving', 'finished')
   scene = null
   document.body.append(loading)
   progress(0, 'Starting up')
@@ -117,7 +124,9 @@ function changeMode(next) {
   scene.reset()
 }
 function restart() {
+  document.body.classList.remove('finished')
   race.reset()
+  recording = recorder()
   heading = at(0).yaw
   setView(0)
   changeMode('drive')
@@ -178,7 +187,16 @@ function newGame() {
   audio?.(race, 0, false)
   showSetup(car.open, forecast, () => changeMode(previousMode))
 }
+function showRecords() {
+  if (mode === 'photo') return
+  const wasDriving = mode === 'drive'
+  if (wasDriving) changeMode('pause')
+  boards.show(() => {
+    if (wasDriving) changeMode('drive')
+  })
+}
 const actions = {
+  showRecords,
   guide: toggleGuide,
   guideOption: toggleGuide,
   course: newGame,
@@ -205,6 +223,7 @@ for (const [id, fn] of Object.entries(actions))
   }
 
 const shortcuts = {
+  KeyB: showRecords,
   KeyL: toggleGuide,
   KeyT: newGame,
   KeyV: switchCar,
@@ -227,6 +246,8 @@ function press(code) {
   if (!audio && window.AudioContext) audio = createSound()
 }
 addEventListener('keydown', (e) => {
+  if (el('records').open) return
+  if (race?.finished && !['KeyR', 'KeyT', 'KeyB'].includes(e.code)) return
   if (picker.open || mode === 'loading' || e.ctrlKey || e.altKey || e.metaKey) return
   const code = inputs[e.code] || e.code
   if (code.startsWith('Arrow') || shortcuts[code]) e.preventDefault()
@@ -312,6 +333,7 @@ function follow(dt) {
     p.y += 1 + (road.pitch + ride.pitch * 0.47) * 12 + ride.height
   } else p.y += orbit ? 0.69 : view === 1 ? 1.08 : (race.open ? 1.11 : 1.151) - 0.04 * intro
   camera.fov = (orbit ? 43 : hood ? 68 : 41.5 + speed * 0.09 + intro * 3) + portrait * 41
+  if (circuit.stage && !orbit && !hood) camera.fov += 6
   camera.updateProjectionMatrix()
   camera.lookAt(p)
   if (!orbit) camera.rotateZ(hood ? ride.roll * 0.7 : -ride.sway * 0.042)
@@ -328,7 +350,14 @@ function frame(now) {
   if (mode === 'drive') {
     seconds += dt
     const old = race.best
-    for (let t = 0; t < dt; t += 1 / 120) race.step(Math.min(dt - t, 1 / 120), gas, steer)
+    for (let t = 0; t < dt; t += 1 / 120) {
+      const lap = race.lap
+      race.step(Math.min(dt - t, 1 / 120), gas, steer)
+      if (race.lap !== lap || race.finished) {
+        boards.finish(race.last, recording.finish(race.last, race.offset))
+        if (race.finished) break
+      } else recording.sample(race)
+    }
     if (race.best < old)
       try {
         localStorage.setItem(recordKey(circuit.id, car.open, weather), race.best)
@@ -340,13 +369,19 @@ function frame(now) {
       scene.model.updateTransform(rotor, transform)
     }
     base = positionCar(scene, car, race)
-    if (circuit.id === 'monaco') lightGallery(scene, race.s)
+    if (circuit.tunnel) lightGallery(scene, race.s)
   }
   const brakeIn = guide.update(scene.model, race, guidance && mode !== 'photo' && race.speed >= 0)
-  if (mode === 'drive') hud(race, brakeIn)
+  if (mode === 'drive') hud(race, brakeIn, boards.frames)
+  if (race.finished && mode === 'drive') {
+    document.body.classList.add('finished')
+    changeMode('pause')
+  }
   audio?.(race, gas, mode === 'drive' && !muted)
   follow(dt)
-  if (base) plume?.(scene, base, race, mode === 'drive' ? dt : 0, seconds)
+  const trail = mode === 'photo' ? [] : ghostTrail(boards.frames, race)
+  if (base && plume) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds, trail)
+  else scene.setSprites(trail)
   beads?.(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
   scene.uniforms.motionBlur.value = mode === 'drive' ? shutterFraction(race.speed, dt) : 0
   scene.render(seconds)

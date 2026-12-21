@@ -483,6 +483,8 @@ export function lightGallery(scene, s) {
   if (!lamps || !fixtureColor) return
   // Recycle fixtures beyond the chase camera and fade distant pools
   // before their slot moves. Brightness at a given panel is speed independent.
+  const { tunnel } = circuit
+  const firstLamp = tunnel[0] + bay / 2
   const rear = 14
   const reach = activeBays * bay - rear
   const first = firstLamp + Math.ceil((s - rear - firstLamp) / bay) * bay
