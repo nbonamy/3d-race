@@ -65,7 +65,7 @@ export function roadHeight(s, x) {
   )
 }
 export function hasKerb(s, side) {
-  if (circuit.stage) return false
+  if (circuit.stage || circuit.kerbs === false) return false
   const segment = circuit.id === 'monaco' ? 2 : 3
   const pos = segment * Math.floor(wrap(s) / segment)
   const curve = at(pos).curve

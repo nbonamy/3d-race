@@ -1,7 +1,7 @@
 # Clean-lap racing-line calibration
 
-26 tracks × two cars × dry/wet conditions = 104 saved clean runs.
-3484 rolling-start attempts (750 rejected) plus 494 standing-start checks. Median improvement over clean untuned rolling-start runs: 9.6%.
+27 tracks × two cars × dry/wet conditions = 108 saved clean runs.
+3624 rolling-start attempts (781 rejected) plus 498 standing-start checks. Median improvement over clean untuned rolling-start runs: 9.7%.
 
 ## Method
 
@@ -23,6 +23,7 @@ Braking cues remain speed-sensitive: the saved parameters reproduce the winning 
 | Lac des Cimes | [1:33.084](lap-runs/alpine-gt-dry.json) | [1:09.837](lap-runs/alpine-formula-dry.json) | [1:38.918](lap-runs/alpine-gt-wet.json) | [1:13.964](lap-runs/alpine-formula-wet.json) |
 | Circuit de la Sarthe · Le Mans | [4:15.938](lap-runs/lemans-gt-dry.json) | [3:17.128](lap-runs/lemans-formula-dry.json) | [4:23.277](lap-runs/lemans-gt-wet.json) | [3:25.227](lap-runs/lemans-formula-wet.json) |
 | Nürburgring Nordschleife | [7:33.639](lap-runs/nordschleife-gt-dry.json) | [5:49.597](lap-runs/nordschleife-formula-dry.json) | [8:02.321](lap-runs/nordschleife-gt-wet.json) | [6:03.429](lap-runs/nordschleife-formula-wet.json) |
+| Chicago · Grant Park | [1:26.521](lap-runs/chicago-gt-dry.json) | [1:11.874](lap-runs/chicago-formula-dry.json) | [1:31.444](lap-runs/chicago-gt-wet.json) | [1:15.978](lap-runs/chicago-formula-wet.json) |
 | Spa-Francorchamps | [2:32.404](lap-runs/spa-gt-dry.json) | [1:48.718](lap-runs/spa-formula-dry.json) | [2:38.570](lap-runs/spa-gt-wet.json) | [1:56.875](lap-runs/spa-formula-wet.json) |
 | Silverstone | [2:13.559](lap-runs/silverstone-gt-dry.json) | [1:37.108](lap-runs/silverstone-formula-dry.json) | [2:19.229](lap-runs/silverstone-gt-wet.json) | [1:44.747](lap-runs/silverstone-formula-wet.json) |
 | Red Bull Ring | [1:32.505](lap-runs/spielberg-gt-dry.json) | [1:11.390](lap-runs/spielberg-formula-dry.json) | [1:35.368](lap-runs/spielberg-gt-wet.json) | [1:15.211](lap-runs/spielberg-formula-wet.json) |

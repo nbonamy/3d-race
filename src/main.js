@@ -591,7 +591,7 @@ function frame(now) {
     remoteBase = other && positionRival(scene, rival, other, race)
     if (scene.mode === 'hdr') {
       if (tunnels.length) lightGallery(scene, race.s)
-      if (circuit.night) floodlights(scene, race.s)
+      if (circuit.night || circuit.streetlights) floodlights(scene, race.s)
     }
   }
   const brakeIn = guide.update(scene.model, race, guidance && mode !== 'photo' && race.speed >= 0)

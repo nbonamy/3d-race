@@ -122,7 +122,7 @@ export function event(spec) {
             )
           }
       }
-      if (circuit.night) masts(b)
+      if (circuit.night || circuit.streetlights) masts(b)
       const water = spec.water?.(geography)
       const land = landscape(b, spec, water)
       water?.build(b)

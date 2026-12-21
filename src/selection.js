@@ -112,7 +112,7 @@ export function setupPicker(start, choose) {
         '<input type="radio" name="circuit" value="' +
         c.id +
         '"/>' +
-        c.name +
+        (c.shortName ?? c.name) +
         '<small>' +
         km(c) +
         '</small>'

@@ -396,7 +396,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
     original = circuit.id === 'brume'
   const stage = circuit.stage
   const night = circuit.night
-  const lamps = night ? fixtures : tunnels.length ? galleryLights : []
+  const lamps = night || circuit.streetlights ? fixtures : tunnels.length ? galleryLights : []
   const spot = { direction: [0, -0.045, -1], inner: 6, outer: 17, range: [20, 40] }
   return {
     build() {
@@ -437,7 +437,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
       center: stage || venue ? point(72, 0, 4).toArray() : street ? [171, 9, -126] : [0, 4, -54],
       exclude: 24,
       resolution: 512,
-      far: 500,
+      far: venue?.far ?? 500,
     },
     lighting: {
       sun:
@@ -462,7 +462,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
     },
     rendering: {
       basicSky: true,
-      camera: { near: 0.19, far: stage ? 2450 : venue ? 1480 : 1000, fov: 48 },
+      camera: { near: 0.19, far: venue?.far ?? (stage ? 2450 : venue ? 1480 : 1000), fov: 48 },
       shadow: { size: 2048, distance: 700, far: 2600 },
       lighting: {
         fixtures: { roughness: 0.36, lights: [{ cone: 1 }, { cone: 1 }, { spot }, { spot }, ...lamps] },
@@ -524,7 +524,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
         },
       },
       ...(stage && { cliff: { tileSize: 6.7, relief: 1.75 } }),
-      haze: night
+      haze: venue?.haze?.(sunny) ?? (night
         ? { color: venue?.hazeColor ?? [0.015, 0.021, 0.047], density: sunny ? 0.00169 : 0.00253, sunGlow: 0 }
         : stage
           ? { color: sunny ? [0.158, 0.225, 0.266] : [0.083, 0.117, 0.142], density: 0.00055, sunGlow: 0.041 }
@@ -534,7 +534,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
                 color: [0.044, 0.066, 0.108],
                 density: street ? 0.00365 : original ? 0.0066 : 0.0047,
                 sunGlow: 0.27,
-              },
+              }),
       groundShadow: contact,
       ...(duel && { groundShadows: [contact] }),
       lens: sunny ? undefined : { capacity: lensCapacity },

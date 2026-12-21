@@ -19,11 +19,63 @@ import madrid from './layouts/madrid.json' with { type: 'json' }
 import lusail from './layouts/lusail.json' with { type: 'json' }
 import yas from './layouts/yas.json' with { type: 'json' }
 import { endurance } from './endurance.js'
+import chicago from './layouts/chicago.json' with { type: 'json' }
 
 // The picker needs only the plan. Load buildings, terrain and landmarks when
 // the driver starts a run. Distances are measured from the timing line.
 export const calendar = [
   ...endurance,
+  {
+    id: 'chicago',
+    name: 'Chicago · Grant Park',
+    shortName: 'Chicago',
+    country: 'United States',
+    category: 'other',
+    survey: chicago,
+    geography: true,
+    load: () => import('./venues/chicago.js'),
+    length: 3541,
+    turns: chicago.turns,
+    stops: chicago.turns.filter((_, i) => ![2, 8].includes(i)),
+    halfWidth: 6.4,
+    rail: 7.15,
+    smoothing: 5,
+    streetlights: true,
+    kerbs: false,
+    runoffs: [],
+    // Leave room to unwind the steering after each ninety. Keep the
+    // Lake Shore sweep fast and link the two sides of Congress Plaza.
+    line: [
+      [0, 0], [205, 3.95], [251, 3.95], [298, -3.72], [351, 3.24],
+      [466, -4.43], [523, -4.43], [571, 4.36], [623, -4.22], [850, -4.62],
+      [1010, 4.45], [1140, -4.12], [1210, -3.22], [1259, 3.45], [1301, -2.95],
+      [1346, -2.95], [1388, 3.35], [1436, -4.1], [1720, 1.12], [1900, 4.46],
+      [1980, 4.07], [2029, -3.88], [2084, 3.51], [2210, -3.72], [2286, -3.38],
+      [2326, 3.38], [2374, -3.05], [2440, -3.16], [2481, 3.46], [2530, 2.98],
+      [2603, -1.84], [2678, -3.65], [2763, -3.39], [2811, 3.13], [2852, -2.98],
+      [2921, -3.12], [2961, 3.17], [3012, -3.18], [3199, -3.37], [3256, 3.55],
+      [3315, -3.71], [3541, 0],
+    ],
+    // The full boulevard on Lake Shore Drive funnels into a single
+    // carriageway at Roosevelt. Michigan and Jackson are narrower again.
+    widths: [
+      [0, 6.4], [211, 6.4], [282, 5.85], [306, 5.85], [362, 6.85],
+      [542, 6.85], [601, 7.35], [1127, 7.35], [1246, 5.35], [1375, 5.12],
+      [1436, 7.3], [1930, 7.3], [2005, 5.85], [2045, 5.85], [2107, 6.25],
+      [2275, 6.25], [2324, 5.14], [2465, 5.14], [2550, 5.61], [2648, 6.15],
+      [2736, 5.45], [2827, 4.98], [2955, 4.98], [3007, 5.32], [3228, 5.32],
+      [3304, 6.4], [3541, 6.4],
+    ],
+    // Approximate crests at the rail bridges on Balbo and Jackson and
+    // the crown of the plaza at Ida B. Wells. Heights relative to the line.
+    levels: [
+      [0, 0], [296, -0.3], [570, -1.26], [925, -1.02], [1140, -0.4],
+      [1256, -0.8], [1386, 0.1], [1690, -0.29], [2027, -0.3], [2130, 0.33],
+      [2192, 1.8], [2220, 1.8], [2325, 0.74], [2479, 0.81], [2616, 2.34],
+      [2650, 2.39], [2810, 0.74], [2959, 0.85], [3049, 1.81], [3095, 1.84],
+      [3185, 0.32], [3253, 0.28], [3450, 0], [3541, 0],
+    ],
+  },
   {
     id: 'spa',
     name: 'Spa-Francorchamps',

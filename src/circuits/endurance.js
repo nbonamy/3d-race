@@ -12,7 +12,7 @@ const karussell = section('Karussell'), little = section('Mini-Karussell')
 
 export const endurance = [
   {
-    ...common(lemans), id: 'lemans', name: 'Circuit de la Sarthe · Le Mans', country: 'France',
+    ...common(lemans), id: 'lemans', name: 'Circuit de la Sarthe · Le Mans', shortName: 'Le Mans', country: 'France',
     length: 13626, load: () => import('./venues/lemans.js'),
     bunting: [[0.025, 0.075, 0.42, 8], [0.95, 0.95, 0.9, 8], [0.82, 0.035, 0.035, 8]],
     stops: [730, 1385, 1800, 3940, 5925, 7628, 9747, 10048, 11482, 13145, 13296],
@@ -31,7 +31,7 @@ export const endurance = [
     ],
   },
   {
-    ...common(nordschleife), id: 'nordschleife', name: 'Nürburgring Nordschleife', country: 'Germany',
+    ...common(nordschleife), id: 'nordschleife', name: 'Nürburgring Nordschleife', shortName: 'Nürburgring', country: 'Germany',
     length: 20832, load: () => import('./venues/nordschleife.js'),
     bunting: [[0.014, 0.016, 0.02, 8], [0.78, 0.035, 0.025, 8], [0.98, 0.65, 0.02, 8]],
     stops: ['Hatzenbach', 'Flugplatz', 'Aremberg', 'Adenauer Forst', 'Kallenhard', 'Wehrseifen',

@@ -1236,6 +1236,8 @@ body:not(.paused) #break,
 .flag.austin,
 [data-track='miami'] .course i,
 .flag.miami,
+[data-track='chicago'] .course i,
+.flag.chicago,
 [data-track='vegas'] .course i,
 .flag.vegas {
   background:

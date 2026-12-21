@@ -5,7 +5,7 @@ import { circuits, selectCircuit, length } from '../src/track.js'
 import { fixtures, floodlights } from '../src/circuits/night.js'
 import { weatherName, recordKey } from '../src/selection.js'
 
-for (const route of circuits.filter((c) => c.night)) {
+for (const route of circuits.filter((c) => c.night || c.streetlights)) {
   test(route.name + ' has fixed pools of light that continue across the start line', () => {
     selectCircuit(route.id)
     const lamps = Array.from({ length: fixtures.length + 4 }, () => new Vector3())
