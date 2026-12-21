@@ -53,6 +53,16 @@ test('Monaco warns across the finish line, prepares for the hairpin and releases
   assert.equal(guide.state(3), cue.go)
 })
 
+test('Formula stays flat through the Monaco tunnel bend before braking for Nouvelle', () => {
+  selectCircuit('monaco')
+  for (const sunny of [true, false]) {
+    const guide = createGuide(sunny)
+    const distance = guide.predict(1700, 80, true)
+    assert.ok(distance > 100 && distance < 150, 'brake distance at 288 km/h: ' + distance)
+    assert.ok(guide.predict(1815, 86, true) < 20)
+  }
+})
+
 test('disabling the line removes all markers and clears the braking prompt', () => {
   selectCircuit('monza')
   const guide = racingGuide()
