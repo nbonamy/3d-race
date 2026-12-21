@@ -562,7 +562,9 @@ export function park(scene, car) {
   for (const part of [car.body, ...cockpit, ...car.wheels, ...car.wheels.map((w) => w.blur)])
     scene.model.updateTransform(part, below)
 }
-export function positionCar(scene, car, race) {
+// Both the driver and the replay articulate the same movable meshes. Only
+// the driver's pose feeds the camera, lamps and contact shadow.
+function poseCar(car, race, update, { pose: body, steeringPose } = car) {
   const road = at(race.s)
   const base = new Matrix4()
     .makeRotationFromEuler(new Euler(road.pitch, -road.yaw, 0, 'YXZ'))
@@ -572,31 +574,30 @@ export function positionCar(scene, car, race) {
   const tilt = new Matrix4()
     .makeRotationFromEuler(new Euler(ride.pitch, 0, ride.roll))
     .setPosition(0, ride.height, 0)
-  car.pose.multiplyMatrices(base, tilt)
-  scene.model.updateTransform(car.body, car.pose)
+  body.multiplyMatrices(base, tilt)
+  update(car.body, body)
   if (car.open) {
-    const cockpit = car.steeringPose.makeRotationX(-0.56).setPosition(0, 0.819, -0.348)
+    const cockpit = steeringPose.makeRotationX(-0.56).setPosition(0, 0.819, -0.348)
     cockpit
       .multiply(new Matrix4().makeRotationZ(-race.steer * Math.min(1.1, 10 * race.steeringLock)))
-      .premultiply(car.pose)
-    scene.model.updateTransform(car.steering, cockpit)
+      .premultiply(body)
+    update(car.steering, cockpit)
     const digit = digits[gear(race.speed, true)]
     for (const [i, segment] of car.segments.entries())
-      scene.model.updateTransform(segment, digit.includes('abcdefg'[i]) ? cockpit : below)
+      update(segment, digit.includes('abcdefg'[i]) ? cockpit : below)
     for (const arm of car.arms) {
       // Each wrist follows the wheel while the elbow pivots back into the cockpit.
       const wrist = new Vector3(arm.side * 0.169, -0.029, 0.041).applyMatrix4(cockpit)
-      const elbow = new Vector3(arm.side * 0.201, 0.62, -0.056).applyMatrix4(car.pose)
+      const elbow = new Vector3(arm.side * 0.201, 0.62, -0.056).applyMatrix4(body)
       const rotation = new Quaternion().setFromUnitVectors(up, elbow.sub(wrist).normalize())
-      scene.model.updateTransform(arm, new Matrix4().makeRotationFromQuaternion(rotation).setPosition(wrist))
+      update(arm, new Matrix4().makeRotationFromQuaternion(rotation).setPosition(wrist))
     }
     const front = new Matrix4().makeRotationX(race.aero * 0.32).setPosition(0, 0.17, -2.482)
     const rear = new Matrix4().makeRotationX(0.26 + race.aero * 1.14).setPosition(0, 0.815, 2.139)
-    scene.model.updateTransform(car.frontFlap, front.premultiply(car.pose))
-    scene.model.updateTransform(car.rearFlap, rear.premultiply(car.pose))
+    update(car.frontFlap, front.premultiply(body))
+    update(car.rearFlap, rear.premultiply(body))
     const count = Math.floor((rpm(race.speed, true) - 8700) / 285)
-    for (const [i, light] of car.lights.entries())
-      scene.model.updateTransform(light, i < count ? cockpit : below)
+    for (const [i, light] of car.lights.entries()) update(light, i < count ? cockpit : below)
   }
   for (const [i, w] of car.wheels.entries()) {
     const radius = car.open ? tyreRadius(w.z < 0) : 0.352
@@ -610,9 +611,27 @@ export function positionCar(scene, car, race) {
       .makeRotationFromEuler(rotation)
       .setPosition(w.side * halfTrack(car.open, w.z < 0), radius + ride.contact[i], w.z)
     const pose = base.clone().multiply(wheelMatrix)
-    scene.model.updateTransform(w, pose)
-    scene.model.updateTransform(w.blur, Math.abs(race.speed) > 11 ? pose : below)
+    update(w, pose)
+    update(w.blur, Math.abs(race.speed) > 11 ? pose : below)
   }
+  return base
+}
+
+export function ghostParts(car, replay) {
+  const parts = []
+  poseCar(
+    car,
+    replay,
+    (item, matrix) => {
+      if (matrix !== below) parts.push({ item, matrix })
+    },
+    { pose: new Matrix4(), steeringPose: new Matrix4() },
+  )
+  return parts
+}
+
+export function positionCar(scene, car, race) {
+  const base = poseCar(car, race, scene.model.updateTransform)
   scene.uniforms.groundTransform?.value.copy(base)
   scene.uniforms.ledIntensity.value = race.braking ? 19 : 6.2
   // Keep the headlamps level through suspension travel, following the road grade.

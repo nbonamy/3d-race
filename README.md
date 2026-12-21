@@ -15,7 +15,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 
 On a new personal best, enter three letters or digits and choose **Save record** to publish that time and replay. On a circuit, tap the banner or press **Enter** to pause and edit your initials. Keep driving to continue the next lap.
 
-Open **Records & ghosts** from pause or the finish screen. Select **Race ghost** on **Mine** or **All-time** to follow a cyan trail. Restart to race it from the line. **Save runs** publishes future times and replays under your initials for the selected course, car and weather until you stop saving or reload the page. Local bests work offline.
+Open **Records & ghosts** from pause or the finish screen. Select **Race ghost** on **Mine** or **All-time** to race a translucent copy of the same car along its recorded line. It fades as you pass through it. The cyan marker on the map tracks its progress. Restart to race it from the line. **Save runs** publishes future times and replays under your initials for the selected course, car and weather until you stop saving or reload the page. Local bests work offline.
 
 Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits.
 

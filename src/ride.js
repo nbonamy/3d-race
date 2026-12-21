@@ -16,7 +16,7 @@ export function shutterFraction(speed, dt) {
 // A separate damped mode for each chassis axis. The chase arm follows more
 // slowly, so the driver sees the suspension compress before the camera settles.
 export class Ride {
-  constructor(open) {
+  constructor(open, s = 0, offset = 0, heading = 0) {
     this.axles = axleZ(open)
     this.width = halfTrack(open)
     this.frontWidth = halfTrack(open, true)
@@ -24,7 +24,7 @@ export class Ride {
     this.kerbs = [0, 0, 0, 0]
     this.pitch = this.roll = this.height = this.chase = this.sway = 0
     this.rates = { pitch: 0, roll: 0, height: 0, chase: 0, sway: 0 }
-    this.sample(0, 0, 0)
+    this.sample(s, offset, heading)
     this.height = this.contact.reduce((a, b) => a + b) / 4
   }
   sample(s, offset, angle) {

@@ -1,7 +1,6 @@
 import { roadHeight, hasKerb } from './pavement.js'
 import { village } from './village.js'
 import { lensCapacity } from './lens.js'
-import { trailCapacity } from './records.js'
 import { capacity } from './spray.js'
 import { sky } from './horizon.js'
 import { lettering } from './lettering.js'
@@ -480,7 +479,7 @@ export function world(cars, rotors, guide, sunny = false) {
       groundShadow: { size: [2.22, 4.7], opacity: 0.93 },
       lens: sunny ? undefined : { capacity: lensCapacity },
       reflections: { distance: 52, ripple: 1.42, scatter: true },
-      sprites: { capacity: (sunny ? 0 : capacity) + trailCapacity, sharp: true, color: [0.54, 0.66, 0.82] },
+      sprites: sunny ? undefined : { capacity, sharp: true, color: [0.54, 0.66, 0.82] },
       volumetrics: false,
       occlusion: { strength: 1.05, temporal: true },
       asphalt: { tileSize: 4.7, wetness: sunny ? 0 : 1, relief: 0.87 },

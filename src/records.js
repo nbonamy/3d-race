@@ -1,4 +1,4 @@
-import { length, point, barrier, circuit } from './track.js'
+import { length, barrier, circuit } from './track.js'
 
 export const eventFor = (id, open, weather) => ({
   board: [id, open ? 'formula' : 'gt', weather].join('-'),
@@ -71,32 +71,4 @@ export function frameAt(frames, t) {
     b = frames[hi],
     u = (t - a[0]) / (b[0] - a[0])
   return [a[1] + u * (b[1] - a[1]), a[2] + u * (b[2] - a[2])]
-}
-
-// Two luminous tyre tracks follow a recorded run without touching physics.
-export const trailCapacity = 82
-export function ghostTrail(frames, race) {
-  const sprites = []
-  if (!frames) return sprites
-  const time = race.time * 1000
-  for (let i = 0; i < trailCapacity / 2; i++) {
-    const pose = frameAt(frames, time - i * 11)
-    if (!pose) break
-    const [s, x] = pose
-    const gap = Math.abs(s - race.s)
-    if (gap > 220 || gap < 2) continue
-    for (const side of [-1, 1]) {
-      const head = i === 0
-      const p = point(s, x + side * 0.8, head ? 0.24 : 0.13)
-      sprites.push({
-        ...p,
-        size: head ? 0.23 : 0.165,
-        aspect: head ? 2.45 : 1,
-        color: [0.04, 1.34, 2.3],
-        opacity: (head ? 1 : 0.5) * (1 - i / 41) * Math.min(1, (gap - 2) / 4),
-        textured: false,
-      })
-    }
-  }
-  return sprites
 }

@@ -205,14 +205,21 @@ try {
   await wait(() => !document.querySelector('#records').open)
   await page.keyboard.press('r')
   await page.setViewportSize({ width: 900, height: 530 })
+  // Move off the recorded line so both cars can be seen in chase view.
+  const advance = (n) =>
+    page.evaluate((count) => {
+      for (let i = 0; i < count; i++) window.tick()
+    }, n)
   await page.keyboard.down('ArrowUp')
-  await page.evaluate(() => {
-    for (let i = 0; i < 18; i++) window.tick()
-  })
+  await advance(11)
+  await page.keyboard.down('ArrowLeft')
+  await advance(3)
+  await page.keyboard.up('ArrowLeft')
+  await page.keyboard.down('ArrowRight')
+  await advance(2)
+  await page.keyboard.up('ArrowRight')
   await page.keyboard.up('ArrowUp')
-  await page.evaluate(() => {
-    for (let i = 0; i < 25; i++) window.tick()
-  })
+  await advance(stage ? 10 : 8)
   assert.equal(await page.getAttribute('#ghostDot', 'visibility'), 'visible')
   await shot(stage ? 'stage-ghost' : 'ghost')
   await page.keyboard.press('Escape')

@@ -13,7 +13,8 @@ import { el, hud, setupMap } from './hud.js'
 import { createSound } from './sound.js'
 import { lens } from './lens.js'
 import { scoreboards } from './arcade.js'
-import { recorder, ghostTrail } from './records.js'
+import { drawGhost } from './ghost.js'
+import { recorder } from './records.js'
 import { spray } from './spray.js'
 
 const boards = scoreboards()
@@ -399,9 +400,8 @@ function frame(now) {
   }
   audio?.(race, gas, mode === 'drive' && !muted)
   follow(dt)
-  const trail = mode === 'photo' ? [] : ghostTrail(boards.frames, race)
-  if (base && plume) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds, trail)
-  else scene.setSprites(trail)
+  drawGhost(scene, car, race, mode === 'photo' ? null : boards.frames)
+  if (base && plume) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds)
   beads?.(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
   scene.uniforms.motionBlur.value = mode === 'drive' ? shutterFraction(race.speed, dt) : 0
   scene.render(seconds)

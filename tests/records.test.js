@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { recorder, frameAt, checkedTrail, eventFor, ghostTrail, trailCapacity } from '../src/records.js'
+import { recorder, frameAt, checkedTrail, eventFor } from '../src/records.js'
 import { selectCircuit, length } from '../src/track.js'
 import { bestLap, recordKey, saveBest } from '../src/selection.js'
 
@@ -59,23 +59,6 @@ test('long runs adapt sampling while staying within the storage budget', () => {
   assert.ok(checkedTrail(ghost, 3500000).length <= 5000)
   assert.ok(JSON.stringify(ghost).length < 500000)
   assert.deepEqual(eventFor('alpine', true, 'sunny'), { board: 'alpine-formula-sunny', metric: 'time' })
-})
-
-test('ghost follows the lap clock and leaves the road and race untouched', () => {
-  const frames = [
-    [0, 0, 0],
-    [1500, 50, 1],
-    [5000, 180, 0],
-  ]
-  const race = { s: 40, time: 1.5 }
-  const trail = ghostTrail(frames, race)
-  assert.ok(trail.length > 2 && trail.length <= trailCapacity)
-  assert.ok(
-    trail.every(({ x, y, z, opacity }) => [x, y, z].every(Number.isFinite) && opacity >= 0 && opacity <= 1),
-  )
-  assert.deepEqual(race, { s: 40, time: 1.5 })
-  assert.deepEqual(ghostTrail(frames, { s: 180, time: 6 }), [])
-  assert.deepEqual(ghostTrail(null, race), [])
 })
 
 test('only named bests persist and existing local times remain readable', () => {
