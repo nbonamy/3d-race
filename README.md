@@ -30,6 +30,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Las Vegas](http://127.0.0.1:5187/?circuit=vegas) | 6.201 km | Flat out from the Sphere chicane to a floodlit run past the Bellagio fountains |
 | [Madrid](http://127.0.0.1:5187/?circuit=madrid) | 5.414 km | Climb Las Cárcavas, sweep around the banked Monumental and dive under the M-11 |
 | [Lusail](http://127.0.0.1:5187/?circuit=lusail) | 5.419 km | A long floodlit pit straight and three consecutive high-speed right-handers in the desert |
+| [Yas Marina](http://127.0.0.1:5187/?circuit=yas) | 5.281 km | A twilight sprint around the marina and under the luminous lattice of the hotel |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -109,5 +110,6 @@ The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.e
 - [Las Vegas](https://www.formula1.com/en/racing/2026/las-vegas) follows the [organiser’s corner guide](https://www.f1lasvegasgp.com/2026/06/the-las-vegas-strip-circuit-turn-by-turn-guide-2026/) from the opening left to Koval Lane, around Sphere and down the Strip.
 - [Madrid](https://www.formula1.com/en/racing/2026/spain) uses the control line from the [FIA circuit plan](https://www.fia.com/system/files/decision-document/2026_madrid_event_-_circuit_map_-_madrid_2026.pdf#page=2) and the [organiser’s corner profiles](https://www.madring.com/en/circuit), including 24% banking at La Monumental.
 - [Lusail](https://www.formula1.com/en/racing/2026/qatar) takes its pit straight and Turn 1 hospitality pavilion from the [2026 FIA plan](https://www.fia.com/sites/default/files/media_kit_-_2026_qatar_grand_prix_0.pdf#page=10) and [Tilke’s site and building study](https://tilke.de/wp-content/uploads/2025/05/2025-Tilke-Portfolio-Architecture-LQ-1.pdf#page=20).
+- [Yas Marina](https://www.formula1.com/en/racing/2026/united-arab-emirates) follows the [2026 plan](https://www.fia.com/sites/default/files/decision-document/2026_abu_dhabi_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf#page=5). References include the [Sun Tower](https://zeman-group.com/projects/yas-marina-sun-tower/), [blue runoff patterns](https://roadgrip.co.uk/projects/track-design-and-circuit-painting-yes-marina-abu-dhabi/), [berth map](https://ar.yasmarina.ae/resources/documents/yas-marina-berth-map.pdf) and [hotel’s twin wings and steel canopy](https://asymptote.net/projects/yas-marina-and-hotel/).
 
 Shorelines and building footprints are separate [map extracts](public/maps) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file names its source and origin. Run `node tools/geography.js melbourne` to regenerate the [Albert Park shoreline](public/maps/melbourne.json).

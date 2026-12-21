@@ -1109,6 +1109,12 @@ body:not(.paused) #break,
     linear-gradient(148deg, #fff 26%, transparent 28%) 36% 0 / 16% 11.11% repeat-y,
     linear-gradient(90deg, white 31%, #8a1538 31%);
 }
+[data-track='yas'] .course i,
+.flag.yas {
+  background:
+    linear-gradient(90deg, #e51b26 26%, transparent 26%),
+    linear-gradient(#009254 33.3%, white 33.3% 66.67%, #111 66.67%);
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:

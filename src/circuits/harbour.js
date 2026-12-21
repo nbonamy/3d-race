@@ -499,8 +499,8 @@ export function lightGallery(scene, s) {
     }
   }
 }
-function yacht(b, x, z, angle, size) {
-  b.group(x, -4.41, z, angle, () => {
+export function yacht(b, x, z, angle, size, y = -4.41) {
+  b.group(x, y, z, angle, () => {
     const shell = b.random() < 0.31 ? slate : ivory
     b.patch(
       10,

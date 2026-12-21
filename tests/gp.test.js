@@ -220,6 +220,48 @@ test('Lusail winds through three consecutive fast rights before Turn 15', () => 
   assert.ok(Math.abs(at(1931).curve) > Math.abs(at(3916).curve) * 1.6)
 })
 
+test('Yas Marina uses the current single hairpin and sweeping Turn 9', () => {
+  selectCircuit('yas')
+  assert.equal(length, 5281)
+  assert.deepEqual(
+    [261, 510, 720, 982, 1339, 2534, 2592, 2779, 3562, 3979, 4111, 4244, 4356, 4468, 4769, 4992].map((s) =>
+      Math.sign(at(s).curve),
+    ),
+    [-1, -1, 1, -1, -1, -1, 1, -1, -1, 1, 1, 1, -1, -1, 1, 1],
+  )
+  assert.ok(at(621).y > at(242).y + 7.5)
+  assert.ok(point(3620, 5).y > point(3620, -5).y + 0.5)
+  for (let s = 1555; s < 2410; s += 10) assert.ok(Math.abs(at(s).curve) < 0.0026)
+})
+
+test('Yas Marina wraps around the hotel island with the bridge between turns 13 and 14', async () => {
+  const { hotel } = await import('../src/circuits/venues/yas-hotel.js')
+  const { coast } = await import('../src/circuits/venues/yas-marina.js')
+  const { createModelBuilder } = await import('@nbonamy/3d')
+  const { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } = await import('three')
+  selectCircuit('yas')
+  const water = coast.water()
+  for (const s of [3890, 4030, 4173, 4290]) {
+    const p = point(s, 46)
+    assert.ok(water.contains(p.x, p.z))
+  }
+  for (let s = 0; s < length; s++) {
+    for (const side of [-1, 1]) {
+      const p = point(s, side * barrier(s, side))
+      assert.ok(!water.contains(p.x, p.z), 'shore reached the track at ' + s)
+    }
+  }
+  const builder = createModelBuilder(1)
+  hotel(builder)
+  const mesh = new Mesh(builder.finish().geometry, new MeshBasicMaterial({ side: DoubleSide }))
+  const overhead = (s, x) => new Raycaster(point(s, x), new Vector3(0, 1, 0)).intersectObject(mesh)
+  for (const offset of [-6, 0, 6]) {
+    const [bridge] = overhead(4410, offset)
+    assert.ok(bridge?.distance > 7 && bridge.distance < 20)
+  }
+  for (const s of [4356, 4468]) assert.equal(overhead(s, 0).length, 0)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
@@ -227,6 +269,12 @@ for (const track of circuits.filter((c) => c.load)) {
     assert.equal(track.levels.at(-1)[0], length)
     assert.ok(!outline(track).path.includes('NaN'))
     assert.ok(track.stops.length)
+    for (const side of [-1, 1]) {
+      const zones = track.runoffs.filter(([sign]) => sign === side).sort((a, b) => a[1] - b[1])
+      for (let i = 1; i < zones.length; i++) {
+        assert.ok(zones[i - 1][4] <= zones[i][1], 'overlapping runoffs at ' + zones[i][1])
+      }
+    }
     for (let s = 0; s < length; s++) {
       const p = at(s),
         q = at(s + 1)

@@ -97,6 +97,31 @@ vec3 atmosphere(vec3 d){
   c+=vec3(1.,.865,.57)*(.28*west+.056/(.013+sunDist)+8.*(1.-smoothstep(.008,.015,sunDist)));
 `
 export function sky(sunny, id) {
+  if (id === 'twilight') {
+    if (!sunny) return clouds + stormDeck + 'return c; }'
+    // Low Gulf haze catches the last sunlight. Thin, wind-stretched
+    // clouds stay warm against the indigo upper sky.
+    return (
+      clouds +
+      `vec3 atmosphere(vec3 d){
+      float h=max(.0,d.y);
+      float west=pow(max(0.,dot(d,solar)),6.);
+      float flare=length(d-solar);
+      vec2 p=d.xz/(.12+h)+time*vec2(.0006,.0002);
+      float high=cloudBank(p*vec2(.91,2.4));
+      float wisp=cloudBank(p*vec2(2.4,8.5)+high*.59);
+      float veil=smoothstep(.48,.69,.66*high+.34*wisp);
+      vec3 horizon=mix(vec3(.32,.134,.18),vec3(1.72,.41,.094),west);
+      vec3 air=mix(vec3(.08,.091,.212),vec3(.009,.028,.105),smoothstep(.07,.53,h));
+      vec3 c=mix(air,horizon,exp(-h*12.));
+      c+=vec3(.17,.042,.034)*exp(-abs(h-.087)*21.);
+      c=mix(c,vec3(.057,.043,.105)+vec3(.476,.134,.087)*(.45+west)*exp(-h*4.),veil*.71);
+      c+=vec3(1.,.51,.196)*(.049/(.019+flare))*exp(-flare*4.);
+      c+=vec3(4.,2.8,1.56)*(1.-smoothstep(.007,.009,flare))*(1.-veil*.5);
+      return c;
+    }`
+    )
+  }
   if (id === 'night')
     return (
       clouds +

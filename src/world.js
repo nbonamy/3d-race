@@ -428,7 +428,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
       }),
       ...(!sunny && { sprite: 'mist.png' }),
     },
-    sky: sky(sunny, night ? 'night' : venue ? (venue.sky ?? 'monza') : circuit.id),
+    sky: sky(sunny, venue?.sky ?? (night ? 'night' : venue ? 'monza' : circuit.id)),
     aperture: 0,
     atmosphere: { cover: sunny ? 0.14 : 0.67, offset: 0.26 },
     environment: {
@@ -441,13 +441,15 @@ export function world(cars, rotors, guide, sunny = false, venue) {
       sun:
         venue?.sun?.(sunny) ??
         (stage ? [-0.97, 0.63, -0.52] : sunny ? [-0.71, 0.83, -0.44] : [-0.48, 0.074, -1]),
-      sunlight: night
-        ? [0.48, 0.503, 0.596]
-        : stage && !sunny
-          ? [1.16, 0.94, 0.62]
-          : sunny
-            ? [2.48, 2.23, 1.81]
-            : [0.24, 0.151, 0.121],
+      sunlight:
+        venue?.sunlight?.(sunny) ??
+        (night
+          ? [0.48, 0.503, 0.596]
+          : stage && !sunny
+            ? [1.16, 0.94, 0.62]
+            : sunny
+              ? [2.48, 2.23, 1.81]
+              : [0.24, 0.151, 0.121]),
       ambient: night ? 0.58 : stage ? 0.56 : sunny ? (original ? 0.79 : 0.61) : street ? 0.62 : 0.405,
       skyTint: night ? [0.54, 0.59, 0.79] : sunny || stage ? [0.82, 0.91, 1.14] : [0.57, 0.608, 0.74],
       exposure: sunny ? 0.88 : 0.9,
@@ -520,7 +522,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
       },
       ...(stage && { cliff: { tileSize: 6.7, relief: 1.75 } }),
       haze: night
-        ? { color: [0.015, 0.021, 0.047], density: sunny ? 0.00169 : 0.00253, sunGlow: 0 }
+        ? { color: venue?.hazeColor ?? [0.015, 0.021, 0.047], density: sunny ? 0.00169 : 0.00253, sunGlow: 0 }
         : stage
           ? { color: sunny ? [0.158, 0.225, 0.266] : [0.083, 0.117, 0.142], density: 0.00055, sunGlow: 0.041 }
           : sunny
