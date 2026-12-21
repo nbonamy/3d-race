@@ -1,6 +1,6 @@
 import { film, lateralGrip, brakingGrip, straightMode } from './tyres.js'
 import { Ride } from './ride.js'
-import { at, length, angle, halfWidth, rail } from './track.js'
+import { at, length, angle, halfWidth, barrier } from './track.js'
 
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
@@ -122,9 +122,10 @@ export class Race {
     this.offset += v * Math.sin(this.heading) * dt
     this.spin += (v * dt) / 0.352
     this.impact = Math.max(0, this.impact - 3 * dt)
-    if (Math.abs(this.offset) > rail - 1.17) {
+    const wall = barrier(this.s + ds, Math.sign(this.offset))
+    if (Math.abs(this.offset) > wall - 1.17) {
       const side = Math.sign(this.offset)
-      this.offset = side * (rail - 1.25)
+      this.offset = side * (wall - 1.25)
       this.impact = Math.min(1, Math.abs(v * this.heading) / 8)
       this.speed *= 1 - 0.38 * this.impact
       this.heading = -side * Math.sign(v) * 0.12

@@ -1,6 +1,8 @@
 import { circuit, at, point, rail, length, tunnel, shelter } from '../track.js'
+import { fan } from '../grove.js'
 import { lettering } from '../lettering.js'
 import {
+  boards,
   sides,
   ink,
   ivory,
@@ -72,7 +74,12 @@ function tower(b, x, y, z, w, d, floors, angle, id, near = false, covered = fals
     b.box(-w * 0.1, h + 1.24, 0, w * 0.53, 2.4, d * 0.6, id === 1 ? [0.39, 0.154, 0.089, 8] : stone)
     if (near) {
       b.box(w * 0.36, h + 1, 1, 1.83, 1.65, 2.62, steel)
-      b.box(0, 3.62, d * 0.5 + 0.56, w, 0.47, 2.71, red)
+      const cloth = [bronze, ivory, [0.58, 0.185, 0.092, 8], slate][Math.floor(b.random() * 4)]
+      b.box(0, 3.62, d * 0.5 + 0.56, w, 0.47, 2.71, cloth)
+      for (let j = 0; j < 4; j++) {
+        const y = 3.24 * (1 + ((j * 7 + floors) % Math.max(1, floors - 1))) - 0.41
+        b.box((w * (j - 1.5)) / 4, y, d / 2 + 1.04, w * 0.23, 0.09, 1.85, cloth, 0, [0.28, 0, 0])
+      }
     }
   })
 }
@@ -172,13 +179,17 @@ function city(b) {
     }
   }
   row(-277, 137, -1, 18, 6)
-  row(175, 600, -1, 19, 7, 0, 25)
+  row(175, 600, -1, 22, 7, 0, 25)
   row(363, 610, -1, 53, 12, 2, 34)
   row(862, 1055, -1, 25, 6, 1)
+  row(896, 1020, 1, 21, 5, 1)
+  row(1380, 1455, -1, 28, 8, 2)
   row(1060, 1166, -1, 22, 10, 0)
   row(1118, 1329, 1, 22, 7, 0)
   row(1317, 1395, -1, 24, 10, 2)
   row(3025, 3380, -1, 64, 11, 0, 31)
+  row(1940, 2012, 1, 19, 10, 0)
+  row(2900, 2948, -1, 21, 6, 1)
   // Sainte Dévote chapel, campanile and cliff gardens.
   b.group(2, 1, -166, 0.48, () => {
     b.box(0, 7, 0, 12, 14, 17, stucco)
@@ -343,7 +354,7 @@ const activeBays = 4
 export const galleryLights = Array.from({ length: activeBays * 2 }, () => ({
   spot: { direction: [0, -1, 0], inner: 32, outer: 57, range: [7, 11] },
 }))
-const concrete = [0.57, 0.53, 0.48, 23]
+const concrete = [0.41, 0.36, 0.31, 23]
 const frame = [0.115, 0.12, 0.13, 8]
 
 // Cast the soffit separately so the side normals don't round its edges.
@@ -406,7 +417,7 @@ function ceiling(b) {
             [x - side * 0.29, 5.28],
             [x + side * 0.29, 5.07],
           ],
-          [1.32, 1.36, 1.43, 5],
+          [2.21, 1.45, 0.65, 5],
           d + dz - 0.8,
           d + dz + 0.8,
           1,
@@ -419,7 +430,7 @@ function ceiling(b) {
       for (const side of sides) {
         const x = side * lampOffset
         b.box(x, 5.33, 0, 2.77, 0.16, 0.71, ink)
-        for (const row of sides) b.box(x, 5.244, row * 0.146, 2.51, 0.055, 0.195, [2.52, 2.19, 1.68, 5])
+        for (const row of sides) b.box(x, 5.244, row * 0.146, 2.51, 0.055, 0.195, [2.52, 1.74, 0.94, 5])
       }
     })
   }
@@ -621,8 +632,8 @@ function promenade(b) {
     b,
     [
       [6.2, 0],
-      [6.2, 21.8],
-      [8.1, 21.8],
+      [6.2, 10.8],
+      [8.1, 10.8],
     ],
     stone,
     1906,
@@ -654,48 +665,58 @@ function promenade(b) {
         s + 2.51,
         1,
       )
-  for (const [a, z, side] of [
-    [26, 99, -1],
-    [165, 349, -1],
-    [456, 583, -1],
-    [784, 892, -1],
-    [947, 1032, 1],
-    [1106, 1155, -1],
-    [1401, 1471, 1],
-    [1904, 2010, 1],
-    [2083, 2292, 1],
-    [2340, 2426, 1],
-    [2511, 2602, 1],
-    [2690, 2760, -1],
-    [3012, 3210, -1],
-  ]) {
-    for (let s = a; s < z - 7; s += 9) {
-      if (circuit.stops.some((d) => Math.abs(s - d - 8) < 9) || Math.abs(at(s).curve) > 0.027) continue
-      const roll = -side * at(s).pitch
-      place(
-        b,
-        s,
-        side * (rail + 0.12),
-        () => {
-          const r = Math.floor(s / 30) % 2 === 0
-          b.box(0, 1.25, 0, 8.58, 1.07, 0.091, r ? red : ink, 0, [0, 0, roll])
-          lettering(
-            b,
-            r ? 'MONACO' : 'KESTREL',
-            0,
-            1.24,
-            0.058,
-            r ? 0.82 : 0.68,
-            r ? [2.52, 2.4, 2.3] : [2.26, 1.72, 0.59],
-            0,
-            roll,
-          )
-        },
-        0,
-        (-side * Math.PI) / 2,
-      )
-    }
-  }
+  // Sector colours follow the race weekend. Keep the artwork Rainline's.
+  const navy = [0.027, 0.023, 0.12, 8],
+    blue = [0.009, 0.12, 0.43, 8],
+    mint = [0.007, 0.39, 0.2, 8]
+  const gold = [0.99, 0.64, 0.008, 8],
+    ruby = [0.71, 0.008, 0.072, 8]
+  for (const [a, z, color, text] of [
+    [-165, 110, navy, 'KESTREL'],
+    [110, 174, ink, 'MONACO'],
+    [174, 466, ink, 'KESTREL'],
+    [466, 727, [0.012, 0.076, 0.17, 8], 'RAINLINE'],
+    [727, 910, ruby, 'CASINO'],
+    [910, 1066, mint, 'RAINLINE'],
+    [1066, 1135, blue, 'MONACO'],
+    [1135, 1328, ink, 'KESTREL'],
+    [1328, 1381, red, 'RAINLINE'],
+    [1381, 1479, blue, 'MONACO'],
+    [1900, 2015, [0.21, 0.02, 0.062, 8], 'RAINLINE'],
+    [2015, 2075, ink, 'MONACO'],
+    [2075, 2358, [0.018, 0.22, 0.07, 8], 'KESTREL'],
+    [2358, 2605, navy, 'RAINLINE'],
+    [2605, 2750, ink, 'MONACO'],
+    [2750, 2910, gold, 'KESTREL'],
+    [2910, 3030, ink, 'MONACO'],
+    [3030, 3172, navy, 'KESTREL'],
+  ])
+    for (const side of sides) boards(b, a, z, side, color, text, color === gold ? red : ivory)
+  // Two lane approach, crossings and the continuous line in the gallery.
+  for (const [a, z] of [
+    [190, 536],
+    [906, 1035],
+    [1330, 1364],
+    [1480, 1930],
+  ])
+    ribbon(
+      b,
+      [
+        [1.55, 0.039],
+        [1.68, 0.039],
+      ],
+      [0.68, 0.65, 0.6, 29],
+      a,
+      z,
+      1,
+    )
+  for (const s of [1492, 1590, 1694, 1800])
+    for (const x of [-1.6, 3])
+      place(b, s, x, () => {
+        b.box(0, 0.039, 0, 0.2, 0.01, 3.8, ivory)
+        for (const side of sides)
+          b.box(side * 0.34, 0.039, -1.5, 0.21, 0.01, 1.65, ivory, 0, [0, side * 0.5, 0])
+      })
 }
 function headland(b) {
   // The old town sits above the south side of Port Hercule.
@@ -717,6 +738,11 @@ function headland(b) {
     b.box(x, 51, z - 16, 24, 9, 5, stone)
     b.box(x, 55, z - 18.7, 22, 0.24, 0.14, warm)
     for (let j = 0; j < 4; j++) b.oval(x + 6 * j, 43 + 6 * b.random(), z - 26, 5, 4, 5, green, null, 7)
+  }
+  for (let x = -70; x < 450; x += 6) {
+    const z = 436 + Math.sin(x * 0.31) * 6
+    fan(b, 12, x, 29 + b.random() * 14, z, 26, 17 + b.random() * 10, b.random() * 0.75, 0, 1.05)
+    if ((x + 70) % 18 === 0) fan(b, 10, x, 48, z, 4, 8 + b.random() * 14, 0.24, 0, 0.82)
   }
   for (let x = 45; x < 190; x += 31) {
     b.box(x, 65, 461, 14, 22, 14, stucco)
@@ -745,15 +771,231 @@ export function monaco(b) {
   headland(b)
   pits(b, -202, 19, 1)
   stand(b, 54, 1, 5, false)
-  stand(b, 227, 1, 5, false)
-  stand(b, 875, -1, 4, false)
-  stand(b, 2351, 1, 8, false)
-  stand(b, 2518, -1, 6, false)
-  stand(b, 2691, 1, 7, false)
+  stand(b, 149, 1, 4, false, 8)
+  stand(b, 839, -1, 4, false, 10)
+  stand(b, 2280, 1, 3, false, 8)
+  stand(b, 2343, 1, 10, false, 8)
+  stand(b, 2518, -1, 7, false, 7)
+  stand(b, 2500, 1, 8, false, 8)
+  stand(b, 2691, 1, 9, false, 8)
   gantry(b, 61, 'MONACO', true)
   gantry(b, 357, 'KESTREL')
+  gantry(b, 577, 'RAINLINE')
   gantry(b, 956, 'MONACO')
-  gantry(b, 2160, 'KESTREL')
-  gantry(b, 2560, 'RAINLINE')
+  gantry(b, 2763, 'KESTREL')
+  gardens(b)
+  waterfront(b)
   markers(b)
+}
+
+// Plane trees and clipped pines crown the retaining walls above the port.
+// Raised canopies overhang the fence, leaving space for the chase camera.
+function gardens(b) {
+  for (const [a, z, side, setback, base, h, step] of [
+    [28, 105, 1, 8.5, 0, 13, 11],
+    [120, 158, -1, 9, 0, 16, 8],
+    [185, 582, -1, 8.4, 7.8, 11, 11],
+    [270, 566, 1, 9, 0, 10, 24],
+    [593, 729, -1, 9, 0, 13, 9],
+    [632, 756, 1, 10, 0, 9, 16],
+    [772, 810, -1, 8, 0, 11, 11],
+    [860, 1025, -1, 8.6, 0, 13, 13],
+    [1038, 1098, 1, 10, 0, 11, 9],
+    [1106, 1166, 1, 11, 0, 12, 10],
+    [1312, 1370, -1, 9, 0, 12, 12],
+    [1377, 1450, -1, 9, 0, 9, 13],
+    [1918, 2004, 1, 8, 10.6, 10, 12],
+    [2065, 2276, 1, 9, 0, 13, 10],
+    [2786, 2842, 1, 10, 0, 9, 11],
+    [2902, 2966, -1, 10, 0, 13, 12],
+    [2970, 3126, -1, 8.9, 0, 11, 18],
+    [3150, 3330, -1, 8, 0, 12, 10],
+  ]) {
+    for (let s = a; s < z; s += step + b.random() * 3) {
+      const p = point(s, side * setback, base)
+      const height = h * (0.89 + 0.4 * b.random())
+      const trunk = height * 0.55,
+        reach = height * 0.69
+      b.rod([p.x, p.y - 4, p.z], [p.x, p.y + trunk, p.z], 0.27, [0.23, 0.16, 0.108, 8], 0.14, 6)
+      for (let i = 0; i < 5; i++) {
+        const angle = i * 2.4 + s
+        const x = p.x + Math.sin(angle) * reach * 0.28,
+          z = p.z + Math.cos(angle) * reach * 0.28
+        const y = p.y + trunk + 2 * b.random()
+        b.rod([p.x, p.y + trunk * 0.64, p.z], [x, y, z], 0.13, [0.22, 0.14, 0.078, 8], 0.063, 5)
+        for (const rot of [angle, angle + 1.57])
+          fan(
+            b,
+            Math.floor(b.random() * 10),
+            x,
+            y - 0.78,
+            z,
+            reach,
+            reach * 0.69,
+            rot,
+            0.16,
+            0.88 + 0.65 * b.random(),
+          )
+      }
+      for (let i = 0; i < 3; i++) fan(b, 12, p.x, p.y - 0.15, p.z, 5.25, 3.8, s + i * 1.05, 0.05, 1.3)
+    }
+  }
+  // Beau Rivage has an arcade below the apartment terraces.
+  for (let s = 205; s < 605; s += 10)
+    place(
+      b,
+      s,
+      -6.18,
+      () => {
+        b.box(0, 3.72, 0, 8.46, 7.7, 0.12, stucco)
+        b.box(0, 2.1, 0.09, 6.28, 4.23, 0.1, slate)
+        b.cyl(0, 4.2, 0.09, 3.14, 0.11, slate, 3.14, [Math.PI / 2, 0, 0], 16)
+        for (const x of [-3.6, 3.6]) {
+          b.box(x, 2.04, 0.28, 0.7, 4.62, 0.45, ivory)
+          b.box(x, 4.31, 0.28, 1.08, 0.38, 0.53, stone)
+        }
+      },
+      0,
+      Math.PI / 2,
+    )
+  ribbon(
+    b,
+    [
+      [-6.04, 7.68],
+      [-6.04, 8.03],
+      [-12, 8.03],
+    ],
+    ivory,
+    198,
+    613,
+  )
+  for (let s = 1170; s <= 1220; s += 6) {
+    const p = point(s, 9, 0.48)
+    for (let j = 0; j < 2; j++) fan(b, 12 + j, p.x, p.y, p.z, 7, 5, -at(s).yaw + 1.1 + j * 0.74, 0, 1.35)
+  }
+  // Garden island outside the casino, with stepped beds and a fountain.
+  b.group(508, 40, -436, 0.4, () => {
+    b.cyl(0, -3, 0, 10, 6, stone, 10, null, 24)
+    b.cyl(0, 0.1, 0, 9.3, 0.5, green, 9.2, null, 24)
+    for (let j = 0; j < 20; j++) {
+      const a = (j * tau) / 20
+      b.oval(7.86 * Math.cos(a), 0.48, 7.86 * Math.sin(a), 1.27, 0.64, 1.35, j % 2 ? red : ivory, null, 8)
+    }
+    b.cyl(0, 0.6, 0, 5, 0.9, ivory, 5.2)
+    b.cyl(0, 1.08, 0, 4.78, 0.07, [0.06, 0.54, 0.66, 9])
+    b.cyl(0, 2.02, 0, 0.68, 2, stone, 0.42)
+    b.cyl(0, 3, 0, 0.41, 0.53, ivory, 2.36)
+    b.oval(0, 4.76, 0, 1.9, 1.9, 1.9, steel)
+  })
+}
+
+function waterfront(b) {
+  // Pedestrian crossings at the start, the descent to the hairpin and the pool.
+  for (const [s, name, tint] of [
+    [-64, 'RAINLINE', ink],
+    [83, 'KESTREL', [0.03, 0.026, 0.148, 8]],
+    [1127, 'MONACO', ivory],
+    [2411, 'RAINLINE', slate],
+    [2708, 'MONACO', ink],
+  ]) {
+    place(b, s, 0, () => {
+      for (const side of sides) {
+        b.box(6.6 * side, 2.8, 0, 0.41, 5.8, 2.9, steel)
+        b.box(0, 5.98, side * 1.62, 17, 1.73, 0.14, tint)
+        b.box(0, 7.82, side * 1.61, 17, 0.087, 0.11, steel)
+        for (let i = -8; i <= 8; i += 2) b.box(i, 7.22, side * 1.6, 0.062, 1.21, 0.08, steel)
+      }
+      b.box(0, 5.33, 0, 17, 0.44, 3.23, steel)
+      lettering(b, name, 0, 6.02, 1.72, 1.1, tint === ivory ? ink : ivory)
+    })
+  }
+  // Recessed entrance behind the hotel's sea-facing portico.
+  place(b, tunnel[0], 0, () => {
+    b.box(-7.12, 2.78, 0, 1.81, 5.68, 1.8, stone)
+    b.box(6.6, 2.78, 0, 1.26, 5.68, 1.8, stone)
+    b.box(0, 8.94, -1, 22, 2.72, 3.54, stucco)
+    for (let j = -5; j <= 5; j++) b.box(j * 1.83, 8.92, 0.8, 1.52, 1.87, 0.14, slate)
+    for (const y of [7.6, 10.22]) b.box(0, y, 0.76, 22.72, 0.24, 1.34, ivory)
+  })
+  // White parapet and the paired amber light runs over the harbour gallery.
+  ribbon(
+    b,
+    [
+      [-5.58, 0.4],
+      [-5.58, 1.62],
+      [-7.61, 1.62],
+    ],
+    stone,
+    ...tunnel,
+  )
+  ribbon(
+    b,
+    [
+      [-6.92, 1.53],
+      [-6.92, 3.17],
+      [-7.5, 3.17],
+    ],
+    slate,
+    ...tunnel,
+  )
+  for (const side of sides)
+    for (let s = 1482; s < 1900; s += 6)
+      place(b, s, side * 4.86, () => b.box(0, 5.14, 0, 0.3, 0.16, 1.15, [4.3, 1.95, 0.49, 5]))
+  // Quayside rescue cranes and mooring masts break up the skyline.
+  for (const [s, x, h] of [
+    [267, 12, 26],
+    [1351, -17, 20],
+    [2038, -14, 19],
+    [2296, -15, 22],
+    [2460, -16, 28],
+    [2669, -16, 24],
+    [2818, -17, 18],
+  ]) {
+    const yellow = [0.97, 0.49, 0.032, 8]
+    place(b, s, x, () => {
+      b.box(0, 1, 0, 3.4, 2.6, 7.4, yellow)
+      b.box(0, 2.9, 2, 2.51, 1.83, 2.5, slate)
+      const end = [0, h, -h * 0.64]
+      b.rod([0, 2, 0], end, 0.47, yellow, 0.24, 6)
+      b.rod([0, 2, 3], end, 0.081, ink, 0.081, 5)
+      b.rod(end, [0, h - 6, end[2]], 0.029, ink, 0.029, 5)
+      b.box(0, h - 6, end[2], 0.54, 0.72, 0.48, red)
+    })
+  }
+  // Solid quays support the recovery vehicles and the port grandstands.
+  for (const [a, z] of [
+    [1900, 2011],
+    [2120, 2280],
+    [2360, 2420],
+    [2490, 2590],
+    [2700, 2820],
+  ])
+    ribbon(
+      b,
+      [
+        [-7, -0.14],
+        [-20, -0.14],
+        [-20, -6],
+      ],
+      stone,
+      a,
+      z,
+      1,
+    )
+  for (const [a, end] of [
+    [1960, 2280],
+    [2330, 2450],
+    [2480, 2770],
+  ]) {
+    for (let s = a; s < end; s += 9 + b.random() * 6) {
+      const h = 11 + 20 * b.random()
+      place(b, s, -24 - b.random() * 13, () => {
+        b.cyl(0, h / 2, 0, 0.107, h, ivory, 0.046, null, 5)
+        b.rod([0, h, 0], [0, 2, 7], 0.02, steel, 0.02, 4)
+        b.box(0, h * 0.72, 0, 0.074, 0.073, 4.8, ivory)
+        b.box(0, h - 1, 1.25, 0.04, 1.41, 2.5, red)
+        b.box(0, h - 1.37, 1.25, 0.06, 0.71, 2.5, ivory)
+      })
+    }
+  }
 }

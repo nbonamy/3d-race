@@ -190,3 +190,29 @@ export function point(s, offset = 0, height = 0) {
   const { x, y, z, yaw } = at(s)
   return new Vector3(x + offset * Math.cos(yaw), y + height, z + offset * Math.sin(yaw))
 }
+
+// Outside runoffs at Monza. Each trap is defined by the start of the flare,
+// full width, end of the trap and return to the standard verge, in metres.
+export const runoffs = [
+  [-1, 540, 620, 626, 653, 20],
+  [1, 649, 704, 748, 864, 24],
+  [-1, 895, 1120, 1570, 1760, 26],
+  [1, 1740, 1825, 1837, 1867, 21],
+  [-1, 1866, 1932, 1970, 2040, 23],
+  [-1, 2050, 2210, 2330, 2430, 35],
+  [-1, 2440, 2570, 2650, 2790, 33],
+  [1, 3550, 3635, 3650, 3700, 26],
+  [-1, 3670, 3730, 3750, 3810, 24],
+  [1, 3790, 3880, 3980, 4130, 25],
+  [-1, 4690, 4820, 5000, 5250, 40],
+]
+export function barrier(s, side) {
+  if (circuit.id !== 'monza') return rail
+  const d = wrap(s)
+  for (const [sign, a, b, c, e, width] of runoffs) {
+    if (side !== sign || d <= a || d >= e) continue
+    const t = Math.min(1, (d - a) / (b - a), (e - d) / (e - c))
+    return rail + (width - rail) * t * t * (3 - 2 * t)
+  }
+  return rail
+}

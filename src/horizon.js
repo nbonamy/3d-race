@@ -48,7 +48,7 @@ const stormDeck = `vec3 atmosphere(vec3 d){
   c+=vec3(1.,.694,.395)*3.8*veilLight*(1.-smoothstep(.006,.0085,flare));
   c+=vec3(.18,.22,.295)*smoothstep(.38,.93,h);
 `
-const mountains = (sunny = false) => `
+const mountains = (sunny, id) => `
   if(h>.31)return c;
   vec2 bearing=normalize(d.xz);
   for(int i=0;i<4;i++){
@@ -59,6 +59,7 @@ const mountains = (sunny = false) => `
     float peaks=cloudBank(a*2.35+rock*.104);
     float ridge=-.032+.144*crest+.03*rock-j*.032-.088*west;
     ridge+=.098*peaks*exp(-j*.67)+.006*noise(a*25.)+.002*noise(a*121.);
+    ${id === 'monaco' ? 'ridge*=smoothstep(-.25,.25,-bearing.y-.58*bearing.x);' : ''}
     // The crags run downhill. Use a radial displacement to keep their
     // horizontal and vertical axes independent at every bearing.
     vec2 rockUV=bearing*(42.+h*23.)+j*19.;
@@ -80,12 +81,8 @@ const mountains = (sunny = false) => `
   return c;
 }`
 
-export const horizon = clouds + stormDeck + mountains()
-
 // Clear Mediterranean daylight with broken cumulus above a pale mountain haze.
-export const daylight =
-  clouds +
-  `
+const day = `
 vec3 atmosphere(vec3 d){
   float h=max(.0,d.y);
   vec2 p=d.xz/(.12+h);
@@ -98,5 +95,8 @@ vec3 atmosphere(vec3 d){
   vec3 c=mix(vec3(.91,1.31,1.84),vec3(.055,.292,.78),smoothstep(.0,.52,h));
   c=mix(c,vec3(1.98,2.14,2.25)*(.55+.84*swell),edge);
   c+=vec3(1.,.865,.57)*(.28*west+.056/(.013+sunDist)+8.*(1.-smoothstep(.008,.015,sunDist)));
-` +
-  mountains(true)
+`
+export function sky(sunny, id) {
+  const skyline = id === 'monza' ? 'return c; }' : mountains(sunny, id)
+  return clouds + (sunny ? day : stormDeck) + skyline
+}

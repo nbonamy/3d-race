@@ -1,6 +1,6 @@
 import { PlaneGeometry } from 'three'
-import { length, point, at, circuit, rail } from '../track.js'
-import { lettering } from '../lettering.js'
+import { length, point, at, circuit, rail, barrier } from '../track.js'
+import { lettering, wrapLettering } from '../lettering.js'
 export const ink = [0.026, 0.036, 0.056, 8],
   steel = [0.28, 0.32, 0.37, 9],
   ivory = [0.87, 0.86, 0.81, 8],
@@ -45,8 +45,20 @@ export function stand(b, s, side, n, roof = true, offset = rail + 1) {
       () => {
         b.box(0, 1.38, 0, 12, 2.86, 10.6, steel)
         b.box(0, 1.38, 5.36, 12, 1.58, 0.22, ink)
-        if (i % 2 === 0) lettering(b, 'RAINLINE', 0, 1.34, 5.49, 1.02, ivory)
-        else lettering(b, 'KESTREL', 0, 1.34, 5.49, 0.89, [2.8, 1.93, 0.48])
+        if (i % 3 === 0) {
+          const italy = circuit.id === 'monza'
+          for (let j = 0; j < 3; j++)
+            b.box(
+              (j - 1) * 1.5,
+              2.1,
+              5.51,
+              1.5,
+              1.45,
+              0.05,
+              italy ? [[0.01, 0.36, 0.15, 8], ivory, red][j] : ivory,
+            )
+          if (!italy) b.box(0, 2.46, 5.55, 4.5, 0.73, 0.05, red)
+        } else b.box(0, 2.27, 5.5, 12, 0.1, 0.07, steel)
         b.box(0, 5.9, -4.88, 12, 7, 0.54, ink)
         panel(b, 3, 0, 6.1, 0.07, 12, 12, 8, 8, [1.72, 1.71, 1.64], -0.98)
         for (const x of [-5.87, 5.87]) {
@@ -67,7 +79,7 @@ export function stand(b, s, side, n, roof = true, offset = rail + 1) {
     )
 }
 export function gantry(b, s, label, lights = false) {
-  const span = rail + 0.77
+  const span = Math.max(barrier(s, -1), barrier(s, 1)) + 0.77
   place(b, s, 0, () => {
     for (const side of sides) {
       b.box(side * span, 3.2, 0, 0.42, 6.45, 0.82, steel)
@@ -101,7 +113,7 @@ export function markers(b) {
     const room = s - (circuit.stops[i - 1] ?? -300)
     for (const d of street ? [100, 50] : [200, 150, 100, 50]) {
       if (room < d + 40) continue
-      place(b, s - d, side * (rail + 0.13), () => {
+      place(b, s - d, side * (barrier(s - d, side) + 0.13), () => {
         b.box(0, 1.29, -0.15, 0.09, 2.58, 0.115, ink)
         b.box(-side * 0.29, 2.36, 0.1, 1.53, 0.92, 0.08, [1.85, 1.9, 1.99, 8])
         lettering(b, String(d), -side * 0.29, 2.36, 0.16, 0.55, ink)
@@ -112,7 +124,7 @@ export function markers(b) {
         place(
           b,
           s + 5 + k * 3,
-          side * (rail + 0.04),
+          side * (barrier(s + 5 + k * 3, side) + 0.04),
           () => {
             b.box(0, 1.48, 0, 0.86, 1.07, 0.08, ink)
             for (const sign of sides)
@@ -129,25 +141,60 @@ export function markers(b) {
   }
 }
 export function fence(b, start, end, side, h = 3.15) {
-  const edge = side * (rail + 0.19)
   for (let s = start; s < end; s += 5) {
+    const edge = side * (barrier(s, side) + 0.19)
     const a = point(s, edge, 0.69),
       top = point(s, edge, h)
+    // Subdivided bays follow the tight kinks without cutting across the armco.
+    const wire = new PlaneGeometry(1, 1, 4, 1)
+    const { position, uv } = wire.attributes
+    for (let i = 0; i < position.count; i++) {
+      const u = uv.getX(i),
+        v = uv.getY(i)
+      const d = Math.min(end, s + 5 * u)
+      const p = point(d, side * (barrier(d, side) + 0.19), 0.8 + (h - 0.8) * v)
+      position.setXYZ(i, p.x, p.y, p.z)
+      uv.setXY(i, (2912 + 144 * u) / 3072, (16 + 96 * v) / 1024)
+    }
+    wire.computeVertexNormals()
+    b.emit(wire, [0.19, 0.21, 0.23, 25])
     b.rod(a.toArray(), top.toArray(), 0.049, steel, 0.045, 5)
     b.rod(top.toArray(), point(s, edge - side * 0.42, h + 0.63).toArray(), 0.047, steel, 0.04, 5)
   }
   for (const y of [1.32, h - 0.81, h, h + 0.63]) {
-    const x = edge - (y > h ? side * 0.42 : 0)
-    ribbon(
-      b,
-      [
-        [x, y],
-        [x, y + 0.035],
-      ],
+    b.patch(
+      1,
+      Math.ceil((end - start) / 2),
+      (u, v) => {
+        const s = start + (end - start) * v
+        return point(s, side * (barrier(s, side) + (y > h ? -0.23 : 0.19)), y + 0.033 * u).toArray()
+      },
       steel,
-      start,
-      end,
-      3,
+    )
+  }
+}
+
+// Continuous vinyl follows both elevation and the outside of each corner.
+// The printed face is kept just proud of the corrugated crash barrier.
+export function boards(b, start, end, side, color, label, tint = ivory) {
+  const height = circuit.id === 'monaco' ? 1.07 : 1.16
+  const face = (s, y, d) => point(s, side * (barrier(s, side) - d), y).toArray()
+  b.patch(
+    1,
+    Math.ceil((end - start) * 2),
+    (u, v) => face(start + (end - start) * v, -0.035 + u * (height + 0.035), 0.165),
+    color,
+  )
+  for (let s = start + 4; s < end - 3; s += 8) {
+    if (at(s).curve * side > 0.031) continue
+    const width = label === 'KESTREL' ? 5.85 : 4.95
+    wrapLettering(
+      b,
+      label,
+      (u, v) => face(s + side * (0.5 - u) * width, height * (0.09 + 0.82 * v), 0.2),
+      tint,
+      10,
+      1,
     )
   }
 }

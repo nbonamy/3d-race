@@ -13,9 +13,9 @@ export function lettering(b, text, x, y, z, height, mat, pitch = 0, roll = 0) {
 }
 
 // Lay vinyl against an existing curved panel in its own local coordinates.
-export function wrapLettering(b, text, surface, mat) {
+export function wrapLettering(b, text, surface, mat, cols = 16, rows = 6) {
   const area = markings[text]
-  const g = new PlaneGeometry(1, 1, 16, 6)
+  const g = new PlaneGeometry(1, 1, cols, rows)
   const { uv, position } = g.attributes
   for (let n = 0; n < uv.count; n++) {
     const u = uv.getX(n),

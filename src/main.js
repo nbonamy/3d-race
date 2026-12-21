@@ -3,7 +3,7 @@ import { lightGallery } from './circuits/harbour.js'
 import { createEngine } from '@nbonamy/3d'
 import { Vector3, Matrix4 } from 'three'
 import { setupPicker, bestLap, recordKey, resolveWeather, updateCourse } from './selection.js'
-import { selectCircuit, circuit, shelter, at, point, angle, rail } from './track.js'
+import { selectCircuit, circuit, shelter, at, point, angle, barrier } from './track.js'
 import { world } from './world.js'
 import { vehicle, positionCar, park, mountPod } from './car.js'
 import { shutterFraction } from './ride.js'
@@ -296,11 +296,12 @@ function follow(dt) {
   camera.position.x -= sway * Math.cos(road.yaw)
   camera.position.z -= sway * Math.sin(road.yaw)
   // Account for the corner's sagitta behind the car, especially on the hairpin.
-  const behind = at(race.s - d * Math.cos(yaw - road.yaw))
+  const cameraS = race.s - d * Math.cos(yaw - road.yaw)
+  const behind = at(cameraS)
   const lateral =
     (camera.position.x - behind.x) * Math.cos(behind.yaw) +
     (camera.position.z - behind.z) * Math.sin(behind.yaw)
-  const correction = clamp(lateral, -rail + 0.6, rail - 0.6) - lateral
+  const correction = clamp(lateral, -barrier(cameraS, -1) + 0.6, barrier(cameraS, 1) - 0.6) - lateral
   camera.position.x += correction * Math.cos(behind.yaw)
   camera.position.z += correction * Math.sin(behind.yaw)
   camera.position.y += height - road.pitch * d * Math.cos(yaw - road.yaw)

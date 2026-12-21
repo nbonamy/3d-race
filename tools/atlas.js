@@ -135,6 +135,23 @@ function paintAtlas() {
     ctx.restore()
   }
   paintLettering(ctx)
+  // Galvanised catch fencing in the spare gutter after the last sign.
+  ctx.save()
+  ctx.translate(2912, 912)
+  ctx.beginPath()
+  ctx.rect(0, 0, 144, 96)
+  ctx.clip()
+  ctx.lineWidth = 0.9
+  ctx.strokeStyle = '#fff'
+  ctx.beginPath()
+  for (let x = -96; x <= 240; x += 9) {
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x + 96, 96)
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x - 96, 96)
+  }
+  ctx.stroke()
+  ctx.restore()
   return { image: canvas.toDataURL(), markings }
 }
 

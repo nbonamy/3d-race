@@ -89,5 +89,6 @@ export function wheelHeight(s, x, kerb = kerbContact(s, x)) {
     return (street ? 0.048 : 0.062) * kerb * (0.93 + 0.07 * wave)
   }
   if (circuit.id === 'monaco') return 0
+  if (circuit.id === 'monza') return -0.005 + 0.012 * Math.sin(5.5 * s + 2 * x)
   return -0.005 - 0.013 * Math.max(0, d - 7.6) + 0.012 * Math.sin(5.5 * s + 2 * x)
 }

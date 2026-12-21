@@ -2,14 +2,14 @@ import { roadHeight, hasKerb } from './pavement.js'
 import { village } from './village.js'
 import { lensCapacity } from './lens.js'
 import { capacity } from './spray.js'
-import { horizon, daylight } from './horizon.js'
+import { sky } from './horizon.js'
 import { lettering } from './lettering.js'
 import { createModelBuilder } from '@nbonamy/3d'
 import { grove } from './grove.js'
 import { monaco, galleryLights } from './circuits/harbour.js'
 import { monza } from './circuits/park.js'
 import { ribbon as strip } from './circuits/raceway.js'
-import { circuit, length, at, point, halfWidth, rail } from './track.js'
+import { circuit, length, at, point, halfWidth, barrier } from './track.js'
 import { buildCar } from './car.js'
 
 const white = [0.87, 0.91, 0.94, 9],
@@ -75,29 +75,39 @@ function road(b) {
         ],
         [0.147, 0.149, 0.061, 0],
       )
+    const guard = (pairs, mat) =>
+      b.patch(
+        pairs.length - 1,
+        Math.ceil(length / 1.5),
+        (u, v) => {
+          const [dx, y] = pairs[Math.round(u * (pairs.length - 1))]
+          return point(v * length, side * (barrier(v * length, side) + dx), y).toArray()
+        },
+        mat,
+      )
     // Corrugated galvanized barrier, with a bright lip above each recessed fold.
     for (let j = 0; j < 4; j++) {
       const y = 0.115 + j * 0.185
-      edge(
+      guard(
         [
-          [rail, y],
-          [rail - 0.087, y + 0.08],
-          [rail - 0.088, y + 0.107],
+          [0, y],
+          [-0.087, y + 0.08],
+          [-0.088, y + 0.107],
         ],
         [0.166, 0.175, 0.202, 9],
       )
-      edge(
+      guard(
         [
-          [rail - 0.088, y + 0.107],
-          [rail, y + 0.185],
+          [-0.088, y + 0.107],
+          [0, y + 0.185],
         ],
         [0.255, 0.256, 0.269, 3],
       )
     }
-    edge(
+    guard(
       [
-        [rail, 0.854],
-        [rail + 0.149, 0.854],
+        [0, 0.854],
+        [0.149, 0.854],
       ],
       zinc,
     )
@@ -111,10 +121,10 @@ function road(b) {
         [0.235, 0.206, 0.155, 0],
       )
     for (let i = 0; i < length; i += 6) {
-      const p = point(i, side * (rail + 0.15), 0.3)
+      const p = point(i, side * (barrier(i, side) + 0.15), 0.3)
       b.box(...p.toArray(), 0.16, 0.83, 0.16, ink)
       if (i % 36 === 0) {
-        const q = point(i, side * rail, 0.88)
+        const q = point(i, side * barrier(i, side), 0.88)
         b.box(...q.toArray(), 0.116, 0.072, 0.078, side < 0 ? [0.8, 0.08, 0.008, 5] : [0.5, 0.57, 0.65, 5])
       }
     }
@@ -144,7 +154,7 @@ function road(b) {
             [7.55, 0.058],
             [7.68, 0],
           ],
-          i % 6 ? paint : red,
+          circuit.id === 'monza' ? [red, paint, [0.018, 0.38, 0.14, 29]][(i / 3) % 3] : i % 6 ? paint : red,
           i,
           i + 2.98,
         )
@@ -357,14 +367,14 @@ export function world(cars, rotors, guide, sunny = false) {
       ...(!original && { facades: 'facades.png' }),
       ...(!sunny && { sprite: 'mist.png' }),
     },
-    sky: sunny ? daylight : horizon,
+    sky: sky(sunny, circuit.id),
     aperture: 0,
     atmosphere: { cover: sunny ? 0.14 : 0.67, offset: 0.26 },
     environment: { center: street ? [171, 9, -126] : [0, 4, -54], exclude: 24, resolution: 512, far: 500 },
     lighting: {
       sun: sunny ? [-0.71, 0.83, -0.44] : [-0.48, 0.074, -1],
       sunlight: sunny ? [2.48, 2.23, 1.81] : [0.24, 0.151, 0.121],
-      ambient: sunny ? 0.79 : street ? 0.62 : 0.405,
+      ambient: sunny ? (original ? 0.79 : 0.61) : street ? 0.62 : 0.405,
       skyTint: sunny ? [0.82, 0.91, 1.14] : [0.57, 0.608, 0.74],
       exposure: sunny ? 0.88 : 0.9,
       lamps: Array.from({ length: 4 + lamps.length }, () => [0, 0, 0]),
@@ -402,7 +412,7 @@ export function world(cars, rotors, guide, sunny = false) {
         },
       },
       haze: sunny
-        ? { color: [0.569, 0.746, 0.93], density: 0.00195, sunGlow: 0.18 }
+        ? { color: [0.569, 0.746, 0.93], density: original ? 0.00195 : 0.00118, sunGlow: 0.18 }
         : {
             color: [0.044, 0.066, 0.108],
             density: street ? 0.00365 : original ? 0.0066 : 0.0047,

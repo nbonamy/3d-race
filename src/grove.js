@@ -21,19 +21,20 @@ function limb(b, path) {
   b.emit(geo, [0.087, 0.059, 0.041, 8])
 }
 
+export function fan(b, id, x, y, z, w, h, rot, pitch, shade) {
+  const g = new PlaneGeometry(w, h)
+  const uv = g.attributes.uv
+  for (let n = 0; n < 4; n++)
+    uv.setXY(n, ((id % 8) + uv.getX(n)) / 8, 1 - 0.375 * (Math.floor(id / 8) + 1 - uv.getY(n)))
+  g.translate(0, h / 2, 0)
+    .rotateX(pitch)
+    .rotateY(rot)
+    .translate(x, y, z)
+  b.emit(g, [shade, shade, shade * 0.95, 25])
+}
+
 export function grove(b) {
   const rand = b.random
-  function fan(id, x, y, z, w, h, rot, pitch, shade) {
-    const g = new PlaneGeometry(w, h)
-    const uv = g.attributes.uv
-    for (let n = 0; n < 4; n++)
-      uv.setXY(n, ((id % 8) + uv.getX(n)) / 8, 1 - 0.375 * (Math.floor(id / 8) + 1 - uv.getY(n)))
-    g.translate(0, h / 2, 0)
-      .rotateX(pitch)
-      .rotateY(rot)
-      .translate(x, y, z)
-    b.emit(g, [shade, shade, shade * 0.95, 25])
-  }
   function plant(i, d, h, type) {
     const { x, y, z } = point(i, d, -0.002 * d * d - 0.36)
     const shade = 0.5 + rand() * 0.63,
@@ -70,8 +71,9 @@ export function grove(b) {
         const w = h * (0.255 + 0.31 * rand()),
           height = h * (0.22 + 0.16 * rand())
         const tint = shade * (0.77 + 0.37 * rand())
-        fan(Math.floor(rand() * 10), ex, endY, ez, w, height, a, 0.12 + rand() * 0.48, tint)
+        fan(b, Math.floor(rand() * 10), ex, endY, ez, w, height, a, 0.12 + rand() * 0.48, tint)
         fan(
+          b,
           Math.floor(rand() * 10),
           ex,
           endY,
@@ -89,6 +91,7 @@ export function grove(b) {
       const w = cypress ? h * (0.12 + rand() * 0.092) : h * 1.64
       for (let k = 0; k < 3; k++)
         fan(
+          b,
           (cypress ? 10 : 12) + (k % 2),
           x,
           y,
@@ -118,6 +121,7 @@ export function grove(b) {
       const d = side * (8.3 + rand() * 2.2)
       const { x, y, z } = point(i, d, -0.064)
       fan(
+        b,
         14 + Math.floor(rand() * 2),
         x,
         y,

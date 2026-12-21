@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Triangle } from 'three'
 import { createModelBuilder } from '@nbonamy/3d'
-import { selectCircuit, point, length, rail } from '../src/track.js'
+import { selectCircuit, point, length, barrier } from '../src/track.js'
 import { monaco } from '../src/circuits/harbour.js'
 import { monza } from '../src/circuits/park.js'
 // Bucket one-metre samples so each scenery triangle is only tested against
@@ -13,11 +13,14 @@ for (const [id, build] of Object.entries({ monaco, monza }))
     const b = createModelBuilder(1, { seed: 67 })
     const sample = new Map()
     const key = (x, z) => Math.floor(x / 8) + 4096 * Math.floor(z / 8)
-    const width = rail - 1.07
     for (let s = 0; s < length; s++) {
-      for (let offset = -width; offset <= width + 0.01; offset += width / Math.ceil(width)) {
+      const left = barrier(s, -1) - 1.07,
+        right = barrier(s, 1) - 1.07
+      const count = Math.ceil(left + right)
+      for (let i = 0; i <= count; i++) {
+        const offset = ((left + right) * i) / count - left
         // Allow signboards over the last metre near each guardrail.
-        const h = Math.abs(offset) > rail - 1.75 ? 1.42 : 3.21
+        const h = Math.abs(offset) > barrier(s, Math.sign(offset)) - 1.75 ? 1.42 : 3.21
         const p = point(s, offset, 0.15 + h / 2)
         const k = key(p.x, p.z)
         if (!sample.has(k)) sample.set(k, [])
