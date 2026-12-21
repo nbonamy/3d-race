@@ -142,6 +142,15 @@ test('Sepang drops towards Turn 3 then doubles back around the umbrella at Turn 
   assert.ok(Math.cos(at(4620).yaw - at(5065).yaw) < -0.98)
 })
 
+test('Shanghai tightens through the first spiral and opens onto the kilometre straight', () => {
+  selectCircuit('shanghai')
+  assert.equal(length, 5451)
+  assert.ok(at(538).y - at(754).y > 8)
+  assert.ok(at(424).curve > 0 && at(699).curve > at(423).curve * 2 && at(768).curve < -0.02)
+  assert.ok(at(3260).curve > 0 && at(4698).curve > 0.05)
+  assert.ok(Math.cos(at(3598).yaw - at(4523).yaw) > 0.999)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
@@ -227,4 +236,16 @@ test('both cars, their ghosts and the TV Pod share the banking at Zandvoort', as
         assert.ok(right().transformDirection(mat).dot(lane) > 0.999)
       assert.ok(right().applyQuaternion(pod.quaternion).dot(lane) > 0.999)
     }
+})
+
+test('Shanghai paddock lake and route share the modern timing line', async () => {
+  const { water, origin } = JSON.parse(
+    await readFile(new URL('../public/maps/shanghai.json', import.meta.url)),
+  )
+  assert.deepEqual(origin, circuits.find((c) => c.id === 'shanghai').survey.origin)
+  selectCircuit('shanghai')
+  const lake = lakes(water, -2.81)
+  const { x, z } = point(63, 132)
+  assert.ok(lake.contains(x, z))
+  for (let s = 0; s < length; s += 5) assert.equal(lake.contains(at(s).x, at(s).z), false)
 })

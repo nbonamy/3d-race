@@ -1080,6 +1080,10 @@ body:not(.paused) #break,
     linear-gradient(#14295c, #14295c) top left / 47% 54% no-repeat,
     repeating-linear-gradient(#d41927 0 7.142%, white 7.142% 14.286%);
 }
+[data-track='shanghai'] .course i,
+.flag.shanghai {
+  background: radial-gradient(circle at 23% 32%, #ffe431 0 11%, transparent 12%), #de2316;
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:

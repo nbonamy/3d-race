@@ -12,6 +12,7 @@ import hungaroring from './layouts/hungaroring.json' with { type: 'json' }
 import mexico from './layouts/mexico.json' with { type: 'json' }
 import miami from './layouts/miami.json' with { type: 'json' }
 import sepang from './layouts/sepang.json' with { type: 'json' }
+import shanghai from './layouts/shanghai.json' with { type: 'json' }
 
 // The picker needs only the plan. Load buildings, terrain and landmarks when
 // the driver starts a run. Distances are measured from the timing line.
@@ -821,6 +822,65 @@ export const calendar = [
       [1, 3390, 3559, 3578, 3689, 44],
       [-1, 3680, 3840, 3966, 4069, 54, 'gravel'],
       [1, 4651, 4842, 4896, 5123, 57, 'gravel'],
+    ],
+  },
+  {
+    id: 'shanghai',
+    name: 'Shanghai',
+    country: 'China',
+    survey: shanghai,
+    load: () => import('./venues/shanghai.js'),
+    length: 5451,
+    halfWidth: 7.13,
+    rail: 10.02,
+    smoothing: 11,
+    geography: true,
+    banks: [
+      [319, 458, 572, 705, -2.6],
+      [3116, 3261, 3429, 3574, -5.2],
+    ],
+    levels: [
+      [0, 0],
+      [227, 0.64],
+      [424, 3.98],
+      [528, 5.69],
+      [605, 4.71],
+      [739, -3.19],
+      [875, -3.6],
+      [1143, -1.02],
+      [1443, 1.14],
+      [1545, 0.03],
+      [1813, -2.32],
+      [1973, -2.45],
+      [2194, 1.46],
+      [2277, 1.84],
+      [2457, 0.4],
+      [2672, -1.42],
+      [2906, -0.61],
+      [3053, -1.44],
+      [3195, -1.15],
+      [3410, 0.25],
+      [3904, 1.49],
+      [4567, -0.81],
+      [4687, -1.3],
+      [4841, -1.65],
+      [5091, 0.03],
+      [5451, 0],
+    ],
+    stops: [409, 658, 757, 1454, 1791, 2207, 2403, 2527, 3011, 3110, 4636, 5047],
+    runoffs: [
+      [-1, 295, 430, 503, 585, 49, 'gravel'],
+      [-1, 585, 645, 652, 711, 36],
+      [1, 726, 817, 865, 968, 28],
+      [-1, 1081, 1265, 1294, 1393, 42, 'gravel'],
+      [-1, 1393, 1481, 1530, 1682, 51, 'gravel'],
+      [1, 1707, 1832, 1955, 2096, 61, 'gravel'],
+      [-1, 2104, 2268, 2318, 2417, 51, 'gravel'],
+      [1, 2363, 2446, 2599, 2711, 48, 'gravel'],
+      [1, 2892, 3030, 3043, 3105, 39],
+      [-1, 3068, 3178, 3362, 3570, 59, 'gravel'],
+      [-1, 4533, 4688, 4738, 4860, 64],
+      [1, 4931, 5065, 5109, 5226, 39, 'gravel'],
     ],
   },
 ]

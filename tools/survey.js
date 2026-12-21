@@ -39,7 +39,8 @@ const grid = {
 }
 // Some files start at the historic line. Timing fractions are from
 // F1TrackViewer's FastF1 session markers, matched to this outline revision.
-const timing = { 'es-1991': 0.032, 'gb-1948': 0.53798 }
+const timing = { 'cn-2004': 0.9469, 'es-1991': 0.032, 'gb-1948': 0.53798 }
+let origin
 if (timing[id]) {
   const d = [0]
   for (const [i, [x, z]] of points.entries()) {
@@ -52,6 +53,8 @@ if (timing[id]) {
   const next = points[j % points.length]
   const start = points[j - 1].map((c, k) => round(c + (next[k] - c) * t))
   const [x0, z0] = start
+  // Use the same timing origin for the independently loaded shoreline and buildings.
+  origin = [lon + x0 / (111195 * Math.cos((lat * Math.PI) / 180)), lat - z0 / 111195]
   points = [start, ...points.slice(j), ...points.slice(0, j)].map(([x, z]) => [round(x - x0), round(z - z0)])
   grid.left = round(grid.left - x0)
   grid.right = round(grid.right - x0)
@@ -59,7 +62,7 @@ if (timing[id]) {
   grid.bottom = round(grid.bottom - z0)
 }
 for (const [part, data] of [
-  ['layouts', { id, points }],
+  ['layouts', { id, origin, points }],
   ['venues', grid],
 ]) {
   await writeFile(

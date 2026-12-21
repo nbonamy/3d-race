@@ -24,6 +24,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Mexico City](http://127.0.0.1:5187/?circuit=mexico) | 4.304 km | A long sprint into Turn 1, the high-speed Esses and the stadium chicane |
 | [Miami](http://127.0.0.1:5187/?circuit=miami) | 5.412 km | A stadium loop, yacht club and rising chicane under the Turnpike ramps |
 | [Sepang](http://127.0.0.1:5187/?circuit=sepang) | 5.543 km | Twin straights around the umbrella grandstand and the uphill exit from Turn 9 |
+| [Shanghai](http://127.0.0.1:5187/?circuit=shanghai) | 5.451 km | Tightening first turn, twin sky bridges and the long banked sweep onto the back straight |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -97,5 +98,6 @@ The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.e
 - [Mexico City](https://www.formula1.com/en/racing/2026/mexico) uses the [Mexican GP map](https://www.mexicogp.mx/mapa/) and [stadium seating plan](https://www.mexicogp.mx/boxes-estadio-gnp-seguros/?IDM=LANG_EN) with [mapped grandstand footprints](public/maps/mexico.json).
 - [Miami](https://www.formula1.com/en/racing/2026/miami) uses [the FIA’s 2026 Miami map](https://www.fia.com/sites/default/files/final_2026_media_kit.pdf#page=10) and the [organiser’s five-level yacht club dimensions](https://f1miamigp.com/news/press-release/miami-reveals-msc-yacht-club/).
 - [Sepang](https://www.formula1.com/en/racing/2026/bahrain) uses [Sepang’s architecture guide](https://www.sepangcircuit.com/architecture) and the [2026 circuit plan](https://gpdestinations.com/wp-content/uploads/2026/09/2026-Bahrain-GP-in-Malaysia-Information-Booklet.pdf#page=10).
+- [Shanghai](https://www.formula1.com/en/racing/2026/china) follows the [FIA circuit plan](https://www.fia.com/sites/default/files/media_kit-formula_1_heineken_chinese_grand_prix_2026.pdf#page=12) and [Tilke’s architectural overview](https://tilke.de/wp-content/uploads/2025/05/2025-Tilke-Portfolio-Architecture-LQ-1.pdf#page=32).
 
 Shorelines and building footprints are separate [map extracts](public/maps) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file names its source and origin. Run `node tools/geography.js melbourne` to regenerate the [Albert Park shoreline](public/maps/melbourne.json).
