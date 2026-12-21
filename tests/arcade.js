@@ -90,7 +90,18 @@ try {
     await drive()
     assert.equal(submissions.length, 0)
     assert.ok(await page.evaluate(() => document.body.classList.contains('finished')))
-  } else await page.keyboard.press('Escape')
+  } else {
+    await drive()
+    assert.ok(await page.isVisible('#claim'))
+    await page.evaluate(() => {
+      for (let i = 0; i < 75; i++) window.tick()
+    })
+    assert.ok(!(await page.isVisible('#claim')))
+    await page.keyboard.press('r')
+    await page.evaluate(() => window.tick())
+    assert.equal(await page.textContent('#best'), '–:––.–––')
+    await page.keyboard.press('Escape')
+  }
   assert.equal(await page.textContent('#selection'), 'Game selection')
   assert.ok(
     await page.evaluate(() => {
@@ -102,47 +113,94 @@ try {
     }),
   )
   await shot(stage ? 'stage-finish' : 'pause')
-  await tap('#showRecords')
-  await wait(() => document.querySelector('#scores').textContent.includes('unavailable'))
-  offline = false
-  await tap('#scores button')
-  await wait(
-    () =>
-      !document.querySelector('#scores').textContent.includes('Loading') &&
-      !document.querySelector('#scores button:only-child'),
-  )
-  await page.focus('#initials')
-  await page.keyboard.type('tst')
-  assert.equal(await page.inputValue('#initials'), 'TST')
-  await page.keyboard.press('Enter')
-  assert.equal(await page.textContent('#saveRuns'), 'Stop saving')
   if (!stage) {
+    await tap('#showRecords')
+    await wait(() => document.querySelector('#scores').textContent.includes('unavailable'))
+    offline = false
+    await tap('#scores button')
+    await wait(
+      () =>
+        !document.querySelector('#scores').textContent.includes('Loading') &&
+        !document.querySelector('#scores button:only-child'),
+    )
+    await page.focus('#initials')
+    await page.keyboard.type('tst')
+    await page.keyboard.press('Enter')
+    assert.equal(await page.textContent('#saveRuns'), 'Stop saving')
     await tap('#closeRecords')
     await tap('#resume')
     await page.evaluate(() => window.tick())
+    assert.equal(submissions.length, 0)
     await drive()
     assert.equal(await page.textContent('#lap'), 'LAP 02')
     assert.equal(await page.evaluate(() => document.body.classList.contains('paused')), false)
-    assert.ok(await page.evaluate(() => Number(localStorage.getItem('rainline:brume:formula:sunny')) > 0))
-    await page.keyboard.press('b')
+
+    assert.ok(await page.isVisible('#claim'))
+    await shot('lap-banner')
+    await page.keyboard.press('Enter')
+    assert.equal(await page.inputValue('#signature'), 'TST')
   }
-  await wait(() => !document.querySelector('#retrySave').hidden)
-  await tap('#retrySave')
-  await wait(() => document.querySelector('#saveState').textContent.includes('Saved'))
+  const key = stage ? 'rainline:alpine:gt' : 'rainline:brume:formula:sunny'
+  const personal = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)
+  assert.equal(await personal(), null)
+  assert.ok(await page.isVisible('#signature'))
+  assert.equal(submissions.length, 0)
+  if (stage) {
+    await tap('#saveRecord')
+    assert.equal(submissions.length, 0)
+    assert.equal(await personal(), null)
+  }
+  await shot(stage ? 'stage-best' : 'lap-best')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('resize'))
+    window.tick()
+  })
+  await shot(stage ? 'stage-desktop' : 'lap-desktop')
+  await page.setViewportSize({ width: 375, height: 720 })
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('resize'))
+    window.tick()
+  })
+  await tap('#signature')
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('r!t7')
+  assert.equal(await page.inputValue('#signature'), 'RT7')
+  await shot(stage ? 'stage-initials' : 'lap-initials')
+  offline = false
+  await page.keyboard.press('Enter')
+  await wait(() => document.querySelector('#saveRecord').textContent === 'Retry')
+  assert.equal((await personal()).name, 'RT7')
+  const submitted = page.waitForResponse((response) => response.url().includes('action=submit'))
+  await tap('#saveRecord')
+  const { rank } = await (await submitted).json()
+  assert.ok(rank > 0)
+  await wait(() => document.querySelector('#recordStatus').textContent.includes('All-time #'))
+  assert.equal(await page.textContent('#recordStatus'), 'RT7 · All-time #' + rank)
+  await shot(stage ? 'stage-saved' : 'lap-saved')
+  assert.ok(!(await page.isVisible('#signature')))
+  await tap('#showRecords')
+  assert.equal(await page.textContent('#saveRuns'), stage ? 'Save runs' : 'Stop saving')
+  await wait(() => document.querySelector('#initials').value === 'RT7')
   assert.equal(submissions.length, 2)
   const [first, saved] = submissions
   assert.deepEqual(first, saved)
   assert.equal(saved.game, 'rainline')
-  assert.equal(saved.name, 'TST')
+  assert.equal(saved.name, 'RT7')
+  assert.equal(Math.round((await personal()).time * 1000), saved.value)
   assert.equal(saved.board, stage ? 'alpine-gt-rain' : 'brume-formula-sunny')
   assert.equal(saved.metric, 'time')
   checkedTrail(saved.ghost, saved.value)
-  await tap('#mine')
   await wait(() => !!document.querySelector('#scores li button'))
-  await page.setViewportSize({ width: 375, height: 720 })
+  await tap('#mine')
+  await wait(
+    () =>
+      document.querySelector('#mine').getAttribute('aria-pressed') === 'true' &&
+      !!document.querySelector('#scores li .mine'),
+  )
   await shot(stage ? 'stage-leaderboard' : 'leaderboard')
   await tap('#scores li button')
-  await wait(() => !!document.querySelector('#scores button:disabled'))
+  await wait(() => document.querySelector('#scores button')?.textContent === 'Selected')
   await tap('#closeRecords')
   await wait(() => !document.querySelector('#records').open)
   await page.keyboard.press('r')

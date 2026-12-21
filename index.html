@@ -84,6 +84,7 @@
         <svg viewBox="0 0 202 160"><g id="ticks"></g></svg>
         <output id="speed">0</output><small>km/h</small><b id="gear">1</b>
       </section>
+      <button id="claim" hidden><b>New best <time id="lapRecord"></time></b><span id="claimAction"></span></button>
       <aside id="notice"></aside>
       <footer>
         <span><kbd>↑</kbd> Accelerate</span><span><kbd>↓</kbd> Brake</span
@@ -96,7 +97,21 @@
     </main>
     <section id="break">
       <h2>Paused</h2>
-      <div id="finish" role="status"><b id="result"></b><time id="finishTime"></time><span id="finishBest"></span></div>
+      <div id="finish" role="status">
+        <strong>Congratulations!</strong>
+        <b id="result"></b>
+        <time id="finishTime"></time>
+        <span id="finishBest"></span>
+      </div>
+      <form id="victory">
+        <label for="signature">Your initials</label>
+        <div>
+          <input id="signature" aria-describedby="recordPrivacy" required maxlength="3" pattern="[A-Z0-9]{3}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAA" />
+          <button id="saveRecord">Save record</button>
+        </div>
+        <small id="recordPrivacy">Initials, time and replay will be public.</small>
+        <output id="recordStatus" role="status"></output>
+      </form>
       <button id="resume">Resume</button><button id="restart">Restart</button>
       <button id="guideOption" aria-pressed="false">Racing line <b>Off</b></button>
       <button id="showRecords" title="Records (B)">Records &amp; ghosts</button>
@@ -113,7 +128,7 @@
         <label>Initials <input id="initials" required maxlength="3" pattern="[A-Z0-9]{3}" autocomplete="off" placeholder="AAA" aria-describedby="privacy" /></label>
         <button id="saveRuns">Save runs</button>
       </form>
-      <p id="privacy">Save this session’s runs on this course. Initials, times and replays are public.</p>
+      <p id="privacy">Save future runs on this course. Initials, times and replays are public.</p>
       <div class="recordBar">
         <span id="saveState" role="status"></span>
         <button id="retrySave" hidden>Retry</button>

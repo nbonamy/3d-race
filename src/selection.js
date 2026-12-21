@@ -14,11 +14,24 @@ export const recordKey = (id, open, weather = 'rain') =>
         : 'sillage:brume:best'
       : 'rainline:' + id + ':' + (open ? 'formula' : 'gt')
 export function bestLap(id, open, weather = 'rain') {
+  return readBest(recordKey(id, open, weather))
+}
+
+function readBest(key) {
   try {
-    return Number(localStorage.getItem(recordKey(id, open, weather))) || Infinity
+    const saved = JSON.parse(localStorage.getItem(key))
+    // Earlier versions stored just the elapsed seconds.
+    return (typeof saved === 'number' ? saved : saved?.time) || Infinity
   } catch {
     return Infinity
   }
+}
+
+export function saveBest(key, time, name) {
+  if (!/^[A-Z0-9]{3}$/.test(name) || time >= readBest(key)) return
+  try {
+    localStorage.setItem(key, JSON.stringify({ name, time }))
+  } catch {}
 }
 
 // All maps use the same metre-to-viewBox transform, including the moving dot.

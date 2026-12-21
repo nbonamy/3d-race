@@ -39,6 +39,7 @@ test('the start blocks reverse and the flying finish records the crossing once u
   race.step(1 / 120, -1, 1)
   assert.equal(race.time, race.last)
   assert.equal(race.best, race.last)
+  assert.equal(race.newBest, true)
   const best = race.best
   race.reset()
   assert.equal(race.s, 0)
@@ -50,6 +51,7 @@ test('the start blocks reverse and the flying finish records the crossing once u
   race.step(1 / 120, 1, 0)
   assert.ok(race.finished)
   assert.ok(race.last > best)
+  assert.equal(race.newBest, false)
   assert.equal(race.best, best)
 })
 

@@ -2,7 +2,7 @@ import './style.css'
 import { lightGallery } from './circuits/harbour.js'
 import { createEngine } from '@nbonamy/3d'
 import { Vector3, Matrix4 } from 'three'
-import { setupPicker, bestLap, recordKey, resolveWeather, updateCourse } from './selection.js'
+import { setupPicker, bestLap, resolveWeather, updateCourse } from './selection.js'
 import { selectCircuit, circuit, shelter, at, point, angle, barrier } from './track.js'
 import { world } from './world.js'
 import { vehicle, positionCar, park, mountPod } from './car.js'
@@ -124,8 +124,10 @@ function changeMode(next) {
   scene.reset()
 }
 function restart() {
+  boards.reset()
   document.body.classList.remove('finished')
   race.reset()
+  race.best = bestLap(circuit.id, car.open, weather)
   recording = recorder()
   heading = at(0).yaw
   setView(0)
@@ -195,7 +197,12 @@ function showRecords() {
     if (wasDriving) changeMode('drive')
   })
 }
+function claim() {
+  changeMode('pause')
+  el('signature').select()
+}
 const actions = {
+  claim,
   showRecords,
   guide: toggleGuide,
   guideOption: toggleGuide,
@@ -247,6 +254,23 @@ function press(code) {
 }
 addEventListener('keydown', (e) => {
   if (el('records').open) return
+  if (e.target === el('signature')) {
+    if (e.code === 'Escape') {
+      e.preventDefault()
+      e.target.blur()
+    }
+    return
+  }
+  if (
+    e.code === 'Enter' &&
+    !picker.open &&
+    document.activeElement === document.body &&
+    ((mode === 'drive' && !el('claim').hidden) || (mode === 'pause' && el('signature').offsetWidth))
+  ) {
+    e.preventDefault()
+    if (!e.repeat) claim()
+    return
+  }
   if (race?.finished && !['KeyR', 'KeyT', 'KeyB'].includes(e.code)) return
   if (picker.open || mode === 'loading' || e.ctrlKey || e.altKey || e.metaKey) return
   const code = inputs[e.code] || e.code
@@ -349,19 +373,15 @@ function frame(now) {
   const steer = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))
   if (mode === 'drive') {
     seconds += dt
-    const old = race.best
     for (let t = 0; t < dt; t += 1 / 120) {
       const lap = race.lap
       race.step(Math.min(dt - t, 1 / 120), gas, steer)
       if (race.lap !== lap || race.finished) {
-        boards.finish(race.last, recording.finish(race.last, race.offset))
+        boards.finish(race.last, recording.finish(race.last, race.offset), race.newBest)
         if (race.finished) break
       } else recording.sample(race)
     }
-    if (race.best < old)
-      try {
-        localStorage.setItem(recordKey(circuit.id, car.open, weather), race.best)
-      } catch {}
+    if (!el('claim').hidden && race.time > 7) boards.reset()
     for (const rotor of rotors) {
       const transform = new Matrix4()
         .makeRotationZ(seconds * 0.57 + rotor.offset)

@@ -17,6 +17,13 @@ const args =
 const browser = await chromium.launch({ args })
 try {
   const page = await browser.newPage({ viewport: { width: 1140, height: 680 } })
+  // Keep the smoke suite independent of the optional local arcade server.
+  await page.route('**/3d-games/api/client.js*', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: "export function arcade() { return { name: 'ACE', save: async () => ({ id: 1, rank: 1, personalRank: 1 }) } }",
+    }),
+  )
   // Render the actual Web Audio graph in isolation so engine noise cannot
   // mask the stereo position or pulse rate of a single kerb strike.
   await page.addScriptTag({ content: createKerbSound.toString() })
@@ -181,7 +188,10 @@ try {
       assert.equal(await page.textContent('#lap'), '0 M')
       assert.equal(await page.locator('#runProgress').evaluate((p) => p.value), 1)
       assert.ok(await page.isVisible('#finish'))
+      assert.ok(await page.isVisible('#signature'))
+      assert.equal(await page.inputValue('#signature'), 'ACE')
       await shot('downhill-finish')
+      await page.evaluate(() => document.querySelector('#victory').requestSubmit())
       for (const key of held) await page.keyboard.up(key)
       await page.keyboard.press('Escape')
       await page.evaluate(() => window.tick())
@@ -200,6 +210,7 @@ try {
     await shot(prefix + (open ? 'finish-formula' : 'finish'))
     for (const key of held) await page.keyboard.up(key)
     await page.keyboard.press('Escape')
+    await page.evaluate(() => document.querySelector('#victory').requestSubmit())
     const time = await page.textContent('#time')
     await page.evaluate(() => document.querySelector('#guideOption').click())
     assert.equal(await guideOn(), false)

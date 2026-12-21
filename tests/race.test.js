@@ -74,3 +74,23 @@ test('the open-wheel car has a faster launch and a shorter braking distance', ()
   run(formula, 2, -1)
   assert.ok(formula.s < gt.s)
 })
+
+test('a personal best must beat the previous time in leaderboard milliseconds', () => {
+  for (const [time, improved] of [
+    [61.001, true],
+    [61.0003, false],
+    [61, false],
+    [60, false],
+  ]) {
+    const race = new Race(time)
+    race.started = true
+    race.s = length - 0.001
+    race.speed = 30
+    race.time = 61
+    race.step(1 / 120, 1, 0)
+    assert.equal(race.lap, 2)
+    assert.equal(race.newBest, improved)
+    race.reset()
+    assert.equal(race.newBest, false)
+  }
+})

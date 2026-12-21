@@ -60,6 +60,7 @@ export class Race {
     this.ride = new Ride(this.open)
     this.lap = 1
     this.last = null
+    this.newBest = false
     this.finished = this.started = this.braking = false
   }
 
@@ -161,6 +162,7 @@ export class Race {
     if (this.s >= length) {
       const remainder = ((this.s - length) / ds) * dt
       this.last = this.time - remainder
+      this.newBest = Math.round(this.last * 1000) < Math.round(this.best * 1000)
       this.best = Math.min(this.best, this.last)
       if (circuit.stage) {
         this.finished = true

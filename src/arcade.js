@@ -2,6 +2,7 @@ import { circuit } from './track.js'
 import { formatTime } from './race.js'
 import { checkedTrail, eventFor } from './records.js'
 import { el } from './hud.js'
+import { recordKey, saveBest } from './selection.js'
 
 // A failed module fetch is cached by the browser. Use a fresh URL on retry.
 let client,
@@ -23,59 +24,88 @@ function connect() {
 export function scoreboards() {
   const dialog = el('records'),
     initials = el('initials'),
+    signature = el('signature'),
+    claim = el('claim'),
+    submit = el('saveRecord'),
+    feedback = el('recordStatus'),
     list = el('scores')
   const sessions = new Map()
-  let active,
+  let record,
+    autoName,
+    active,
     scope = 'all',
     request = 0,
     ghost
   function select(open, weather) {
+    reset()
     const event = eventFor(circuit.id, open, weather)
     if (event.board !== active?.board) {
       ghost = null
       initials.value = ''
     }
-    if (!sessions.has(event.board)) sessions.set(event.board, { ...event, queue: [], name: '' })
+    if (!sessions.has(event.board))
+      sessions.set(event.board, { ...event, key: recordKey(circuit.id, open, weather), queue: [], name: '' })
     active = sessions.get(event.board)
     el('eventName').textContent = [circuit.name, open ? 'Formula 53' : 'GT 27', weather].join(' · ')
   }
   function status() {
-    const { name, sending, error, queue, message } = active
+    const { name, sending, error, message } = active
     initials.disabled = !!name
     if (name) initials.value = name
     el('saveRuns').textContent = name ? 'Stop saving' : 'Save runs'
-    el('retrySave').hidden = !(name && error)
+    el('retrySave').hidden = !error
     el('saveState').textContent = sending
       ? 'Saving…'
-      : name
-        ? error
-          ? 'Save failed'
-          : message || 'Saving enabled'
-        : queue.length
-          ? queue.length + ' recent ' + (queue.length === 1 ? 'run' : 'runs') + ' ready to save'
-          : ''
+      : error
+        ? 'Save failed'
+        : message || (name ? 'Saving enabled' : '')
+  }
+
+  // Only signed runs enter the retry queue. Keep each name paired with its
+  // original replay and run ID even if the driver changes initials later.
+  function sign(run, name) {
+    if (!/^[A-Z0-9]{3}$/.test(name) || run.name) return
+    run.name = name
+    saveBest(active.key, run.value / 1000, name)
+    const { queue, sending } = active
+    if (queue.length === 20) queue.splice(sending ? 1 : 0, 1)
+    queue.push(run)
+    void publish(active)
   }
   async function publish(session) {
-    if (session.sending || !session.name) return
+    if (record && session.queue.includes(record)) {
+      submit.disabled = signature.disabled = true
+      submit.textContent = 'Saving…'
+      feedback.textContent = ''
+    }
+    if (session.sending || !session.queue.length) return
     session.sending = true
     session.error = false
-    if (active === session) status()
+    status()
     try {
       const api = await connect()
-      while (session.name && session.queue.length) {
+      while (session.queue.length) {
         const run = session.queue[0]
         run.runId ??= crypto.randomUUID()
-        const result = await api.save({
-          board: session.board,
-          metric: session.metric,
-          name: session.name,
-          ...run,
-        })
+        const result = await api.save({ board: session.board, metric: session.metric, ...run })
         session.queue.shift()
+        if (active === session && !session.name) initials.value = run.name
+        if (record === run) {
+          claim.hidden = true
+          el('victory').classList.add('saved')
+          const rank = result.rank ? 'All-time #' + result.rank : 'Personal #' + result.personalRank
+          feedback.textContent = result.id ? run.name + ' · ' + rank : 'Outside personal top 20'
+          record = null
+        }
         session.message = result.id ? 'Saved · Personal #' + result.personalRank : 'Outside personal top 20'
       }
     } catch {
       session.error = true
+      if (session.queue.includes(record)) {
+        feedback.textContent = 'Could not upload. Your best is kept locally.'
+        submit.textContent = 'Retry'
+        submit.disabled = false
+      }
     } finally {
       session.sending = false
       if (active === session) {
@@ -84,23 +114,60 @@ export function scoreboards() {
       }
     }
   }
-  function finish(seconds, ghost) {
+  // An unsigned replay exists only during the current record prompt.
+  function reset() {
+    claim.hidden = true
+    if (record && autoName && active.name) sign(record, autoName)
+    record = null
+    document.body.classList.remove('celebrating')
+  }
+  function finish(seconds, ghost, newBest) {
+    reset()
     const value = Math.round(seconds * 1000)
     if (value < 1000 || value > 3600000) return
-    // Bound offline storage to a session's most recent 20 runs per board.
-    if (active.queue.length === 20) active.queue.splice(active.sending ? 1 : 0, 1)
-    active.queue.push({ value, ghost })
-    if (active.name) void publish(active)
+    const run = { value, ghost }
+    if (!newBest) {
+      if (active.name) sign(run, active.name)
+      return
+    }
+    record = run
+    autoName = active.name
+    document.body.classList.add('celebrating')
+    el('victory').classList.remove('saved')
+    feedback.textContent = ''
+    submit.textContent = 'Save record'
+    signature.disabled = submit.disabled = false
+    signature.value = active.name || (/^[A-Z0-9]{3}$/.test(initials.value) ? initials.value : '')
+    if (!signature.value) {
+      connect()
+        .then((api) => {
+          if (run === record && !signature.value && document.activeElement !== signature)
+            signature.value = api.name
+        })
+        .catch(() => {})
+    }
+    el('lapRecord').textContent = formatTime(seconds)
+    el('claimAction').textContent = active.name ? 'Edit initials ↵' : 'Save record ↵'
+    claim.hidden = circuit.stage
   }
-  initials.oninput = () => {
-    initials.value = initials.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  for (const input of [initials, signature]) {
+    input.oninput = () => {
+      input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    }
+  }
+  el('victory').onsubmit = (e) => {
+    e.preventDefault()
+    if (!record) return
+    if (record.name) return publish(active)
+    claim.hidden = true
+    if (active.name) active.name = signature.value
+    sign(record, signature.value)
   }
   el('publish').onsubmit = (e) => {
     e.preventDefault()
     active.name = active.name ? '' : initials.value
     active.message = ''
     status()
-    if (active.name && active.queue.length) void publish(active)
   }
   el('retrySave').onclick = () => publish(active)
   function row(score) {
@@ -180,6 +247,7 @@ export function scoreboards() {
   }
   return {
     select,
+    reset,
     show,
     finish,
     get frames() {

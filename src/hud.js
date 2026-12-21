@@ -63,15 +63,14 @@ export function hud(race, brakeIn, frames) {
   if (circuit.stage) {
     el('runProgress').value = race.s / length
     label('lap', Math.ceil(length - race.s) + ' M')
-    if (race.finished) {
-      label('result', race.last === race.best ? 'New best' : 'Stage complete')
-      label('finishTime', formatTime(race.time))
-      label('finishBest', race.last === race.best ? circuit.name : 'Best  ' + formatTime(race.best))
-    }
   } else label('lap', 'LAP ' + String(race.lap).padStart(2, '0'))
+  if (race.finished || race.newBest) {
+    label('result', race.newBest ? 'New personal best' : 'Stage complete')
+    label('finishTime', formatTime(race.last))
+    label('finishBest', race.newBest ? circuit.name : 'Best  ' + formatTime(race.best))
+  }
   let notice = ''
-  if (race.last && race.time < 4)
-    notice = (race.last === race.best ? 'New best  ' : 'Lap  ') + formatTime(race.last)
+  if (race.last && !race.newBest && race.time < 4) notice = 'Lap  ' + formatTime(race.last)
   else if (race.speed < -1) notice = 'Reverse'
   else if (Math.abs(race.offset) > halfWidth + 0.55) notice = 'Off track'
   label('notice', notice)
