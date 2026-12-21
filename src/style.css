@@ -1064,6 +1064,10 @@ body:not(.paused) #break,
 .flag.zandvoort {
   background: linear-gradient(#c32129 33%, #fff 33% 67%, #20498e 67%);
 }
+[data-track='hungaroring'] .course i,
+.flag.hungaroring {
+  background: linear-gradient(#ce2534 33%, #fff 33% 67%, #467947 67%);
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:

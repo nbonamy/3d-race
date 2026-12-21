@@ -45,7 +45,7 @@ function landmarks(b) {
   terrace(b, -246, 92, -1, 34, { depth: 19, rise: 11, base: 11, roof: ivory, trim: brick })
   for (let s = -243; s < 93; s += 8) {
     place(b, s, -47, () => {
-      b.box(0, 26.42, 0, 17, 0.21, 7.7, ink, [0, 0, 0.079])
+      b.box(0, 26.42, 0, 17, 0.21, 7.7, ink, 0, [0, 0, 0.079])
       b.box(-7.88, 28.6, 0, 0.34, 8, 0.35, steel)
       b.rod([-7.88, 32, 0], [16, 27.74, 0], 0.083, ivory)
     })

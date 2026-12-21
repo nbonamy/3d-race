@@ -104,6 +104,14 @@ test('Zandvoort banks progressively across Hugenholtz and uniformly through the 
   for (let s = 1; s < length; s++) assert.ok(Math.abs(point(s, 6).y - point(s - 1, 6).y) < 0.13)
 })
 
+test('Hungaroring runs downhill to Turn 3 before cresting at Turn 4 and threading the chicane', () => {
+  selectCircuit('hungaroring')
+  assert.equal(length, 4381)
+  assert.ok(at(1175).y < -25 && at(1512).y - at(1175).y > 11)
+  assert.ok(at(2117).curve > 0.026 && at(2149).curve < -0.022)
+  assert.ok(at(3746).curve > 0.014 && at(3821).curve > 0.014)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
