@@ -14,6 +14,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Silverstone](http://127.0.0.1:5187/?circuit=silverstone) | 5.891 km | The Wing, the Village loop, Copse and the Maggotts–Becketts–Chapel sequence |
 | [Red Bull Ring](http://127.0.0.1:5187/?circuit=spielberg) | 4.326 km | Uphill hairpin, the steel arch in the infield and the downhill run through Rindt |
 | [Suzuka](http://127.0.0.1:5187/?circuit=suzuka) | 5.807 km | The Esses, Degner underpass, Spoon, 130R and the paddock Ferris wheel |
+| [Albert Park](http://127.0.0.1:5187/?circuit=melbourne) | 5.278 km | Lakeside sweeps, the fast Turns 9 and 10 and the Melbourne skyline |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -77,3 +78,6 @@ The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.e
 - [Silverstone](https://www.formula1.com/en/racing/2026/great-britain) follows the [Silverstone grandstand guide](https://www.silverstone.co.uk/news/silverstone-grandstands-faqs) and the [hotel bridge across Hamilton Straight](https://www.silverstone.co.uk/news/silverstone-bridges-gap-connect-trackside-hotel-international-conference-and-exhibition-centre).
 - [Red Bull Ring](https://www.formula1.com/en/racing/2026/austria) uses the venue’s [grades and turn descriptions](https://www.redbullring.com/en/events-tickets/formula-1/formula-1-circuit/) and [infield landmark dimensions](https://www.redbullring.com/en/history/).
 - [Suzuka](https://www.formula1.com/en/racing/2026/japan) follows the [course guide and elevation profile](https://www.suzukacircuit.jp/course_s/pdf/suzuka_courseguide.pdf) and the [Circuit Wheel](https://www.suzukacircuit.jp/eng/park/attraction/circuit-wheel/).
+- [Albert Park](https://www.formula1.com/en/racing/2026/australia) follows the [Australian GP track guide](https://program.grandprix.com.au/issue-0-formula-1/track-guide/) and [park precincts](https://shop.grandprix.com.au/pages/about-us).
+
+Shorelines and building footprints are separate [map extracts](public/maps) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file names its source and origin. Run `node tools/geography.js melbourne` to regenerate the [Albert Park shoreline](public/maps/melbourne.json).

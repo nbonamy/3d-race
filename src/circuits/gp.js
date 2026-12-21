@@ -92,9 +92,11 @@ export function bridge(b, s, lights = false) {
 export function event(spec) {
   return {
     ...spec,
-    build(b, sunny, rotors = []) {
+    build(b, sunny, rotors = [], geography) {
       verges(b, spec)
-      const land = landscape(b, spec)
+      const water = spec.water?.(geography)
+      const land = landscape(b, spec, water)
+      water?.build(b)
       for (const p of spec.garages ?? []) pits(b, ...p)
       for (const row of spec.stands ?? []) {
         const [start, side, bays, covered, setback] = row
@@ -114,7 +116,7 @@ export function event(spec) {
       for (const p of spec.bridges) bridge(b, ...p)
       for (const [s, label] of spec.gantries ?? []) gantry(b, s, label)
       markers(b)
-      spec.landmarks?.(b, land, sunny, rotors)
+      spec.landmarks?.(b, land, sunny, rotors, water, geography)
     },
   }
 }

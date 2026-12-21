@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { loadVenue } from '../src/circuits/calendar.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Triangle } from 'three'
@@ -10,7 +12,10 @@ import { monza } from '../src/circuits/park.js'
 // nearby sections, including adjacent roads at different heights.
 const scenery = { monaco, monza, alpine }
 for (const course of circuits.filter((c) => c.load)) {
-  scenery[course.id] = (await course.load()).default.build
+  const venue = await loadVenue(course, async (path) =>
+    JSON.parse(await readFile(new URL('../public/' + path, import.meta.url))),
+  )
+  scenery[course.id] = venue.build
 }
 for (const [id, build] of Object.entries(scenery))
   test(id + ' scenery clears the car and chase camera', () => {

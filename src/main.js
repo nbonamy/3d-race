@@ -1,4 +1,5 @@
 import './style.css'
+import { loadVenue } from './circuits/calendar.js'
 import { lightGallery } from './circuits/harbour.js'
 import { createEngine } from '@nbonamy/3d'
 import { Vector3, Matrix4 } from 'three'
@@ -49,7 +50,7 @@ async function loadCircuit() {
   progress(8, 'Starting graphics')
   await paint()
   engine ??= createEngine(canvas)
-  const venue = circuit.load && (await circuit.load()).default
+  const venue = await loadVenue(circuit)
   const course = world(cars, rotors, guide, race.sunny, venue)
   progress(18, 'Loading circuit')
   await paint()

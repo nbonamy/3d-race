@@ -16,7 +16,7 @@ function terrain(map, x, z) {
 // The DEM includes the tops of buildings, tree canopies and bridges. Cut a
 // bed for the track and interpolate back to the survey beyond the barriers.
 // Bucket the centreline so planting also checks against nearby switchbacks.
-export function landscape(b, spec) {
+export function landscape(b, spec, water) {
   const { map, relief = 1, forest, firs, ground = [0.64, 0.72, 0.54, 21] } = spec
   const zero = terrain(map, 0, 0)
   const grid = new Map()
@@ -69,6 +69,7 @@ export function landscape(b, spec) {
     return { p, side, ceiling, room: Math.sqrt(distance) - (side < 0 ? p.left : p.right) }
   }
   function height(x, z, { p, room, ceiling } = nearby(x, z)) {
+    if (water?.contains(x, z)) return water.level - 0.61
     const raw = (terrain(map, x, z) - zero) * relief - 2
     if (room >= 84) return raw
     const t = Math.max(0, (room - 18) / 66)
@@ -103,7 +104,7 @@ export function landscape(b, spec) {
           z = j + rand() * step
         const local = nearby(x, z)
         const { p, side, room } = local
-        if (room < 6) continue
+        if (room < 6 || water?.contains(x, z)) continue
         const density = forest(p?.s, side, room, x, z)
         if (!density || rand() > density) continue
         const y = height(x, z, local)

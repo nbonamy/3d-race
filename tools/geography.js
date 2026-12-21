@@ -1,0 +1,48 @@
+// Save an independent copy of the selected OpenStreetMap features so players
+// can inspect and reuse the exact same data as the game under the ODbL.
+import { readFile, writeFile } from 'node:fs/promises'
+const layers = {
+  melbourne: { water: ['osm-relation-346429'] },
+}
+const name = process.argv[2]
+const include = layers[name]
+if (!include) throw Error('Missing layer selection')
+const { id } = JSON.parse(
+  await readFile(new URL('../src/circuits/layouts/' + name + '.json', import.meta.url)),
+)
+const base =
+  'https://raw.githubusercontent.com/Makakashan/F1TrackViewer/10c0b6c5ac09cdbc2023c6485a4421d3c6e44af7/public/environments/' +
+  id +
+  '/'
+const route = await fetch(
+  'https://raw.githubusercontent.com/bacinger/f1-circuits/fda4a2f74728fa033c81ba8d3b628966a4a095d2/circuits/' +
+    id +
+    '.geojson',
+)
+if (!route.ok) throw Error('Missing circuit origin')
+const [lon, lat] = (await route.json()).features[0].geometry.coordinates[0]
+const local = ([x, y]) => [
+  Math.round((x - lon) * 111195 * Math.cos((lat * Math.PI) / 180)),
+  Math.round((lat - y) * 111195),
+]
+const data = {
+  credit: '© OpenStreetMap contributors',
+  license: 'https://opendatacommons.org/licenses/odbl/1-0/',
+  source: base,
+  origin: [lon, lat],
+}
+for (const [layer, ids] of Object.entries(include)) {
+  const response = await fetch(base + layer + '.json')
+  if (!response.ok) throw Error(layer)
+  const raw = await response.json()
+  const items = raw.polygons ?? raw[layer]
+  data[layer] = ids.map((id) => {
+    const item = items.find((a) => a.id === id)
+    const points = item.points.map(local)
+    return {
+      id,
+      points: points.filter(([x, y], i) => !i || x !== points[i - 1][0] || y !== points[i - 1][1]),
+    }
+  })
+}
+await writeFile(new URL('../public/maps/' + name + '.json', import.meta.url), JSON.stringify(data) + '\n')

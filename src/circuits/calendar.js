@@ -2,6 +2,7 @@ import spa from './layouts/spa.json' with { type: 'json' }
 import silverstone from './layouts/silverstone.json' with { type: 'json' }
 import spielberg from './layouts/spielberg.json' with { type: 'json' }
 import suzuka from './layouts/suzuka.json' with { type: 'json' }
+import melbourne from './layouts/melbourne.json' with { type: 'json' }
 
 // The picker needs only the plan. Load buildings, terrain and landmarks when
 // the driver starts a run. Distances are measured from the timing line.
@@ -248,4 +249,67 @@ export const calendar = [
       [1, 5182, 5215, 5223, 5293, 23],
     ],
   },
+  {
+    id: 'melbourne',
+    name: 'Albert Park',
+    country: 'Australia',
+    survey: melbourne,
+    load: () => import('./venues/melbourne.js'),
+    length: 5278,
+    halfWidth: 6.25,
+    rail: 9.55,
+    smoothing: 11,
+    geography: true,
+    levels: [
+      [0, 0],
+      [334, 0.2],
+      [810, 0.6],
+      [1090, 0.3],
+      [1216, 0.2],
+      [1457, 1.1],
+      [1670, 1.58],
+      [1890, 0.3],
+      [2350, -0.17],
+      [2860, 0.23],
+      [3090, 0.42],
+      [3410, 0.38],
+      [4010, 0.08],
+      [4430, 0.79],
+      [4660, 0.58],
+      [5100, 0.3],
+      [5278, 0],
+    ],
+    stops: [323, 1055, 1190, 1410, 1850, 3290, 4071, 4328, 4600, 4750],
+    runoffs: [
+      [-1, 216, 330, 350, 400, 28, 'gravel'],
+      [1, 374, 444, 474, 585, 22],
+      [-1, 932, 1059, 1091, 1157, 32, 'gravel'],
+      [1, 1134, 1202, 1232, 1311, 27, 'gravel'],
+      [-1, 1347, 1418, 1441, 1510, 21],
+      [-1, 1780, 1859, 1883, 1924, 24, 'gravel'],
+      [1, 1910, 1954, 1975, 2056, 21],
+      [1, 3150, 3301, 3321, 3371, 26, 'gravel'],
+      [-1, 3350, 3420, 3470, 3566, 32, 'gravel'],
+      [-1, 3975, 4091, 4113, 4170, 31, 'gravel'],
+      [-1, 4278, 4354, 4430, 4500, 26],
+      [1, 4516, 4611, 4632, 4691, 28],
+      [-1, 4687, 4771, 4803, 4890, 32, 'gravel'],
+    ],
+  },
 ]
+
+// Keep OpenStreetMap extracts independently downloadable under the ODbL.
+async function mapData(url) {
+  const res = await fetch(url)
+  if (!res.ok) throw Error('Unable to load venue map')
+  return res.json()
+}
+export async function loadVenue(track, read = mapData) {
+  if (!track.load) return
+  const [venue, geography] = await Promise.all([
+    track.load(),
+    track.geography && read('maps/' + track.id + '.json'),
+  ])
+  const { build } = venue.default
+  return { ...venue.default, build: (b, sunny, rotors) => build(b, sunny, rotors, geography) }
+}

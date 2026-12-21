@@ -1,3 +1,5 @@
+import { lakes } from '../src/circuits/water.js'
+import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { circuits, selectCircuit, at, angle, barrier, length, point } from '../src/track.js'
@@ -40,6 +42,13 @@ test('Suzuka crosses the Degner exit on the back straight before 130R', () => {
   assert.ok(at(2678).curve < -0.035 && at(4744).curve < -0.008)
 })
 
+test('Albert Park sweeps along the lake to the left-right at Turns 9 and 10', () => {
+  selectCircuit('melbourne')
+  assert.equal(length, 5278)
+  assert.ok(at(3307).curve < -0.009 && at(3413).curve > 0.01)
+  assert.ok(at(4098).curve > 0.04 && at(4617).curve < -0.04)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
@@ -77,4 +86,18 @@ test('the Suzuka wheel travels a quarter revolution with level cabins', async ()
   assert.ok(target.distanceTo(p.clone().applyMatrix4(rim.position(150, new Matrix4()))) < 1e-5)
   assert.equal(new Vector3(0, 1, 0).transformDirection(t).y, 1)
   assert.ok(p.clone().applyMatrix4(cabin.position(600, new Matrix4())).distanceTo(p) < 1e-5)
+})
+
+test('Albert Park Lake follows the right shoulder and leaves the road clear', async () => {
+  const { water } = JSON.parse(await readFile(new URL('../public/maps/melbourne.json', import.meta.url)))
+  const lake = lakes(water, -0.97)
+  selectCircuit('melbourne')
+  for (const s of [2218, 2690, 2860, 3139]) {
+    const { x, z } = point(s, 47)
+    assert.ok(lake.contains(x, z))
+  }
+  for (let s = 0; s < length; s += 5) {
+    const { x, z } = at(s)
+    assert.ok(!lake.contains(x, z))
+  }
 })

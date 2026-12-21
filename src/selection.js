@@ -112,6 +112,7 @@ export function setupPicker(start) {
         value === 'random' ? 'url("./setup/sunny.webp")' : 'url("./setup/' + value + '.webp")'
       poster.classList.toggle('shuffle', value === 'random')
     }
+    form.querySelector('#attribution').hidden = !circuits[selected()].geography
     form.querySelector('#position').textContent = selected() + 1 + ' / ' + circuits.length
     if (dialog.open) reveal()
     form.querySelector('#circuits h3').lastChild.textContent = circuits[selected()].stage

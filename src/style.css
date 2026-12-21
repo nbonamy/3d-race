@@ -715,6 +715,19 @@ body:not(.paused) #break,
 #circuits label small {
   white-space: nowrap;
 }
+#attribution {
+  position: absolute;
+  right: 4%;
+  bottom: 2%;
+  z-index: 2;
+  color: #e7edf7;
+  font:
+    600 11px/1.5 Barlow,
+    sans-serif;
+  text-shadow: 0 1px 3px #051022;
+  text-transform: none;
+  letter-spacing: 0;
+}
 #position {
   position: absolute;
   top: clamp(14px, 1.75vw, 26px);
@@ -1011,6 +1024,18 @@ body:not(.paused) #break,
 [data-track='suzuka'] .course i,
 .flag.suzuka {
   background: radial-gradient(circle at center, #d41f3d 30%, transparent 33%), #fff;
+}
+[data-track='melbourne'] .course i,
+.flag.melbourne {
+  background:
+    radial-gradient(circle at 75% 22%, white 6%, transparent 7%),
+    radial-gradient(circle at 75% 77%, white 6%, transparent 7%),
+    radial-gradient(circle at 59% 51%, white 6%, transparent 7%),
+    radial-gradient(circle at 90% 44%, white 6%, transparent 7%),
+    radial-gradient(circle at 24% 76%, white 8%, transparent 9%),
+    linear-gradient(#f03741, #f03741) left 21% / 46% 12% no-repeat,
+    linear-gradient(#f03741, #f03741) 20% top / 10% 47% no-repeat,
+    #113791;
 }
 [data-track='alpine'] .course i,
 .flag.alpine {
