@@ -1102,6 +1102,13 @@ body:not(.paused) #break,
 .flag.baku {
   background: linear-gradient(#00a5df 33.33%, #ed164a 33.33% 66.67%, #009b4c 66.67%);
 }
+[data-track='lusail'] .course i,
+.flag.lusail {
+  background:
+    linear-gradient(32deg, #fff 26%, transparent 28%) 36% 0 / 16% 11.11% repeat-y,
+    linear-gradient(148deg, #fff 26%, transparent 28%) 36% 0 / 16% 11.11% repeat-y,
+    linear-gradient(90deg, white 31%, #8a1538 31%);
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:

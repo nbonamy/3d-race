@@ -206,6 +206,20 @@ test('Madrid rises to Las Cárcavas and banks at 24 percent through La Monumenta
   assert.equal(point(3000, 6).y, point(3000, -6).y)
 })
 
+test('Lusail winds through three consecutive fast rights before Turn 15', () => {
+  selectCircuit('lusail')
+  assert.equal(length, 5419)
+  assert.ok(Math.cos(at(4880).yaw - at(357).yaw) > 0.999)
+  assert.deepEqual(
+    [507, 827, 1072, 1446, 1620, 1931, 2325, 2499, 2675, 2885, 3230, 3503, 3728, 3916, 4254, 4694].map((s) =>
+      Math.sign(at(s).curve),
+    ),
+    [1, -1, 1, 1, 1, -1, 1, -1, 1, -1, -1, 1, 1, 1, -1, 1],
+  )
+  for (const s of [3503, 3728, 3916]) assert.ok(barrier(s, -1) > 40 && barrier(s, 1) < 12)
+  assert.ok(Math.abs(at(1931).curve) > Math.abs(at(3916).curve) * 1.6)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
