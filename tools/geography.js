@@ -2,6 +2,7 @@
 // can inspect and reuse the exact same data as the game under the ODbL.
 import { readFile, writeFile } from 'node:fs/promises'
 const layers = {
+  singapore: { buildings: { minimumHeight: 28, bounds: [-1980, -1170, 180, 1589] } },
   shanghai: { water: ['osm-relation-2094966'] },
   mexico: { buildings: ['osm-way-1315400018', 'osm-way-377679562'] },
   interlagos: { water: ['osm-way-138417940'] },
@@ -43,11 +44,19 @@ for (const [layer, ids] of Object.entries(include)) {
   if (!response.ok) throw Error(layer)
   const raw = await response.json()
   const items = raw.polygons ?? raw[layer]
-  data[layer] = ids.map((id) => {
-    const item = items.find((a) => a.id === id)
+  const selected = Array.isArray(ids)
+    ? ids.map((id) => items.find((row) => row.id === id))
+    : items.filter((item) => {
+        if (item.height < ids.minimumHeight || !item.height) return false
+        const [x, z] = local(item.footprint[0])
+        const [left, top, right, bottom] = ids.bounds
+        return x >= left && x <= right && z >= top && z <= bottom
+      })
+  data[layer] = selected.map((item) => {
     const points = (item.points ?? item.footprint).map(local)
     return {
-      id,
+      id: item.id,
+      ...(item.height && !Array.isArray(ids) ? { height: item.height } : {}),
       points: points.filter(([x, y], i) => !i || x !== points[i - 1][0] || y !== points[i - 1][1]),
     }
   })

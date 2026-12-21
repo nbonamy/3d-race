@@ -84,7 +84,9 @@
         <svg viewBox="0 0 202 160"><g id="ticks"></g></svg>
         <output id="speed">0</output><small>km/h</small><b id="gear">1</b>
       </section>
-      <button id="claim" hidden><b>New best <time id="lapRecord"></time></b><span id="claimAction"></span></button>
+      <button id="claim" hidden>
+        <b>New best <time id="lapRecord"></time></b><span id="claimAction"></span>
+      </button>
       <aside id="notice"></aside>
       <footer>
         <span><kbd>↑</kbd> Accelerate</span><span><kbd>↓</kbd> Brake</span
@@ -106,7 +108,17 @@
       <form id="victory">
         <label for="signature">Your initials</label>
         <div>
-          <input id="signature" aria-describedby="recordPrivacy" required maxlength="3" pattern="[A-Z0-9]{3}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAA" />
+          <input
+            id="signature"
+            aria-describedby="recordPrivacy"
+            required
+            maxlength="3"
+            pattern="[A-Z0-9]{3}"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="AAA"
+          />
           <button id="saveRecord">Save record</button>
         </div>
         <small id="recordPrivacy">Initials, time and replay will be public.</small>
@@ -125,7 +137,17 @@
       </div>
       <p id="eventName"></p>
       <form id="publish" class="recordBar">
-        <label>Initials <input id="initials" required maxlength="3" pattern="[A-Z0-9]{3}" autocomplete="off" placeholder="AAA" aria-describedby="privacy" /></label>
+        <label
+          >Initials
+          <input
+            id="initials"
+            required
+            maxlength="3"
+            pattern="[A-Z0-9]{3}"
+            autocomplete="off"
+            placeholder="AAA"
+            aria-describedby="privacy"
+        /></label>
         <button id="saveRuns">Save runs</button>
       </form>
       <p id="privacy">Save future runs on this course. Initials, times and replays are public.</p>
@@ -134,7 +156,10 @@
         <button id="retrySave" hidden>Retry</button>
       </div>
       <div class="recordBar recordFilters">
-        <div><button id="all" aria-pressed="true">All-time</button><button id="mine" aria-pressed="false">Mine</button></div>
+        <div>
+          <button id="all" aria-pressed="true">All-time</button
+          ><button id="mine" aria-pressed="false">Mine</button>
+        </div>
         <button id="clearGhost" hidden>Ghost off</button>
       </div>
       <ol id="scores" aria-live="polite"></ol>
@@ -168,7 +193,14 @@
             <div class="poster">
               <h3><span>02</span>Circuit</h3>
               <span id="position"></span>
-              <a hidden id="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+              <a
+                hidden
+                id="attribution"
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noopener"
+                >© OpenStreetMap</a
+              >
               <button type="button" aria-label="Previous circuit" data-step="-1"></button>
               <button type="button" aria-label="Next circuit" data-step="1"></button>
               <svg viewBox="0 0 680 795" aria-hidden="true"><path /></svg>
@@ -190,12 +222,14 @@
               >
               <label
                 ><input type="radio" name="weather" value="sunny" />
-                <svg viewBox="0 0 24 24">
+                <svg class="dayIcon" viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="5" />
                   <path
                     d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"
                   /></svg
-                >Sunny</label
+                ><svg class="nightIcon" viewBox="0 0 24 24">
+                  <path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11" /></svg
+                ><span id="dryLabel">Sunny</span></label
               >
               <label
                 ><input type="radio" name="weather" value="rain" />

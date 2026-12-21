@@ -4,6 +4,7 @@ import { village } from './village.js'
 import { lensCapacity } from './lens.js'
 import { capacity } from './spray.js'
 import { sky } from './horizon.js'
+import { fixtures } from './circuits/night.js'
 import { lettering } from './lettering.js'
 import { createModelBuilder } from '@nbonamy/3d'
 import { grove } from './grove.js'
@@ -106,47 +107,69 @@ function road(b, venue) {
         },
         mat,
       )
-    // Corrugated galvanized barrier, with a bright lip above each recessed fold.
-    for (let j = 0; j < 4; j++) {
-      const y = 0.115 + j * 0.185
+    if (venue?.wall) {
+      // Portable city barriers have a concrete toe and a wide cap below the catch fence.
       guard(
         [
-          [0, y],
-          [-0.087, y + 0.08],
-          [-0.088, y + 0.107],
+          [-0.12, -0.14],
+          [-0.12, 0.21],
+          [0, 0.44],
+          [0, 1.08],
         ],
-        [0.166, 0.175, 0.202, 9],
+        venue.wall,
       )
       guard(
         [
-          [-0.088, y + 0.107],
-          [0, y + 0.185],
+          [0, 1.08],
+          [0.06, 1.15],
+          [0.39, 1.15],
+          [0.39, -0.17],
         ],
-        [0.255, 0.256, 0.269, 3],
+        [0.58, 0.58, 0.54, 8],
       )
-    }
-    guard(
-      [
-        [0, 0.854],
-        [0.149, 0.854],
-      ],
-      zinc,
-    )
-    if (!street && !venue)
-      edge(
+    } else {
+      // Corrugated galvanized barrier, with a bright lip above each recessed fold.
+      for (let j = 0; j < 4; j++) {
+        const y = 0.115 + j * 0.185
+        guard(
+          [
+            [0, y],
+            [-0.087, y + 0.08],
+            [-0.088, y + 0.107],
+          ],
+          [0.166, 0.175, 0.202, 9],
+        )
+        guard(
+          [
+            [-0.088, y + 0.107],
+            [0, y + 0.185],
+          ],
+          [0.255, 0.256, 0.269, 3],
+        )
+      }
+      guard(
         [
-          [7.6, 0.001],
-          [7.81, -0.009],
-          [8.18, -0.016],
+          [0, 0.854],
+          [0.149, 0.854],
         ],
-        [0.235, 0.206, 0.155, 0],
+        zinc,
       )
-    for (let i = 0; i < length; i += 6) {
-      const p = point(i, side * (barrier(i, side) + 0.15), 0.3)
-      b.box(...p.toArray(), 0.16, 0.83, 0.16, ink)
-      if (i % 36 === 0) {
-        const q = point(i, side * barrier(i, side), 0.88)
-        b.box(...q.toArray(), 0.116, 0.072, 0.078, side < 0 ? [0.8, 0.08, 0.008, 5] : [0.5, 0.57, 0.65, 5])
+      if (!street && !venue)
+        edge(
+          [
+            [7.6, 0.001],
+            [7.81, -0.009],
+            [8.18, -0.016],
+          ],
+          [0.235, 0.206, 0.155, 0],
+        )
+      for (let i = 0; i < length; i += 6) {
+        const p = point(i, side * (barrier(i, side) + 0.15), 0.3)
+        b.box(...p.toArray(), 0.16, 0.83, 0.16, ink)
+        if (i % 36 === 0) {
+          const q = point(i, side * barrier(i, side), 0.88)
+          b.box(...q.toArray(), 0.116, 0.072, 0.078, side < 0 ? [0.8, 0.08, 0.008, 5] : [0.5, 0.57, 0.65, 5])
+        }
       }
     }
     if (street) {
@@ -368,7 +391,8 @@ export function world(cars, rotors, guide, sunny = false, venue) {
   const street = circuit.id === 'monaco',
     original = circuit.id === 'brume'
   const stage = circuit.stage
-  const lamps = circuit.tunnel ? galleryLights : []
+  const night = circuit.night
+  const lamps = night ? fixtures : circuit.tunnel ? galleryLights : []
   const spot = { direction: [0, -0.045, -1], inner: 6, outer: 17, range: [20, 40] }
   return {
     build() {
@@ -402,7 +426,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
       }),
       ...(!sunny && { sprite: 'mist.png' }),
     },
-    sky: sky(sunny, venue ? (venue.sky ?? 'monza') : circuit.id),
+    sky: sky(sunny, night ? 'night' : venue ? (venue.sky ?? 'monza') : circuit.id),
     aperture: 0,
     atmosphere: { cover: sunny ? 0.14 : 0.67, offset: 0.26 },
     environment: {
@@ -415,9 +439,15 @@ export function world(cars, rotors, guide, sunny = false, venue) {
       sun:
         venue?.sun?.(sunny) ??
         (stage ? [-0.97, 0.63, -0.52] : sunny ? [-0.71, 0.83, -0.44] : [-0.48, 0.074, -1]),
-      sunlight: stage && !sunny ? [1.16, 0.94, 0.62] : sunny ? [2.48, 2.23, 1.81] : [0.24, 0.151, 0.121],
-      ambient: stage ? 0.56 : sunny ? (original ? 0.79 : 0.61) : street ? 0.62 : 0.405,
-      skyTint: sunny || stage ? [0.82, 0.91, 1.14] : [0.57, 0.608, 0.74],
+      sunlight: night
+        ? [0.48, 0.503, 0.596]
+        : stage && !sunny
+          ? [1.16, 0.94, 0.62]
+          : sunny
+            ? [2.48, 2.23, 1.81]
+            : [0.24, 0.151, 0.121],
+      ambient: night ? 0.58 : stage ? 0.56 : sunny ? (original ? 0.79 : 0.61) : street ? 0.62 : 0.405,
+      skyTint: night ? [0.54, 0.59, 0.79] : sunny || stage ? [0.82, 0.91, 1.14] : [0.57, 0.608, 0.74],
       exposure: sunny ? 0.88 : 0.9,
       lamps: Array.from({ length: 4 + lamps.length }, () => [0, 0, 0]),
       lampRange: [0.85, 4],
@@ -460,12 +490,14 @@ export function world(cars, rotors, guide, sunny = false, venue) {
             : []),
           ...(venue
             ? [
-                { id: 20, texture: 'event', emission: sunny ? 0 : 0.61 },
+                { id: 20, texture: 'event', emission: night ? 0.79 : sunny ? 0 : 0.61 },
                 { id: 21, texture: 'meadow', projection: 'xz', tileSize: 14, roughness: 1 },
                 ...(venue.surfaces ?? []),
               ]
             : []),
-          ...(original || stage ? [] : [{ id: 31, texture: 'facades', emission: sunny ? 0 : 2.4 }]),
+          ...(original || stage
+            ? []
+            : [{ id: 31, texture: 'facades', emission: night ? 3.2 : sunny ? 0 : 2.4 }]),
           ...(street ? [{ id: 23, texture: 'stone', roughness: 0.96, relief: 0.002 }] : []),
         ],
         layers: [
@@ -485,22 +517,24 @@ export function world(cars, rotors, guide, sunny = false, venue) {
         },
       },
       ...(stage && { cliff: { tileSize: 6.7, relief: 1.75 } }),
-      haze: stage
-        ? { color: sunny ? [0.158, 0.225, 0.266] : [0.083, 0.117, 0.142], density: 0.00055, sunGlow: 0.041 }
-        : sunny
-          ? { color: [0.569, 0.746, 0.93], density: original ? 0.00195 : 0.00118, sunGlow: 0.18 }
-          : {
-              color: [0.044, 0.066, 0.108],
-              density: street ? 0.00365 : original ? 0.0066 : 0.0047,
-              sunGlow: 0.27,
-            },
+      haze: night
+        ? { color: [0.015, 0.021, 0.047], density: sunny ? 0.00169 : 0.00253, sunGlow: 0 }
+        : stage
+          ? { color: sunny ? [0.158, 0.225, 0.266] : [0.083, 0.117, 0.142], density: 0.00055, sunGlow: 0.041 }
+          : sunny
+            ? { color: [0.569, 0.746, 0.93], density: original ? 0.00195 : 0.00118, sunGlow: 0.18 }
+            : {
+                color: [0.044, 0.066, 0.108],
+                density: street ? 0.00365 : original ? 0.0066 : 0.0047,
+                sunGlow: 0.27,
+              },
       groundShadow: { size: [2.22, 4.7], opacity: 0.93 },
       lens: sunny ? undefined : { capacity: lensCapacity },
       reflections: { distance: 52, ripple: 1.42, scatter: true },
       sprites: sunny ? undefined : { capacity, sharp: true, color: [0.54, 0.66, 0.82] },
       volumetrics: false,
       occlusion: { strength: 1.05, temporal: true },
-      asphalt: { tileSize: 4.7, wetness: sunny ? 0 : 1, relief: 0.87 },
+      asphalt: { tileSize: 4.7, wetness: sunny ? 0 : 1, relief: night ? 0.59 : 0.87 },
     },
   }
 }

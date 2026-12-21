@@ -151,6 +151,20 @@ test('Shanghai tightens through the first spiral and opens onto the kilometre st
   assert.ok(Math.cos(at(3598).yaw - at(4523).yaw) > 0.999)
 })
 
+test('Singapore runs anticlockwise from the pits, across Anderson Bridge to the Fullerton hairpin', () => {
+  selectCircuit('singapore')
+  assert.equal(length, 4927)
+  assert.ok(Math.cos(at(0).yaw) > 0.98)
+  assert.deepEqual(
+    [298, 337, 448, 852, 1673, 1883, 2077, 2508, 2660, 2927, 3496, 4216, 4275].map((s) =>
+      Math.sign(at(s).curve),
+    ),
+    [-1, 1, -1, 1, -1, 1, -1, -1, 1, -1, 1, 1, -1],
+  )
+  assert.ok(at(2800).y > at(2917).y + 1 && at(3136).y > at(3496).y + 3)
+  assert.ok(Math.cos(at(3800).yaw - at(4115).yaw) > 0.996)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)

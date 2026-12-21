@@ -19,6 +19,8 @@ const [outline, manifest, terrain] = await Promise.all([
   json(maps + 'terrain.json'),
 ])
 const coordinates = outline.features[0].geometry.coordinates
+// The Singapore feature follows the road in the reverse of Grand Prix direction.
+if (id === 'sg-2008') coordinates.reverse()
 const [lon, lat] = coordinates[0]
 const round = (n) => Math.round(n * 100) / 100
 const east = (x) => round((x - lon) * 111195 * Math.cos((lat * Math.PI) / 180))

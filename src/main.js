@@ -1,5 +1,6 @@
 import './style.css'
 import { loadVenue } from './circuits/calendar.js'
+import { floodlights } from './circuits/night.js'
 import { lightGallery } from './circuits/harbour.js'
 import { createEngine } from '@nbonamy/3d'
 import { Vector3, Matrix4 } from 'three'
@@ -406,6 +407,7 @@ function frame(now) {
     }
     base = positionCar(scene, car, race)
     if (circuit.tunnel) lightGallery(scene, race.s)
+    if (circuit.night) floodlights(scene, race.s)
   }
   const brakeIn = guide.update(scene.model, race, guidance && mode !== 'photo' && race.speed >= 0)
   if (mode === 'drive') hud(race, brakeIn, boards.frames)

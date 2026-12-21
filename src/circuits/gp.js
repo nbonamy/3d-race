@@ -1,3 +1,5 @@
+import { roadHeight } from '../pavement.js'
+import { masts } from './night.js'
 import { PlaneGeometry } from 'three'
 import { halfWidth, length, point, circuit, barrier } from '../track.js'
 import { landscape } from './landscape.js'
@@ -93,6 +95,22 @@ export function event(spec) {
     ...spec,
     build(b, sunny, rotors = [], geography) {
       verges(b, spec)
+      for (const [a, end, offsets] of spec.lanes ?? []) {
+        for (let s = a; s < end - 3; s += 9)
+          for (const offset of offsets) {
+            b.patch(
+              1,
+              3,
+              (u, v) => {
+                const d = s + 3 * v,
+                  x = offset + 0.117 * u
+                return point(d, x, roadHeight(d, x) + 0.007).toArray()
+              },
+              [0.423, 0.411, 0.375, 29],
+            )
+          }
+      }
+      if (circuit.night) masts(b)
       const water = spec.water?.(geography)
       const land = landscape(b, spec, water)
       water?.build(b)

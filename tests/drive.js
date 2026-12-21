@@ -298,6 +298,15 @@ try {
   assert.equal(await page.getAttribute('body', 'data-weather'), weather)
   assert.equal(await page.textContent('#best'), weather === 'rain' ? records[2] : records.at(-1))
   await page.keyboard.press('t')
+  for (const [id, label] of [
+    ['singapore', 'Clear'],
+    ['alpine', 'Sunny'],
+  ]) {
+    await page.locator('#circuits input[value="' + id + '"]').evaluate((input) => input.click())
+    assert.equal(await page.textContent('#dryLabel'), label)
+    assert.equal(await page.isVisible('.nightIcon'), id === 'singapore')
+    assert.equal(await page.isVisible('.dayIcon'), id !== 'singapore')
+  }
   await start({ car: 'gt', circuit: 'alpine', weather: 'rain' })
   await lap(false, 'alpine')
   await page.keyboard.press('t')

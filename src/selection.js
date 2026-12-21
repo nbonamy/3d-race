@@ -1,6 +1,9 @@
 import { circuits, circuit } from './track.js'
 import { formatTime } from './race.js'
 
+export const weatherName = (weather, track = circuit) =>
+  track.night && weather === 'sunny' ? 'clear' : weather
+
 export function resolveWeather(choice, draw = Math.random) {
   if (choice === 'random') return draw() < 0.5 ? 'sunny' : 'rain'
   return choice === 'sunny' ? 'sunny' : 'rain'
@@ -56,7 +59,7 @@ export function updateCourse(weather) {
   document.body.dataset.weather = weather
   document.querySelector('canvas').setAttribute('aria-label', circuit.name + ' time trial')
   document.querySelector('#course').innerHTML =
-    '<i></i>' + circuit.name + '<span>' + km(circuit) + ' · ' + weather + '</span><b>⌄</b>'
+    '<i></i>' + circuit.name + '<span>' + km(circuit) + ' · ' + weatherName(weather) + '</span><b>⌄</b>'
 }
 
 export function setupPicker(start) {
@@ -102,6 +105,10 @@ export function setupPicker(start) {
     const track = fields.circuit.value
     const open = fields.car.value === 'formula'
     const choice = fields.weather.value
+    const course = circuits[selected()]
+    const dry = document.getElementById('dryLabel')
+    dry.textContent = course.night ? 'Clear' : 'Sunny'
+    dry.parentElement.classList.toggle('night', !!course.night)
     for (const [key, value] of [
       ['cars', fields.car.value],
       ['circuits', track],
@@ -109,7 +116,13 @@ export function setupPicker(start) {
     ]) {
       const poster = document.querySelector('#' + key + ' .poster')
       poster.style.backgroundImage =
-        value === 'random' ? 'url("./setup/sunny.webp")' : 'url("./setup/' + value + '.webp")'
+        'url("./setup/' +
+        (key === 'weather' && course.night && value !== 'rain'
+          ? 'night'
+          : value === 'random'
+            ? 'sunny'
+            : value) +
+        '.webp")'
       poster.classList.toggle('shuffle', value === 'random')
     }
     form.querySelector('#attribution').hidden = !circuits[selected()].geography

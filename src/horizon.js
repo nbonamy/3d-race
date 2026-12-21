@@ -97,6 +97,17 @@ vec3 atmosphere(vec3 d){
   c+=vec3(1.,.865,.57)*(.28*west+.056/(.013+sunDist)+8.*(1.-smoothstep(.008,.015,sunDist)));
 `
 export function sky(sunny, id) {
+  if (id === 'night')
+    return (
+      clouds +
+      `vec3 atmosphere(vec3 d){
+    float h=max(.0,d.y);
+    float bank=cloudBank(d.xz*4.4/(.42+h)+time*vec2(.002,.0008));
+    vec3 air=vec3(.0017,.0039,.012);
+    vec3 glow=vec3(.036,.024,.044)*exp(-h*6.4);
+    return air+glow+vec3(.022,.025,.038)*bank*bank*${sunny ? '.46' : '2.05'};
+  }`
+    )
   if (id === 'alpine') return clouds + day + alps(sunny)
   const skyline = id === 'monza' ? 'return c; }' : mountains(sunny, id)
   return clouds + (sunny ? day : stormDeck) + skyline

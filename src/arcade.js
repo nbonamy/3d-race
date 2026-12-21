@@ -2,7 +2,7 @@ import { circuit } from './track.js'
 import { formatTime } from './race.js'
 import { checkedTrail, eventFor } from './records.js'
 import { el } from './hud.js'
-import { recordKey, saveBest } from './selection.js'
+import { recordKey, saveBest, weatherName } from './selection.js'
 
 // A failed module fetch is cached by the browser. Use a fresh URL on retry.
 let client,
@@ -46,7 +46,9 @@ export function scoreboards() {
     if (!sessions.has(event.board))
       sessions.set(event.board, { ...event, key: recordKey(circuit.id, open, weather), queue: [], name: '' })
     active = sessions.get(event.board)
-    el('eventName').textContent = [circuit.name, open ? 'Formula 53' : 'GT 27', weather].join(' · ')
+    el('eventName').textContent = [circuit.name, open ? 'Formula 53' : 'GT 27', weatherName(weather)].join(
+      ' · ',
+    )
   }
   function status() {
     const { name, sending, error, message } = active

@@ -50,3 +50,63 @@ export function towers(b, land, x, z, width, depth, count, peak) {
     if (i % 5 === 0) b.cyl(xx, h, zz, 0.17, 28, steel, 0.091, null, 6)
   }
 }
+
+// Align simple stepped towers to the longest edge of each surveyed parcel.
+// Long hotel slabs keep their aspect ratio, small ornate wings fall inside
+// the setback. Individually modelled landmarks are excluded by the venue.
+export function skyline(b, land, buildings, skip = () => false) {
+  for (const { id, points, height } of buildings) {
+    if (points.length < 3) continue
+    let yaw = 0,
+      longest = 0
+    for (let i = 1; i < points.length; i++) {
+      const dx = points[i][0] - points[i - 1][0],
+        dz = points[i][1] - points[i - 1][1]
+      const span = Math.hypot(dx, dz)
+      if (span > longest) {
+        yaw = -Math.atan2(dz, dx)
+        longest = span
+      }
+    }
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw)
+    const xs = points.map(([x, z]) => x * c - z * s),
+      zs = points.map(([x, z]) => x * s + z * c)
+    const left = Math.min(...xs),
+      right = Math.max(...xs),
+      top = Math.min(...zs),
+      bottom = Math.max(...zs)
+    const u = (left + right) * 0.5,
+      v = (top + bottom) * 0.5
+    const x = u * c + v * s,
+      z = -u * s + v * c
+    if (skip(x, z, id)) continue
+    const room = land.nearby(x, z).room
+    const w = right - left,
+      d = bottom - top
+    const scale = Math.min(points.length < 9 ? 0.94 : 0.8, ((room - 3) * 2) / Math.hypot(w, d))
+    if (scale < 0.39 || Math.min(w, d) * scale < 7) continue
+    const y = land.height(x, z) - 2
+    const tint = [
+      [0.51, 0.63, 0.94],
+      [0.93, 0.84, 0.72],
+      [0.58, 0.89, 1.02],
+      [0.68, 0.78, 0.87],
+    ]
+    const style = Math.floor(b.random() * 4)
+    tower(b, x, y, z, w * scale, d * scale, height + 2, yaw, style, tint[style])
+    if (height > 80) {
+      b.group(x, y + height + 2, z, yaw, () => {
+        const rim = style === 1 ? [1.32, 0.82, 0.39, 5] : [0.25, 0.62, 1.16, 5]
+        for (const side of sides) {
+          b.box(0, -1.7, side * (d * scale * 0.5 + 0.15), w * scale + 0.32, 0.37, 0.31, rim)
+          b.box(side * (w * scale * 0.5 + 0.15), -1.7, 0, 0.32, 0.37, d * scale + 0.32, rim)
+        }
+        if (height > 140) {
+          b.cyl(0, 7, 0, 0.31, 14, steel, 0.14, null, 6)
+          b.oval(0, 14.18, 0, 0.3, 0.34, 0.3, [2.1, 0.017, 0.007, 5])
+        }
+      })
+    }
+  }
+}

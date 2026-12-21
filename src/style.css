@@ -651,6 +651,10 @@ body:not(.paused) #break,
   background-size: cover;
   height: clamp(150px, min(31vw, 42vh), 436px);
 }
+#weather label.night .dayIcon,
+#weather label:not(.night) .nightIcon {
+  display: none;
+}
 .poster.shuffle:before {
   content: '';
   position: absolute;
@@ -1083,6 +1087,12 @@ body:not(.paused) #break,
 [data-track='shanghai'] .course i,
 .flag.shanghai {
   background: radial-gradient(circle at 23% 32%, #ffe431 0 11%, transparent 12%), #de2316;
+}
+[data-track='singapore'] .course i,
+.flag.singapore {
+  background:
+    radial-gradient(circle at 22% 26%, #df1429 0 11%, transparent 12%),
+    radial-gradient(circle at 17% 26%, white 0 12%, transparent 13%), linear-gradient(#df1429 50%, white 50%);
 }
 [data-track='alpine'] .course i,
 .flag.alpine {

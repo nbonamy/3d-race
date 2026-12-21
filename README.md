@@ -2,7 +2,7 @@
 
 Choose your car, circuit and weather, then select **Start race**. Accelerate to start the clock. Press **T** or click the circuit name to set up a new time trial.
 
-**Sunny** gives you a dry track with more grip and later braking points. **Rain** brings wet tarmac and tire spray. **Random** picks one when the race loads. Restarting keeps the same conditions. Your browser saves signed best times for each car, circuit and weather combination.
+**Sunny** gives you a dry track with more grip and later braking points. Night races call this **Clear** and run under floodlights. **Rain** brings wet tarmac and tire spray. **Random** picks one when the race loads. Restarting keeps the same conditions. Your browser saves signed best times for each car, circuit and weather combination.
 
 | Circuit | Length | Highlights |
 | --- | ---: | --- |
@@ -25,6 +25,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Miami](http://127.0.0.1:5187/?circuit=miami) | 5.412 km | A stadium loop, yacht club and rising chicane under the Turnpike ramps |
 | [Sepang](http://127.0.0.1:5187/?circuit=sepang) | 5.543 km | Twin straights around the umbrella grandstand and the uphill exit from Turn 9 |
 | [Shanghai](http://127.0.0.1:5187/?circuit=shanghai) | 5.451 km | Tightening first turn, twin sky bridges and the long banked sweep onto the back straight |
+| [Singapore](http://127.0.0.1:5187/?circuit=singapore) | 4.927 km | A night race past the Flyer, under Anderson Bridge’s arches and along Marina Bay |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -99,5 +100,6 @@ The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.e
 - [Miami](https://www.formula1.com/en/racing/2026/miami) uses [the FIA’s 2026 Miami map](https://www.fia.com/sites/default/files/final_2026_media_kit.pdf#page=10) and the [organiser’s five-level yacht club dimensions](https://f1miamigp.com/news/press-release/miami-reveals-msc-yacht-club/).
 - [Sepang](https://www.formula1.com/en/racing/2026/bahrain) uses [Sepang’s architecture guide](https://www.sepangcircuit.com/architecture) and the [2026 circuit plan](https://gpdestinations.com/wp-content/uploads/2026/09/2026-Bahrain-GP-in-Malaysia-Information-Booklet.pdf#page=10).
 - [Shanghai](https://www.formula1.com/en/racing/2026/china) follows the [FIA circuit plan](https://www.fia.com/sites/default/files/media_kit-formula_1_heineken_chinese_grand_prix_2026.pdf#page=12) and [Tilke’s architectural overview](https://tilke.de/wp-content/uploads/2025/05/2025-Tilke-Portfolio-Architecture-LQ-1.pdf#page=32).
+- [Singapore](https://www.formula1.com/en/racing/2026/singapore) runs anticlockwise on the [2026 Circuit Park Map](https://storage.singaporegp.sg/web/2026/circuit-park-map/circuit-park-map.pdf?1015), with the waterfront straight after Turn 15, the [Singapore Flyer](https://www.singaporeflyer.com/en/fun-facts), [Anderson Bridge](https://www.nlb.gov.sg/main/article-detail?cmsuuid=13e377d8-020f-4eb6-935b-e9ee85ccdfc4) and the [Esplanade domes](https://www.esplanade.com/about-us/our-story/architecture).
 
 Shorelines and building footprints are separate [map extracts](public/maps) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file names its source and origin. Run `node tools/geography.js melbourne` to regenerate the [Albert Park shoreline](public/maps/melbourne.json).
