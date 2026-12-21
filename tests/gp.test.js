@@ -66,6 +66,14 @@ test('Interlagos plunges down the Senna S then climbs over 29 m out of Junção'
   assert.ok(at(1614).y < -42)
 })
 
+test('Barcelona has the unbroken 2026 right-hand finish after the stadium', () => {
+  selectCircuit('barcelona')
+  assert.equal(length, 4657)
+  assert.ok(at(565).curve > 0.02 && at(681).curve < -0.014)
+  assert.ok(at(3600).y - at(2230).y > 28)
+  for (let s = 4000; s < 4150; s += 5) assert.ok(at(s).curve > 0.001)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)

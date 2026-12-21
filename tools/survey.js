@@ -39,7 +39,7 @@ const grid = {
 }
 // Some files start at the historic line. Timing fractions are from
 // F1TrackViewer's FastF1 session markers, matched to this outline revision.
-const timing = { 'gb-1948': 0.53798 }
+const timing = { 'es-1991': 0.032, 'gb-1948': 0.53798 }
 if (timing[id]) {
   const d = [0]
   for (const [i, [x, z]] of points.entries()) {
