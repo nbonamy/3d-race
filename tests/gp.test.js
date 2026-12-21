@@ -30,6 +30,16 @@ test('Red Bull Ring gains 65 metres including a 12 percent ramp to turn three', 
   assert.ok(at(1274).curve > 0.05 && at(2750).pitch < -0.06)
 })
 
+test('Suzuka crosses the Degner exit on the back straight before 130R', () => {
+  selectCircuit('suzuka')
+  assert.equal(length, 5807)
+  let lower = point(2322),
+    upper = point(4692)
+  assert.ok(Math.hypot(lower.x - upper.x, lower.z - upper.z) < 4)
+  assert.ok(upper.y - lower.y > 8 && upper.y - lower.y < 12)
+  assert.ok(at(2678).curve < -0.035 && at(4744).curve < -0.008)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)
@@ -51,3 +61,20 @@ for (const track of circuits.filter((c) => c.load)) {
     }
   })
 }
+
+test('the Suzuka wheel travels a quarter revolution with level cabins', async () => {
+  const { observationWheel } = await import('../src/circuits/wheel.js')
+  const { Matrix4, Vector3 } = await import('three')
+  const { createModelBuilder } = await import('@nbonamy/3d')
+  const b = createModelBuilder(1)
+  const parts = []
+  observationWheel(b, parts, 3, 7, -4, 0.79, 23, { period: 600 })
+  const [rim, cabin] = parts
+  const p = new Vector3(3 + 23 * Math.cos(0.79), 7 + 23 * 1.17, -4 - 23 * Math.sin(0.79))
+  const t = cabin.position(150, new Matrix4())
+  const target = p.clone().applyMatrix4(t)
+  assert.ok(target.distanceTo(new Vector3(3, 7 + 2.17 * 23, -4)) < 1e-5)
+  assert.ok(target.distanceTo(p.clone().applyMatrix4(rim.position(150, new Matrix4()))) < 1e-5)
+  assert.equal(new Vector3(0, 1, 0).transformDirection(t).y, 1)
+  assert.ok(p.clone().applyMatrix4(cabin.position(600, new Matrix4())).distanceTo(p) < 1e-5)
+})

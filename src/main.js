@@ -385,9 +385,9 @@ function frame(now) {
     }
     if (!el('claim').hidden && race.time > 7) boards.reset()
     for (const rotor of rotors) {
-      const transform = new Matrix4()
-        .makeRotationZ(seconds * 0.57 + rotor.offset)
-        .setPosition(rotor.x, rotor.y, rotor.z)
+      const transform = rotor.position
+        ? rotor.position(seconds, new Matrix4())
+        : new Matrix4().makeRotationZ(seconds * 0.57 + rotor.offset).setPosition(rotor.x, rotor.y, rotor.z)
       scene.model.updateTransform(rotor, transform)
     }
     base = positionCar(scene, car, race)

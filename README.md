@@ -13,6 +13,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Spa-Francorchamps](http://127.0.0.1:5187/?circuit=spa) | 7.004 km | La Source, Eau Rouge and Raidillon, forested Kemmel straight and the Bus Stop |
 | [Silverstone](http://127.0.0.1:5187/?circuit=silverstone) | 5.891 km | The Wing, the Village loop, Copse and the Maggotts–Becketts–Chapel sequence |
 | [Red Bull Ring](http://127.0.0.1:5187/?circuit=spielberg) | 4.326 km | Uphill hairpin, the steel arch in the infield and the downhill run through Rindt |
+| [Suzuka](http://127.0.0.1:5187/?circuit=suzuka) | 5.807 km | The Esses, Degner underpass, Spoon, 130R and the paddock Ferris wheel |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -75,3 +76,4 @@ The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.e
 - [Spa-Francorchamps](https://www.formula1.com/en/racing/2026/belgium) uses the [circuit profile](https://www.spa-francorchamps.be/en/the-circuit) and [Belgian GP grandstand map](https://www.spagrandprix.com/en/ticketing/ticket/map).
 - [Silverstone](https://www.formula1.com/en/racing/2026/great-britain) follows the [Silverstone grandstand guide](https://www.silverstone.co.uk/news/silverstone-grandstands-faqs) and the [hotel bridge across Hamilton Straight](https://www.silverstone.co.uk/news/silverstone-bridges-gap-connect-trackside-hotel-international-conference-and-exhibition-centre).
 - [Red Bull Ring](https://www.formula1.com/en/racing/2026/austria) uses the venue’s [grades and turn descriptions](https://www.redbullring.com/en/events-tickets/formula-1/formula-1-circuit/) and [infield landmark dimensions](https://www.redbullring.com/en/history/).
+- [Suzuka](https://www.formula1.com/en/racing/2026/japan) follows the [course guide and elevation profile](https://www.suzukacircuit.jp/course_s/pdf/suzuka_courseguide.pdf) and the [Circuit Wheel](https://www.suzukacircuit.jp/eng/park/attraction/circuit-wheel/).

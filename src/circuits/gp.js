@@ -43,7 +43,12 @@ function verges(b, spec) {
       (u, d) => [u ? d + 0.26 : halfWidth - 0.015, -0.005],
       spec.verge ?? [0.84, 0.85, 0.66, 21],
     )
-    strip(0, length, (u, d) => [d + 0.26, -0.005 - 4 * u], spec.ground ?? [0.46, 0.49, 0.32, 21])
+    strip(
+      0,
+      length,
+      (u, d, s) => [d + 0.26, -0.005 - (spec.overpass && Math.abs(s - spec.overpass) < 42 ? 1.45 : 4) * u],
+      spec.retaining ?? [0.135, 0.142, 0.078, 0],
+    )
     if (spec.apron)
       strip(0, length, (u, d) => [halfWidth + 0.01 + u * Math.min(1.47, d - halfWidth), 0.001], spec.apron)
     for (const [sign, a, , , end, , kind] of circuit.runoffs) {
@@ -87,7 +92,7 @@ export function bridge(b, s, lights = false) {
 export function event(spec) {
   return {
     ...spec,
-    build(b, sunny) {
+    build(b, sunny, rotors = []) {
       verges(b, spec)
       const land = landscape(b, spec)
       for (const p of spec.garages ?? []) pits(b, ...p)
@@ -109,7 +114,7 @@ export function event(spec) {
       for (const p of spec.bridges) bridge(b, ...p)
       for (const [s, label] of spec.gantries ?? []) gantry(b, s, label)
       markers(b)
-      spec.landmarks?.(b, land, sunny)
+      spec.landmarks?.(b, land, sunny, rotors)
     },
   }
 }

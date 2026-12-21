@@ -48,10 +48,17 @@ export function landscape(b, spec) {
       }
   }
   function nearby(x, z) {
-    let distance = Infinity,
+    let ceiling = Infinity,
+      distance = Infinity,
       p
     for (const a of grid.get(key(x, z)) ?? []) {
       const ds = (a.x - x) ** 2 + (a.z - z) ** 2
+      // Near a crossing or switchback, every nearby road constrains the
+      // ground. A single cell can span two different elevations.
+      if (ds < 6400) {
+        const edge = (x - a.x) * a.dx + (z - a.z) * a.dz < 0 ? a.left : a.right
+        if (ds < (edge + 17) ** 2) ceiling = Math.min(ceiling, a.y - 0.55)
+      }
       if (ds < distance) {
         p = a
         distance = ds
@@ -59,13 +66,13 @@ export function landscape(b, spec) {
     }
     if (!p) return { room: Infinity }
     const side = (x - p.x) * p.dx + (z - p.z) * p.dz < 0 ? -1 : 1
-    return { p, side, room: Math.sqrt(distance) - (side < 0 ? p.left : p.right) }
+    return { p, side, ceiling, room: Math.sqrt(distance) - (side < 0 ? p.left : p.right) }
   }
-  function height(x, z, { p, room } = nearby(x, z)) {
+  function height(x, z, { p, room, ceiling } = nearby(x, z)) {
     const raw = (terrain(map, x, z) - zero) * relief - 2
     if (room >= 84) return raw
     const t = Math.max(0, (room - 18) / 66)
-    return p.y - 1.4 + (raw - p.y + 1.4) * t * t * (3 - 2 * t)
+    return Math.min(ceiling, p.y - 1.4 + (raw - p.y + 1.4) * t * t * (3 - 2 * t))
   }
   const pad = 685
   const w = x1 - x0 + 2 * pad,

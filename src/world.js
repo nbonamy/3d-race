@@ -374,7 +374,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
     build() {
       const b = createModelBuilder(1, { seed: 67 })
       road(b, venue)
-      if (venue) venue.build(b, sunny)
+      if (venue) venue.build(b, sunny, rotors)
       else if (stage) alpine(b)
       else if (street) monaco(b)
       else if (original) {

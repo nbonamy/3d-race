@@ -1008,6 +1008,10 @@ body:not(.paused) #break,
 .flag.spielberg {
   background: linear-gradient(#e92739 33%, white 33% 66%, #e92739 66%);
 }
+[data-track='suzuka'] .course i,
+.flag.suzuka {
+  background: radial-gradient(circle at center, #d41f3d 30%, transparent 33%), #fff;
+}
 [data-track='alpine'] .course i,
 .flag.alpine {
   background:
