@@ -83,7 +83,7 @@ function tower(b, x, y, z, w, d, floors, angle, id, near = false, covered = fals
     }
   })
 }
-function palm(b, x, y, z, h) {
+export function palm(b, x, y, z, h) {
   b.group(x, y, z, b.random() * tau, () => {
     b.cyl(0, -2.62, 0, 1.3, 6, stone, 1.35, null, 8)
     b.cyl(0, 0.37, 0, 1.46, 0.21, ivory, 1.47, null, 8)

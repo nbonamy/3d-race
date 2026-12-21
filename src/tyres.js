@@ -20,8 +20,14 @@ export function lateralGrip(v2, water, aero = 0) {
   return Math.min(52, 19.6 + downforce) * contact(v2, water)
 }
 
-export function brakingGrip(v2, water, aero = 0) {
-  return (14.5 + (0.0024 - 0.0009 * aero) * v2) * contact(v2, water)
+export function brakingGrip(v2, water, aero = 0, speedLost = 0) {
+  // A held button models the driver's initial squeeze and progressive
+  // release. Retain the full initial bite for a fresh low-speed stop.
+  const pressure = Math.max(0.63, 1 - 0.0067 * speedLost)
+  const air = circuit.id === 'mexico' ? 0.75 : 1
+  const load = 14.95 + air * (0.00254 - 0.00092 * aero) * v2
+  // Cap total deceleration near 4 g, including the drag added by Race.
+  return Math.min(39.1 - 0.00085 * v2, load) * pressure * contact(v2, water)
 }
 
 export function straightMode(v2, curve, ahead) {

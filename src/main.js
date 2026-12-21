@@ -379,7 +379,13 @@ function frame(now) {
   if (picker.open || mode === 'loading' || !scene) return
   const dt = previous ? Math.min(0.15, (now - previous) / 1000) : 0
   previous = now
-  const gas = Number(keys.has('ArrowUp')) - Number(keys.has('ArrowDown'))
+  // Brake overrides throttle on overlapping keys or touches, but holding
+  // both at a standstill must not accidentally engage reverse.
+  const gas = keys.has('ArrowDown')
+    ? keys.has('ArrowUp')
+      ? -Math.sign(race.speed)
+      : -1
+    : Number(keys.has('ArrowUp'))
   const steer = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))
   if (mode === 'drive') {
     seconds += dt

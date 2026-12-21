@@ -82,7 +82,12 @@ export function createGuide(sunny = false) {
       const turn = open
         ? cornerLimit(Math.min(k, Math.max(k * 0.54, sweep)), water[i], assist)
         : (13 * gripFactor(sunny) + assist) / Math.max(0.0001, k)
-      const decel = open ? 0.8 * brakingGrip(next, water[i]) + resistance(next) : gtBrakes(sunny) * 0.8
+      // When planning backwards the approach speed is unknown. Reserve
+      // pressure release in proportion to the speed left to shed.
+      const shed = 0.6 * (topSpeed(true) - Math.sqrt(next))
+      const decel = open
+        ? 0.84 * brakingGrip(next, water[i], 0, shed) + resistance(next)
+        : gtBrakes(sunny) * 0.8
       next = Math.min(topSpeed(open) ** 2, turn, next + 2 * (decel + grade[i]) * (traced ? metres[i] : 1))
       limit[i] = next
     }
@@ -91,7 +96,7 @@ export function createGuide(sunny = false) {
   const limits = [profile(false), profile(true)]
   const maxFilter = 5
   const marks = new Uint8Array(horizon + maxFilter)
-  function predict(s, v, open) {
+  function predict(s, v, open, brakeEntry = 0) {
     const limit = limits[Number(open)]
     let v2 = Math.max(0, v) ** 2
     let i = wrap(Math.floor(s))
@@ -106,7 +111,11 @@ export function createGuide(sunny = false) {
         resistance(v2, open && straightMode(v2, curvature[i], curvature[wrap(i + 25)]) ? 1 : 0) -
         grade[i]
       const ds = open && metres ? metres[i] : 1
-      const braking = open ? brakingGrip(v2, water[i]) + resistance(v2) : gtBrakes(sunny)
+      const speed = Math.sqrt(v2)
+      brakeEntry = brake ? Math.max(brakeEntry, speed) : speed
+      const braking = open
+        ? brakingGrip(v2, water[i], 0, brakeEntry - speed) + resistance(v2)
+        : gtBrakes(sunny)
       v2 = Math.max(v2 - 2 * ds * (braking + grade[i]), Math.min(limit[next], v2 + 2 * ds * acceleration))
       i = next
     }
@@ -189,7 +198,7 @@ export function racingGuide() {
     }
     visible = true
     line ??= createGuide(race.sunny)
-    const brakeIn = line.predict(race.s, race.speed, race.open)
+    const brakeIn = line.predict(race.s, race.speed, race.open, race.brakeEntry)
     const step = length / Math.round(length / spacing)
     const first = Math.ceil((race.s + start) / step)
     for (let i = first; i < first + slots; i++) {

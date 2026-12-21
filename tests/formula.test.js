@@ -129,3 +129,28 @@ test('a quick correction at 250 km/h settles on the Monza straight without costi
     assert.ok(race.speed * 3.6 > 300)
   }
 })
+
+test('Formula brakes hard on entry and bleeds pressure across the long 2026 stops', () => {
+  // Approach speeds and dry braking zones from Brembo's GP simulations.
+  for (const [id, start, kph, target, duration, metres, g] of [
+    ['miami', 4540, 320, 78, 3.66, 165, 4],
+    ['montreal', 3920, 306, 147, 1.93, 114, 3.7],
+    ['mexico', 915, 340, 114, 3.51, 193, 3.6],
+  ]) {
+    selectCircuit(id)
+    const car = new Race(Infinity, true, true)
+    car.s = start
+    car.speed = kph / 3.6
+    car.aero = 1
+    let peak = 0
+    while (car.speed > target / 3.6 && car.time < 5) {
+      const v = car.speed
+      car.step(1 / 120, -1, 0)
+      peak = Math.max(peak, ((v - car.speed) * 120) / 9.81)
+    }
+    assert.ok(Math.abs(peak - g) < 0.25, id + ' peak ' + peak)
+    assert.ok(Math.abs(car.s - start - metres) < metres * 0.09, id + ' distance ' + (car.s - start))
+    assert.ok(Math.abs(car.time - duration) < duration * 0.12, id + ' time ' + car.time)
+    assert.equal(car.impact, 0)
+  }
+})

@@ -336,6 +336,21 @@ try {
   await page.mouse.up()
   assert.ok(Number(await page.textContent('#speed')) > 60)
   await shot('mobile-drive')
+  // Two fingers on separate pedals. Braking wins, including after stopping.
+  const brake = await page.locator('[data-key="ArrowDown"]').boundingBox()
+  const input = await page.context().newCDPSession(page)
+  await input.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+  const touch = (type, touchPoints) => input.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const gasFinger = { x: pedal.x + 12, y: pedal.y + 12, id: 1 }
+  await touch('touchStart', [gasFinger])
+  await touch('touchStart', [gasFinger, { x: brake.x + 12, y: brake.y + 12, id: 2 }])
+  assert.equal(await page.locator('#touch .held').count(), 2)
+  await page.evaluate(() => {
+    for (let i = 0; i < 32; i++) window.tick()
+  })
+  assert.equal(Number(await page.textContent('#speed')), 0)
+  await touch('touchEnd', [])
+  await input.detach()
   // A device without floating point color buffers uses the engine's basic mode.
   await page.addInitScript(() => {
     const proto = WebGL2RenderingContext.prototype
@@ -349,8 +364,14 @@ try {
   await page.evaluate(() => {
     for (let i = 0; i < 15; i++) window.tick()
   })
-  await page.keyboard.up('ArrowUp')
   assert.ok(Number(await page.textContent('#speed')) > 30)
+  await page.keyboard.down('Space')
+  await page.evaluate(() => {
+    for (let i = 0; i < 26; i++) window.tick()
+  })
+  assert.equal(Number(await page.textContent('#speed')), 0)
+  await page.keyboard.up('Space')
+  await page.keyboard.up('ArrowUp')
   await shot('basic')
   assert.deepEqual(errors, [])
   console.log(

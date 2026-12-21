@@ -126,6 +126,14 @@ test('Mexico City runs from a kilometre of pit straight through the two stadium 
   assert.ok(exit.z > north[9][1] + 9 && exit.z < south[9][1] - 9)
 })
 
+test('Miami crests at the Turn 14–15 chicane then straightens for the long run to 17', () => {
+  selectCircuit('miami')
+  assert.equal(length, 5412)
+  assert.ok(at(3335).y - at(3242).y > 2.8 && at(3335).y - at(3431).y > 3)
+  assert.ok(at(3328).curve < -0.052 && at(3356).curve > 0.038)
+  assert.ok(Math.abs(angle(at(4600).yaw - at(3580).yaw)) < 0.035 && at(4765).curve < -0.045)
+})
+
 for (const track of circuits.filter((c) => c.load)) {
   test(track.name + ' has a continuous course, safe corners and a usable map', () => {
     selectCircuit(track.id)

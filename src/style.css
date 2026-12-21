@@ -1055,7 +1055,9 @@ body:not(.paused) #break,
   background: linear-gradient(#c92336 25%, #ffce17 25% 75%, #c92336 75%);
 }
 [data-track='austin'] .course i,
-.flag.austin {
+.flag.austin,
+[data-track='miami'] .course i,
+.flag.miami {
   background:
     linear-gradient(#173875, #173875) top left / 44% 56% no-repeat,
     repeating-linear-gradient(#cd2935 0 11.11%, white 11.11% 22.222%);

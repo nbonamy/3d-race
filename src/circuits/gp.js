@@ -233,3 +233,28 @@ export function videoWall(b, s, d, yaw = 0) {
     yaw,
   )
 }
+
+// Elevated concrete road decks. Explicit pier stations leave the racing
+// surface and its runoff clear, including where two flyovers converge.
+export function flyover(b, path, width, height, piers = []) {
+  const cement = [0.49, 0.47, 0.44, 8]
+  for (let i = 1; i < path.length; i++) {
+    const [x, z] = path[i - 1],
+      [xx, zz] = path[i],
+      yaw = -Math.atan2(zz - z, xx - x),
+      span = Math.hypot(xx - x, zz - z)
+    b.group(0.5 * (xx + x), height, 0.5 * (zz + z), yaw, () => {
+      b.box(0, 0, 0, span + 1, 1.26, width, cement)
+      b.box(0, -0.8, 0, span + 0.56, 1.02, width * 0.72, steel)
+      for (const k of sides) {
+        b.box(0, 0.98, k * (width * 0.5 - 0.17), span + 1, 1.14, 0.36, cement)
+        b.box(0, 1.67, k * (width * 0.5 - 0.17), span + 1, 0.13, 0.1, steel)
+        b.box(0, -0.54, k * width * 0.5, span + 0.61, 0.19, 0.16, ivory)
+      }
+    })
+  }
+  for (const [x, z] of piers) {
+    b.cyl(x, height / 2 - 3, z, 1.32, height + 5, cement, 1.51, null, 12)
+    b.cyl(x, height - 2.27, z, 1.51, 2.52, cement, Math.min(width * 0.41, 4.1), null, 12)
+  }
+}

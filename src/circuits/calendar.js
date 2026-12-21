@@ -10,6 +10,7 @@ import austin from './layouts/austin.json' with { type: 'json' }
 import zandvoort from './layouts/zandvoort.json' with { type: 'json' }
 import hungaroring from './layouts/hungaroring.json' with { type: 'json' }
 import mexico from './layouts/mexico.json' with { type: 'json' }
+import miami from './layouts/miami.json' with { type: 'json' }
 
 // The picker needs only the plan. Load buildings, terrain and landmarks when
 // the driver starts a run. Distances are measured from the timing line.
@@ -705,6 +706,58 @@ export const calendar = [
       [1, 3712, 3786, 3791, 3824, 18],
       [-1, 3831, 3849, 3852, 3879, 14],
       [-1, 3945, 3992, 4064, 4161, 16],
+    ],
+  },
+  {
+    id: 'miami',
+    name: 'Miami',
+    country: 'United States',
+    survey: miami,
+    load: () => import('./venues/miami.js'),
+    length: 5412,
+    halfWidth: 6.11,
+    rail: 8.55,
+    smoothing: 11,
+    levels: [
+      [0, 0],
+      [254, -0.34],
+      [654, -0.87],
+      [1265, -0.35],
+      [1555, -0.22],
+      [1717, -0.36],
+      [2182, 0.39],
+      [2688, -0.81],
+      [2994, -0.79],
+      [3147, -0.34],
+      [3263, 0.48],
+      [3302, 1.96],
+      [3336, 3.55],
+      [3358, 2.96],
+      [3423, -0.08],
+      [3739, -0.35],
+      [4480, -0.23],
+      [4778, 0.09],
+      [5019, -0.44],
+      [5412, 0],
+    ],
+    stops: [237, 331, 943, 1114, 1288, 1510, 2040, 2978, 3119, 3294, 3422, 4733, 4894],
+    runoffs: [
+      [-1, 72, 252, 268, 332, 36],
+      [1, 276, 345, 358, 446, 26],
+      [-1, 391, 469, 482, 551, 30],
+      [1, 880, 983, 1008, 1093, 33],
+      [-1, 1062, 1127, 1142, 1219, 23],
+      [1, 1206, 1318, 1354, 1423, 30],
+      [1, 1452, 1537, 1549, 1583, 22],
+      [-1, 1562, 1609, 1621, 1709, 23],
+      [-1, 1884, 2077, 2091, 2189, 22],
+      [1, 2844, 3005, 3012, 3057, 27],
+      [-1, 3046, 3144, 3165, 3212, 26],
+      [1, 3183, 3243, 3252, 3307, 21],
+      [1, 3390, 3437, 3446, 3499, 18],
+      [1, 4535, 4763, 4770, 4834, 36],
+      [1, 4835, 4926, 4940, 4990, 20],
+      [-1, 5007, 5083, 5108, 5210, 10.8],
     ],
   },
 ]

@@ -22,6 +22,7 @@ Choose your car, circuit and weather, then select **Start race**. Accelerate to 
 | [Zandvoort](http://127.0.0.1:5187/?circuit=zandvoort) | 4.259 km | A progressive bowl at Hugenholtz, a crest in the dunes and the banked final turn |
 | [Hungaroring](http://127.0.0.1:5187/?circuit=hungaroring) | 4.381 km | Downhill braking at Turn 2 and a tight sequence through the wooded hills of Mogyoród |
 | [Mexico City](http://127.0.0.1:5187/?circuit=mexico) | 4.304 km | A long sprint into Turn 1, the high-speed Esses and the stadium chicane |
+| [Miami](http://127.0.0.1:5187/?circuit=miami) | 5.412 km | A stadium loop, yacht club and rising chicane under the Turnpike ramps |
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -46,7 +47,7 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 | Control | Action |
 | --- | --- |
 | Arrow keys or WASD | Accelerate, brake and steer |
-| Hold brake after stopping | Reverse |
+| Hold brake after stopping, with the throttle released | Reverse |
 | T | Set up a new game |
 | V | Switch cars on the grid |
 | C | Cycle chase, wide, hood and TV Pod views |
@@ -69,9 +70,9 @@ Run `node tools/textures.js` to regenerate the original road, terrain, tunnel an
 
 ## Formula 53
 
-Rainline’s original single-seater draws on the [2026 FIA technical regulations](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_17_-_2026-04-28.pdf) and [Pirelli’s tyre specifications](https://press.pirelli.com/pirelli-reveals-2026-f1-tyres-a-fresh-logo-design-and-new-compounds/). It has a 3.4 m wheelbase, a 1.9 m stance, eight forward gears, active wings and three rear lights. The simplified hybrid model tapers electric power at high speed. Downforce increases grip in fast corners. Braking and turning share the tyres’ available grip, so brake hardest while straight. In rain, the drained wheel tracks have more grip than the surrounding asphalt. The racing line accounts for both the water and the speed of the car.
+Rainline’s original single-seater draws on the [2026 FIA technical regulations](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_17_-_2026-04-28.pdf) and [Pirelli’s tyre specifications](https://press.pirelli.com/pirelli-reveals-2026-f1-tyres-a-fresh-logo-design-and-new-compounds/). It has a 3.4 m wheelbase, a 1.9 m stance, eight forward gears, active wings and three rear lights. The simplified hybrid model tapers electric power at high speed. Downforce increases grip in fast corners. Braking overrides throttle. Hold the brake for a hard initial bite that eases as speed falls. Braking and turning share the tyres’ available grip, so brake hardest while straight. In rain, the drained wheel tracks have more grip than the surrounding asphalt. The racing line accounts for both the water and the speed of the car.
 
-The handling model is tuned for time trials. Reference points include [Brembo’s 2026 Monaco braking simulations](https://www.brembo.com/en/motorsport/formula1/2026/facts-monaco-2026), [Pirelli’s wet tyre descriptions](https://www.pirelli.com/tyres/en-ww/motorsport/car/formula-1) and [cornering estimates from public telemetry](https://datafield.dev/formula-one-analytics/part-01/chapter-03/).
+The handling model is tuned for time trials. Reference points include Brembo’s 2026 simulations for [Monaco](https://www.brembo.com/en/motorsport/formula1/2026/facts-monaco-2026), [Miami](https://www.brembo.com/en/motorsport/formula1/2026/facts-miami-2026), [Montreal](https://www.brembo.com/en/motorsport/formula1/2026/facts-canada-2026) and [Mexico City](https://www.brembo.com/en/motorsport/formula1/2026/facts-messico-2026), [the reduction in air density at altitude](https://www.mercedesamgf1.com/news/what-impact-does-high-altitude-have-on-an-f1-car), [Pirelli’s wet tyre descriptions](https://www.pirelli.com/tyres/en-ww/motorsport/car/formula-1) and [cornering estimates from public telemetry](https://datafield.dev/formula-one-analytics/part-01/chapter-03/).
 
 ## Circuit sources
 
@@ -93,5 +94,6 @@ The additional venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.e
 - [Zandvoort](https://www.formula1.com/en/racing/2026/netherlands) uses [Dromo’s banking profiles](https://studiodromo.it/portfolio/zandvoort/), the [circuit’s corner guide](https://www.circuitzandvoort.nl/en/corners/) and the [Dutch GP grandstand map](https://dutchgp.com/en/circuit-map/).
 - [Hungaroring](https://www.formula1.com/en/racing/2026/hungary) uses the [circuit’s track plan](https://hungaroring.hu/site/files/ops/f1mediakit2025.pdf#page=31) and [DVM’s paddock and grandstand project](https://dvmgroup.com/en/references/projects/hungaroring).
 - [Mexico City](https://www.formula1.com/en/racing/2026/mexico) uses the [Mexican GP map](https://www.mexicogp.mx/mapa/) and [stadium seating plan](https://www.mexicogp.mx/boxes-estadio-gnp-seguros/?IDM=LANG_EN) with [mapped grandstand footprints](public/maps/mexico.json).
+- [Miami](https://www.formula1.com/en/racing/2026/miami) uses [the FIA’s 2026 Miami map](https://www.fia.com/sites/default/files/final_2026_media_kit.pdf#page=10) and the [organiser’s five-level yacht club dimensions](https://f1miamigp.com/news/press-release/miami-reveals-msc-yacht-club/).
 
 Shorelines and building footprints are separate [map extracts](public/maps) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file names its source and origin. Run `node tools/geography.js melbourne` to regenerate the [Albert Park shoreline](public/maps/melbourne.json).

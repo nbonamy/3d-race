@@ -1,6 +1,7 @@
+import { guardrail } from './barriers.js'
 import { film, lateralGrip, brakingGrip, straightMode } from './tyres.js'
 import { Ride } from './ride.js'
-import { circuit, at, length, angle, halfWidth, barrier, bankAssist } from './track.js'
+import { circuit, at, length, angle, halfWidth, bankAssist } from './track.js'
 
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
@@ -56,7 +57,7 @@ export class Race {
     this.s = this.offset = this.heading = this.steer = this.speed = this.turn = this.spin = 0
     this.aero = 0
     this.steeringLock = 0.28
-    this.time = this.reverseDelay = this.impact = this.acceleration = 0
+    this.time = this.reverseDelay = this.impact = this.acceleration = this.brakeEntry = 0
     this.ride = new Ride(this.open)
     this.lap = 1
     this.last = null
@@ -80,6 +81,8 @@ export class Race {
       v = this.speed
     const dirt = Math.abs(this.offset) > halfWidth + 0.55
     this.braking = gas < 0 && v > 0
+    // A one-frame release should not restore full braking pressure.
+    this.brakeEntry = this.braking ? Math.max(this.brakeEntry, v) : ease(this.brakeEntry, 0, 6, dt)
     if (this.braking) this.reverseDelay = 0.45
     else this.reverseDelay = gas < 0 ? Math.max(0, this.reverseDelay - dt) : 0
     const formula = this.open && !dirt
@@ -123,7 +126,8 @@ export class Race {
     )
     let drive = 0
     if (gas > 0) drive = v < 0 ? 13 : thrust(this.open, v)
-    else if (this.braking) drive = -(this.open ? brakingGrip(v2, water, this.aero) : gtBrakes(this.sunny))
+    else if (this.braking)
+      drive = -(this.open ? brakingGrip(v2, water, this.aero, this.brakeEntry - v) : gtBrakes(this.sunny))
     else if (gas < 0 && !this.reverseDelay) drive = -4
     const load = Math.abs(this.turn * v) / grip
     if (v > 0 && (formula || (lowSpeed > 0 && gas > 0))) {
@@ -149,16 +153,8 @@ export class Race {
     this.offset += v * Math.sin(this.heading) * dt
     this.spin += (v * dt) / 0.352
     this.impact = Math.max(0, this.impact - 3 * dt)
-    const wall = barrier(this.s + ds, Math.sign(this.offset))
-    if (Math.abs(this.offset) > wall - 1.17) {
-      const side = Math.sign(this.offset)
-      this.offset = side * (wall - 1.25)
-      this.impact = Math.min(1, Math.abs(v * this.heading) / 8)
-      this.speed *= 1 - 0.38 * this.impact
-      this.heading = -side * Math.sign(v) * 0.12
-      this.turn = 0
-    }
     this.s += ds
+    guardrail(this)
     if (circuit.stage && this.s < 0) this.s = this.speed = 0
     this.ride.update(this, dt)
     this.time += dt
