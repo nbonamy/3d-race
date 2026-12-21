@@ -1,6 +1,6 @@
 # Le Mans and the Nürburgring Nordschleife
 
-Both full circuits appear in **other**, with separate dry/wet racing-line calibration for the GT 27 and Formula 53.
+Both full circuits appear in **Others**, with separate dry/wet racing-line calibration for the GT 27 and Formula 53.
 
 ## Geometry and accuracy
 
@@ -19,6 +19,6 @@ Le Mans has the pit/hospitality ribbon and timing tower, the tyre-shaped Dunlop 
 
 The independently reusable extracts live in [public/maps/endurance](../public/maps/endurance), under the **Open Database License 1.0**, © OpenStreetMap contributors. The Le Mans extracts retain their upstream measurement/source metadata. Elevation is © Open-Meteo, CC BY 4.0, using Copernicus DEM GLO-90 supplied by the European Union and ESA. See [credits](../public/circuits-LICENSE.txt).
 
-`python3 tools/import-endurance.py` rebuilds geometry, widths and terrain using cached source responses. Missing responses are downloaded; existing ones are reused. `node tools/endurance-posters.js` builds the vector track previews. `node tools/textures.js lemans` and `node tools/textures.js nordschleife` build their asphalt wear maps.
+`python3 tools/import-endurance.py` rebuilds geometry, widths and terrain using cached source responses. Missing responses are downloaded and existing ones are reused. `node tools/endurance-posters.js` renders the picker images from the game in Chromium. `node tools/textures.js lemans` and `node tools/textures.js nordschleife` build their asphalt wear maps.
 
 For each new track, run `node tools/tune-lines.js --track=lemans` followed by `node tools/stabilize-lines.js --track=lemans` (replace the ID with `nordschleife` for the other circuit). `node tools/report-lines.js` refreshes the [lap results and replay links](lap-calibration.md). Calibration retains the fastest tested clean lap from the bounded search; it does not claim a globally optimal racing line.

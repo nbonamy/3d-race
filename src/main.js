@@ -25,8 +25,9 @@ import { graphicsPreset, graphicsRatio, graphicsWorld, readQuality, saveQuality 
 
 const boards = scoreboards()
 let recording, timing
-if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
-  el('selection').href = 'http://127.0.0.1:8787/'
+if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  for (const id of ['selection', 'gameSelection']) el(id).href = 'http://127.0.0.1:8787/'
+}
 const cars = [vehicle(), vehicle(true)]
 const picker = el('picker')
 const options = new URLSearchParams(location.search)

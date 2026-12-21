@@ -91,6 +91,7 @@ nav {
   gap: 5px;
 }
 button,
+#gameSelection,
 #selection {
   border: none;
   background: #0a122363;
@@ -118,7 +119,8 @@ button.held,
   background: var(--acid);
   color: #101823;
 }
-button svg {
+button svg,
+#gameSelection svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.75;
@@ -670,6 +672,24 @@ body:not(.paused) #break,
   font-size: clamp(30px, 4.2vw, 58px);
   letter-spacing: -0.05em;
 }
+#gameSelection {
+  margin-right: auto;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+#gameSelection svg {
+  color: var(--acid);
+}
+@media (max-width: 560px) {
+  #gameSelection span {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  #multiplayer svg {
+    display: none;
+  }
+}
 .mast h2 {
   font: italic 600 clamp(18px, 2vw, 28px)/1 var(--race);
   color: #b3c2d8;
@@ -1064,6 +1084,9 @@ body:not(.paused) #break,
     height: 100%;
     background-position: center;
   }
+  #circuits:has([value='nordschleife']:checked) .poster {
+    background-position-x: 33%;
+  }
   .poster:after {
     background: linear-gradient(#050c18de, transparent 45%), linear-gradient(90deg, transparent 78%, #111c2c);
   }
@@ -1072,6 +1095,13 @@ body:not(.paused) #break,
     min-height: clamp(126px, (100dvh - 250px) / 3, 210px);
     padding: 7px;
     gap: 2px;
+  }
+  #circuits .options {
+    min-height: clamp(158px, (100dvh - 250px) / 3, 210px);
+    gap: 6px;
+  }
+  .circuit-tracks {
+    grid-auto-rows: 44px;
   }
   #setup label {
     gap: 0.47em;
@@ -1135,12 +1165,19 @@ body:not(.paused) #break,
     top: 10px;
   }
   .poster {
-    height: clamp(68px, calc(100dvh - 244px), 160px);
+    height: clamp(68px, calc(100dvh - 270px), 160px);
   }
   .options {
     min-height: 111px;
     padding: 4px;
     gap: 2px;
+  }
+  #circuits .options {
+    min-height: 136px;
+    gap: 6px;
+  }
+  .circuit-tracks {
+    grid-auto-rows: 40px;
   }
   #setup label {
     font-size: 16px;

@@ -24,7 +24,8 @@ for (const [id, metres] of [['lemans', 13626], ['nordschleife', 20832]]) {
     }
     assert.ok(high - low > 2, 'width must vary rather than use a widened constant road')
     assert.ok((await readFile(`public/${id}.png`)).length > 10000)
-    assert.match(await readFile(`public/setup/${id}.svg`, 'utf8'), /FULL CIRCUIT/)
+    const poster = await readFile(`public/setup/${id}.webp`)
+    assert.equal(poster.toString('ascii', 8, 12), 'WEBP')
     assert.equal((await c.load()).default.map.gridSize, 32)
   })
 }

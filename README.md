@@ -40,7 +40,7 @@ The host sets the car, course and weather for both drivers. Race one lap or the 
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
-**Le Mans** and the **Nordschleife** are in **other**, alongside Chicago, Col de Brume and Lac des Cimes. They use sourced centreline geometry, variable widths and terrain elevations, normalized to the exact official lap lengths. Local geometry and elevations retain source uncertainty; see [sources, accuracy and simplified landmarks](docs/endurance-tracks.md).
+**Le Mans** and the **Nordschleife** are in **Others**, alongside Chicago, Col de Brume and Lac des Cimes. They use sourced centreline geometry, variable widths and terrain elevations, normalized to the exact official lap lengths. Local geometry and elevations retain source uncertainty; see [sources, accuracy and simplified landmarks](docs/endurance-tracks.md).
 
 **Chicago · Grant Park** runs at blue hour in [sun](http://127.0.0.1:5187/?circuit=chicago&weather=sunny) or [rain](http://127.0.0.1:5187/?circuit=chicago&weather=rain). Follow the [12 NASCAR turns](https://www.nascar.com/gallery/turn-by-turn-navigation-chicago-street-race/) from Columbus Drive. At Balbo, take the first left toward the lake. The second time through the intersection, turn left toward the hotels on Michigan Avenue.
 

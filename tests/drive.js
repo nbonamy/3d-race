@@ -112,6 +112,10 @@ try {
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForFunction(() => document.querySelector('#picker').open, null, { polling: 20 })
     assert.equal(await page.locator('#setup input:checked').count(), 3)
+    const games = page.getByRole('link', { name: 'Game selection' })
+    assert.ok(await games.isVisible())
+    assert.equal(await games.getAttribute('href'), await page.getAttribute('#selection', 'href'))
+    assert.ok(await page.getByRole('tab', { name: /^Others\b/ }).isVisible())
     await shot('setup-' + page.viewportSize().width)
     await start()
     assert.equal(await page.getAttribute('body', 'data-weather'), 'rain')
@@ -325,6 +329,7 @@ try {
       await page.evaluate(() => document.querySelector('#tracks').click())
     }
     await shot('choose-' + id)
+    assert.ok(await page.isHidden('#gameSelection'))
     await start({ circuit: id })
     assert.equal(await page.textContent('#car'), open ? 'Formula 53' : 'GT 27')
     assert.equal(await page.textContent('#best'), formatTime(Infinity))
@@ -357,6 +362,18 @@ try {
   assert.equal(await page.getAttribute('body', 'data-weather'), weather)
   assert.equal(await page.textContent('#best'), weather === 'rain' ? records[2] : records.at(-1))
   await page.keyboard.press('t')
+  for (const [id, label] of [['lemans', 'Le Mans'], ['nordschleife', 'Nürburgring'], ['chicago', 'Chicago']]) {
+    const row = page.locator('#circuits label').filter({ has: page.locator('input[value="' + id + '"]') })
+    await row.evaluate((el) => el.click())
+    assert.equal(await row.evaluate((el) => el.querySelector('input').nextSibling.textContent), label)
+    const image = await page.locator('#circuits .poster').evaluate(async (poster) => {
+      const img = new Image()
+      img.src = getComputedStyle(poster).backgroundImage.slice(5, -2)
+      await img.decode()
+      return new URL(img.src).pathname
+    })
+    assert.equal(image, '/setup/' + id + '.webp')
+  }
   for (const [id, label] of [
     ['singapore', 'Clear'],
     ['alpine', 'Sunny'],

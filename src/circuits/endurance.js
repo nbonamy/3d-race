@@ -2,7 +2,7 @@ import lemans from './layouts/lemans.json' with { type: 'json' }
 import nordschleife from './layouts/nordschleife.json' with { type: 'json' }
 
 const common = (survey) => ({
-  survey, category: 'other', mapCredit: true, poster: '.svg',
+  survey, category: 'other', mapCredit: true,
   widths: survey.widths, levels: survey.levels,
   halfWidth: survey.widths[0][1], rail: survey.widths[0][1] + 2.4,
   roadColumns: 10, smoothing: 4, runoffs: [],

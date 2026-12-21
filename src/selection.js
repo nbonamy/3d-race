@@ -70,7 +70,7 @@ export function setupPicker(start, choose) {
   const maps = new Map()
   const groups = [
     { title: 'F1', tracks: circuits.filter((c) => !['brume', 'alpine'].includes(c.id) && c.category !== 'other') },
-    { title: 'other', tracks: circuits.filter((c) => ['brume', 'alpine'].includes(c.id) || c.category === 'other') },
+    { title: 'Others', tracks: circuits.filter((c) => ['brume', 'alpine'].includes(c.id) || c.category === 'other') },
   ]
   const ordered = groups.flatMap((group) => group.tracks)
   const rows = new Map()
@@ -161,14 +161,10 @@ export function setupPicker(start, choose) {
       ['weather', choice],
     ]) {
       const poster = document.querySelector('#' + key + ' .poster')
-      poster.style.backgroundImage =
-        'url("./setup/' +
-        (key === 'weather' && course.night && value !== 'rain'
-          ? 'night'
-          : value === 'random'
-            ? 'sunny'
-            : value) +
-        (key === 'circuits' && course.poster ? course.poster : '.webp') + '")'
+      const preview = key === 'weather' && course.night && value !== 'rain'
+        ? 'night'
+        : value === 'random' ? 'sunny' : value
+      poster.style.backgroundImage = `url("./setup/${preview}.webp")`
       poster.classList.toggle('shuffle', value === 'random')
     }
     form.querySelector('#attribution').hidden = !course.geography && !course.mapCredit
@@ -201,6 +197,7 @@ export function setupPicker(start, choose) {
   back.onclick = () => dialog.requestClose()
   function show(settings, cancel, spectating = false) {
     back.hidden = !cancel
+    form.querySelector('#gameSelection').hidden = !!cancel || form.querySelector('#multiplayer').hidden
     fields.car.value = settings.car
     fields.weather.value = ['sunny', 'rain', 'random'].includes(settings.weather) ? settings.weather : 'rain'
     fields.circuit.value = settings.circuit

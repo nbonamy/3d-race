@@ -1,31 +1,72 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
 
-for (const [id, title, detail, distance] of [
-  ['lemans', 'LE MANS', 'CIRCUIT DE LA SARTHE', '13.626 KM'],
-  ['nordschleife', 'NORDSCHLEIFE', 'NÜRBURGRING', '20.832 KM'],
-]) {
-  const { points } = JSON.parse(await readFile(`src/circuits/layouts/${id}.json`, 'utf8'))
-  const xs = points.map(p => p[0]), zs = points.map(p => p[1])
-  const x = Math.min(...xs), z = Math.min(...zs), w = Math.max(...xs) - x, h = Math.max(...zs) - z
-  const scale = Math.min(780 / w, 490 / h)
-  const project = ([a, b]) => [600 + (a - x - w / 2) * scale, 360 + (b - z - h / 2) * scale]
-  const line = points.map(p => project(p).map(n => n.toFixed(1)).join(',')).join(' ')
-  const [sx, sy] = project(points[0])
-  const forest = Array.from({ length: 95 }, (_, i) => {
-    const a = (i * 193) % 1200, b = 120 + ((i * 137) % 600), r = 30 + (i % 5) * 11
-    return `<circle cx="${a}" cy="${b}" r="${r}" fill="${i % 2 ? '#233d2d' : '#294737'}" opacity=".55"/>`
-  }).join('')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
-<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#263d54"/><stop offset="1" stop-color="#0a1720"/></linearGradient>
-<filter id="shadow"><feGaussianBlur stdDeviation="8"/></filter></defs>
-<rect width="1200" height="800" fill="url(#sky)"/>${forest}
-<path d="M0 600Q250 420 450 620T1200 480V800H0Z" fill="#162831" opacity=".8"/>
-<polyline points="${line}" fill="none" stroke="#000" stroke-width="26" filter="url(#shadow)"/>
-<polygon points="${line}" fill="none" stroke="#657880" stroke-width="15" stroke-linejoin="round"/>
-<polygon points="${line}" fill="none" stroke="#deff3d" stroke-width="5" stroke-linejoin="round"/>
-<circle cx="${sx}" cy="${sy}" r="9" fill="white" stroke="#14202b" stroke-width="4"/>
-<text x="60" y="78" fill="#deff3d" font-family="sans-serif" font-size="22" letter-spacing="5">${detail}</text>
-<text x="60" y="735" fill="white" font-family="sans-serif" font-size="58" font-weight="800" font-style="italic">${title}</text>
-<text x="1140" y="776" text-anchor="end" fill="#bacbd6" font-family="sans-serif" font-size="20">${distance} · FULL CIRCUIT</text></svg>`
-  await writeFile(`public/setup/${id}.svg`, svg)
+// Use track-relative coordinates so the cameras follow the surveyed roads.
+// Leave space for the picker's live outline in the centre of each picture.
+const shots = [
+  {
+    id: 'lemans', sunny: false,
+    eye: [790, -3, 1.65], target: [850, 0, 7.6], fov: 39, car: [809, -1.35],
+    light: { sun: [0.91, 0.135, -0.41], sunlight: [0.45, 0.29, 0.21], ambient: 0.55, exposure: 0.98 },
+  },
+  {
+    id: 'nordschleife', sunny: true,
+    eye: [12082, 10, 7.5], target: [12110, 3.5, 1.2], fov: 58, car: [12096, -2.6],
+    light: { sun: [-0.18, 0.315, 0.8], sunlight: [3.89, 3.09, 2.08], ambient: 0.54, exposure: 0.7 },
+  },
+]
+
+const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false } })
+const engineUrl = '/@fs' + fileURLToPath(import.meta.resolve('@nbonamy/3d'))
+const browser = await chromium.launch({
+  args: process.platform === 'darwin'
+    ? ['--use-gl=angle', '--use-angle=metal', '--enable-gpu']
+    : ['--enable-unsafe-swiftshader'],
+})
+try {
+  await server.listen()
+  const page = await browser.newPage()
+  await page.route('**/poster.html', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<canvas></canvas>' }),
+  )
+  for (const shot of shots) {
+    await page.goto(server.resolvedUrls.local[0] + 'poster.html')
+    const data = await page.evaluate(async ({ engineUrl, shot }) => {
+      const { createEngine } = await import(engineUrl)
+      const { world } = await import('/src/world.js')
+      const { vehicle, positionCar } = await import('/src/car.js')
+      const { Race } = await import('/src/race.js')
+      const track = await import('/src/track.js')
+      const { loadVenue } = await import('/src/circuits/calendar.js')
+      track.selectCircuit(shot.id)
+      const canvas = document.querySelector('canvas')
+      const engine = createEngine(canvas)
+      const car = vehicle()
+      const race = new Race(Infinity, false, shot.sunny)
+      const venue = await loadVenue(track.circuit)
+      const course = world([car], [], { build() {} }, shot.sunny, venue)
+      Object.assign(course.lighting, shot.light)
+      course.rendering.camera.near = 2
+      const scene = await engine.load(course)
+      const { camera } = scene
+      scene.resize(960, 960, 1)
+      race.s = shot.car[0]
+      race.offset = shot.car[1]
+      positionCar(scene, car, race)
+      const target = track.point(...shot.target)
+      scene.setShadowCenter(...target.toArray())
+      camera.position.copy(track.point(...shot.eye))
+      camera.lookAt(target)
+      camera.fov = shot.fov
+      camera.updateProjectionMatrix()
+      for (let frame = 0; frame < 16; frame++) scene.render(3, true)
+      return canvas.toDataURL('image/webp', 0.9).split(',')[1]
+    }, { engineUrl, shot })
+    await writeFile(`public/setup/${shot.id}.webp`, Buffer.from(data, 'base64'))
+  }
+} finally {
+  await browser.close()
+  await server.close()
 }
