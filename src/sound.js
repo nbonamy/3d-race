@@ -74,7 +74,7 @@ export function createSound() {
     set(echo.gain, cover * 0.39)
     set(master.gain, enabled && (race.started || race.rolling || other?.started) ? 0.27 : 0)
     set(tone.frequency, gas > 0 ? 990 : 360)
-    const hz = rpm(race.speed, race.open) / (race.open ? 49 : 60)
+    const hz = rpm(race.speed, race.carId) / (race.open ? 49 : race.spec?.performance?.cylinders === 8 ? 68 : race.carId === 'gt3-rs' ? 48 : 60)
     for (const { source, multiple } of voices) set(source.frequency, hz * multiple)
     if (other && !rival) {
       const motor = ctx.createOscillator(),
@@ -92,7 +92,7 @@ export function createSound() {
           gap = other.s - race.s
         const distance = Math.hypot(gap, side, 2)
         const closing = ((race.speed - other.speed) * gap) / distance
-        const pitch = rpm(other.speed, other.open) / (other.open ? 46 : 57)
+        const pitch = rpm(other.speed, other.carId) / (other.open ? 46 : 57)
         set(rival.motor.frequency, pitch * (1 + closing / 343))
         set(rival.pan.pan, side / distance)
         set(rival.gain.gain, 0.19 / (1 + (distance / 12) ** 2))

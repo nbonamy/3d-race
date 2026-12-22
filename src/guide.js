@@ -5,6 +5,8 @@ import { circuit, at, length, point, angle, bank, bankAssist, halfWidthAt } from
 import { racingLine, roadHeight } from './pavement.js'
 import { lateralGrip, brakingGrip, straightMode, film } from './tyres.js'
 import { gtBrakes, thrust, topSpeed, gripFactor, resistance } from './race.js'
+import { getCar } from './vehicles.js'
+import { createCarGuide } from './car-guide.js'
 
 export const cue = { go: 0, prepare: 1, brake: 2 }
 const horizon = 160
@@ -200,7 +202,23 @@ export function createGuide(sunny = false, overrides) {
     }
     return first
   }
-  return { offset, predict, speed, state: (d) => marks[Math.round(d)] }
+  const added = new Map()
+  let active
+  function custom(value) {
+    const car = getCar(value)
+    if (!car.performance) return null
+    if (!added.has(car.id)) added.set(car.id, createCarGuide(car, sunny, offsets))
+    return added.get(car.id)
+  }
+  return {
+    offset: (s, car = false) => custom(car)?.offset(s) ?? offset(s, getCar(car).open),
+    speed: (s, car = false) => custom(car)?.speed(s) ?? speed(s, getCar(car).open),
+    predict(s, v, car, brakeEntry = 0) {
+      active = custom(car)
+      return active ? active.predict(s, v) : predict(s, v, getCar(car).open, brakeEntry)
+    },
+    state: (d) => active ? active.state(d) : marks[Math.round(d)],
+  }
 }
 
 // Share a small pool of road markings between all the corners. Only move a
@@ -260,7 +278,7 @@ export function racingGuide() {
     }
     visible = true
     line ??= createGuide(race.sunny)
-    const brakeIn = line.predict(race.s, race.speed, race.open, race.brakeEntry)
+    const brakeIn = line.predict(race.s, race.speed, race.carId ?? race.open, race.brakeEntry)
     const step = length / Math.round(length / spacing)
     const first = Math.ceil((race.s + start) / step)
     for (let i = first; i < first + slots; i++) {
@@ -270,7 +288,7 @@ export function racingGuide() {
         markers[((i % slots) + slots) % slots],
         s,
         circuit.stage && s >= length ? null : line.state(s - race.s),
-        race.open,
+        race.carId ?? race.open,
       )
     }
     return brakeIn

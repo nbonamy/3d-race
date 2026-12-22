@@ -509,10 +509,12 @@ export function world(cars, rotors, guide, sunny = false, venue) {
         ],
         layers: [
           { id: 26, mask: 'asphaltWear' },
-          { id: 27, flakes: 0.4, beads: sunny ? 0 : 0.6 },
+          { id: 27, flakes: 0.08, beads: sunny ? 0 : 0.6 },
+          { id: 19, flakes: 0.18, beads: sunny ? 0 : 0.6 },
         ],
 
         types: {
+          metallicPaint: 19,
           ...(stage && { cliff: 23 }),
           steel: 24,
           cutout: 25,

@@ -1,5 +1,6 @@
 import { circuits, circuit } from './track.js'
 import { formatTime } from './race.js'
+import { getCar, carId, vehicles } from './vehicles.js'
 
 export const weatherName = (weather, track = circuit) =>
   track.night && weather === 'sunny' ? 'clear' : weather
@@ -10,12 +11,12 @@ export function resolveWeather(choice, draw = Math.random) {
 }
 export const recordKey = (id, open, weather = 'rain') =>
   weather === 'sunny'
-    ? 'rainline:' + id + ':' + (open ? 'formula' : 'gt') + ':sunny'
-    : id === 'brume'
-      ? open
+    ? 'rainline:' + id + ':' + carId(open) + ':sunny'
+    : id === 'brume' && !getCar(open).performance
+      ? getCar(open).open
         ? 'sillage:brume:formula'
         : 'sillage:brume:best'
-      : 'rainline:' + id + ':' + (open ? 'formula' : 'gt')
+      : 'rainline:' + id + ':' + carId(open)
 export function bestLap(id, open, weather = 'rain') {
   return readBest(recordKey(id, open, weather))
 }
@@ -66,6 +67,12 @@ export function setupPicker(start, choose) {
   const dialog = document.querySelector('#picker')
   const form = document.querySelector('#setup')
   const back = document.querySelector('#cancelSetup')
+  const carList = form.querySelector('#cars .options')
+  carList.replaceChildren(...vehicles.map((car) => {
+    const label = document.createElement('label')
+    label.innerHTML = '<input type="radio" name="car" value="' + car.id + '"/><b>' + car.name + '</b><small>' + car.label + '</small>'
+    return label
+  }))
   const list = form.querySelector('#circuits .options')
   const maps = new Map()
   const groups = [
@@ -149,7 +156,7 @@ export function setupPicker(start, choose) {
       group.section.hidden = !active
       if (active) group.last = track
     }
-    const open = fields.car.value === 'formula'
+    const selectedCar = getCar(fields.car.value)
     const choice = fields.weather.value
     const course = ordered[selected()]
     const dry = document.getElementById('dryLabel')
@@ -168,8 +175,9 @@ export function setupPicker(start, choose) {
           : value === 'random'
             ? 'sunny'
             : value) +
-        (key === 'circuits' && course.poster ? course.poster : '.webp') + '")'
+        (key === 'cars' ? selectedCar.poster : key === 'circuits' && course.poster ? course.poster : '.webp') + '")'
       poster.classList.toggle('shuffle', value === 'random')
+      poster.classList.toggle('landscape', key === 'cars' && selectedCar.id !== 'gt')
     }
     form.querySelector('#attribution').hidden = !course.geography && !course.mapCredit
     form.querySelector('#position').textContent = selected() + 1 + ' / ' + circuits.length
@@ -180,8 +188,8 @@ export function setupPicker(start, choose) {
     form.querySelector('#circuits path').setAttribute('d', maps.get(track))
     const best =
       choice === 'random'
-        ? Math.min(bestLap(track, open, 'sunny'), bestLap(track, open))
-        : bestLap(track, open, choice)
+        ? Math.min(bestLap(track, selectedCar.id, 'sunny'), bestLap(track, selectedCar.id))
+        : bestLap(track, selectedCar.id, choice)
     document.querySelector('#record').textContent = formatTime(best)
   }
   const read = () => ({

@@ -722,6 +722,10 @@ body:not(.paused) #break,
   background: url(/setup/rain.webp) center / cover;
   clip-path: polygon(55% 0, 100% 0, 100% 100%, 34% 100%);
 }
+.poster.landscape {
+  background-size: contain;
+  background-repeat: no-repeat;
+}
 .poster:after {
   content: '';
   position: absolute;
@@ -911,6 +915,20 @@ body:not(.paused) #break,
   flex: 1;
   min-height: clamp(144px, 20vh, 204px);
 }
+#cars .options {
+  grid-auto-rows: minmax(46px, 1fr);
+  overflow-y: auto;
+  min-height: 250px;
+}
+#setup #cars label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 5px 8px;
+}
+#setup #cars label b { font-size: clamp(16px, 1.5vw, 22px); }
+#setup #cars label small { grid-column: 1; margin: 0; font-size: 10px; }
+#setup #cars label:after { grid-column: 2; grid-row: 1 / 3; align-self: center; }
 #setup label {
   position: relative;
   gap: 0.7em;

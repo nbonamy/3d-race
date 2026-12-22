@@ -1,9 +1,11 @@
-import { axleZ, halfTrack, tyreWidth, tyreRadius } from './ride.js'
+import { axleZ, halfTrack } from './ride.js'
 import { gear, rpm } from './race.js'
 import { formula, slick, shiftLights, sleeve, gearDisplay, steeringWheel, wingFlaps } from './formula.js'
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { lettering } from './lettering.js'
 import { at, point, bank, circuit, shelter } from './track.js'
+import { getCar } from './vehicles.js'
+import { sportsCar, sportsWheel, sportsCaliper } from './sports-cars.js'
 
 export const rivalLED = 19
 const ice = [0.86, 0.94, 1, 27],
@@ -17,9 +19,12 @@ const alloy = [0.682, 0.694, 0.727, 24],
 const sides = [-1, 1],
   half = Math.PI / 2
 export function vehicle(open = false, { alternate = false, remote = false } = {}) {
-  const axles = axleZ(open)
+  const spec = getCar(open), axles = axleZ(spec.id)
+  open = spec.open
   return {
     open,
+    carId: spec.id,
+    spec,
     alternate,
     remote,
     body: {},
@@ -31,7 +36,7 @@ export function vehicle(open = false, { alternate = false, remote = false } = {}
     arms: sides.map((side) => ({ side })),
     segments: Array.from({ length: 7 }, () => ({})),
     lights: Array.from({ length: open ? 13 : 0 }, () => ({})),
-    wheels: sides.flatMap((side) => axles.map((z) => ({ side, z, blur: {} }))),
+    wheels: sides.flatMap((side) => axles.map((z) => ({ side, z, blur: {}, ...(spec.performance && { caliper: {} }) }))),
   }
 }
 const bell = (v, w) => Math.exp(-(v * v) / (w * w))
@@ -522,6 +527,7 @@ export function buildCar(b, car, sunny = false) {
   b.movable(car.body, () => {
     const led = car.remote ? rivalLED : 28
     if (car.open) return formula(b, car.alternate, led)
+    if (car.spec.performance) return sportsCar(b, car.spec, car.alternate, led)
     const paint = car.alternate ? [0.86, 0.048, 0.014, 27] : [0.014, 0.061, 0.326, 27]
     shell(b, paint)
     canopy(b, paint)
@@ -535,13 +541,16 @@ export function buildCar(b, car, sunny = false) {
     shiftLights(b, car.lights)
   }
   for (const w of car.wheels) {
-    b.movable(w, () => (car.open ? slick(b, w.side, w.z < 0, sunny, car.alternate) : wheel(b, w.side)))
+    b.movable(w, () => car.open ? slick(b, w.side, w.z < 0, sunny, car.alternate) : car.spec.performance ? sportsWheel(b, car.spec, w.side, w.z < 0, sunny) : wheel(b, w.side))
+    if (w.caliper) b.movable(w.caliper, () => sportsCaliper(b, car.spec, w.side, w.z < 0))
     // At speed a concentric face replaces individual spokes in the exposure.
     b.movable(w.blur, () => {
-      const radius = car.open ? 0.205 : 0.251
-      const x = w.side * (car.open ? tyreWidth(w.z < 0) / 2 - 0.011 : 0.177)
-      b.cyl(x, 0, 0, radius, 0.006, [0.104, 0.112, 0.128, 3], radius, [0, 0, half], 48)
-      for (const f of [0.4, 0.64, 0.76, 0.9]) b.ring(x, 0, 0, radius * f, 0.004, carbon, [0, half, 0])
+      const detailed = car.open || car.spec.performance
+      const radius = car.open ? 0.205 : car.spec.performance ? car.carId === 'gt3-rs' ? w.z < 0 ? 0.24 : 0.253 : 0.213 : 0.251
+      const x = w.side * (detailed ? car.spec.tyres[w.z < 0 ? 0 : 1] / 2 - 0.011 : 0.177)
+      b.cyl(x, 0, 0, radius, 0.006, detailed ? [0.026, 0.03, 0.038, 8] : [0.104, 0.112, 0.128, 3], radius, [0, 0, half], 48)
+      for (const f of detailed ? [0.87] : [0.4, 0.64, 0.76, 0.9])
+        b.ring(x, 0, 0, radius * f, detailed ? 0.0015 : 0.004, carbon, [0, half, 0])
     })
   }
 }
@@ -563,7 +572,7 @@ export function park(scene, car) {
   const cockpit = car.open
     ? [car.steering, car.frontFlap, car.rearFlap, ...car.arms, ...car.segments, ...car.lights]
     : []
-  for (const part of [car.body, ...cockpit, ...car.wheels, ...car.wheels.map((w) => w.blur)])
+  for (const part of [car.body, ...cockpit, ...car.wheels, ...car.wheels.map((w) => w.blur), ...car.wheels.flatMap((w) => w.caliper ? [w.caliper] : [])])
     scene.model.updateTransform(part, below)
 }
 // Both the driver and the replay articulate the same movable meshes. Only
@@ -612,7 +621,7 @@ function poseCar(car, race, update, { pose: body, steeringPose } = car) {
     for (const [i, light] of car.lights.entries()) update(light, i < count ? cockpit : below)
   }
   for (const [i, w] of car.wheels.entries()) {
-    const radius = car.open ? tyreRadius(w.z < 0) : 0.352
+    const radius = car.spec.radii[w.z < 0 ? 0 : 1]
     const rotation = new Euler(
       (-race.spin * 0.352) / radius,
       w.z < 0 ? -race.steer * race.steeringLock : 0,
@@ -621,10 +630,16 @@ function poseCar(car, race, update, { pose: body, steeringPose } = car) {
     )
     const wheelMatrix = new Matrix4()
       .makeRotationFromEuler(rotation)
-      .setPosition(w.side * halfTrack(car.open, w.z < 0), radius + ride.contact[i], w.z)
+      .setPosition(w.side * halfTrack(car.carId, w.z < 0), radius + ride.contact[i], w.z)
     const pose = base.clone().multiply(wheelMatrix)
     update(w, pose)
     update(w.blur, Math.abs(race.speed) > 11 ? pose : below)
+    if (w.caliper) {
+      // The caliper follows steering and suspension, but never wheel spin.
+      rotation.x = 0
+      wheelMatrix.makeRotationFromEuler(rotation).setPosition(w.side * halfTrack(car.carId, w.z < 0), radius + ride.contact[i], w.z)
+      update(w.caliper, base.clone().multiply(wheelMatrix))
+    }
   }
   return base
 }
@@ -679,9 +694,9 @@ export function positionCar(scene, car, race) {
   const spread = car.open ? 0.034 : 0.613
   const beam = car.open || race.sunny ? 0 : circuit.stage ? 68 + 260 * shelter(race.s) : 680
   for (const [i, s] of sides.entries()) {
-    lamps.value[i].set(s * spread, car.open ? 0.31 : 0.53, car.open ? 2.19 : 2.39).applyMatrix4(base)
+    lamps.value[i].set(s * spread, car.open ? 0.31 : 0.53, car.spec.performance ? car.spec.length / 2 : car.open ? 2.19 : 2.39).applyMatrix4(base)
     fixtureColor.value[i].set(race.braking ? 0.94 : 0.34, 0.002, 0.001, 1)
-    lamps.value[i + 2].set(s * 0.637, 0.492, -2.31).applyMatrix4(base)
+    lamps.value[i + 2].set(s * 0.637, 0.492, car.spec.performance ? -car.spec.length / 2 : -2.31).applyMatrix4(base)
     fixtureColor.value[i + 2].set(beam, beam * 0.882, beam * 0.704, 0)
     fixtureDirection.value[i + 2].set(s * 0.054, -0.045, -1).transformDirection(base)
   }
@@ -692,7 +707,7 @@ export function positionCar(scene, car, race) {
 // Widen the vertical field on narrow screens to keep both front tyres in shot.
 export function mountPod(camera, car) {
   const { open, pose } = car
-  camera.position.set(0, open ? 1.31 : 1.63, open ? 0.41 : 0.04).applyMatrix4(pose)
+  camera.position.set(0, open ? 1.31 : car.spec.performance ? car.spec.height + 0.22 : 1.63, open ? 0.41 : 0.04).applyMatrix4(pose)
   camera.quaternion.setFromRotationMatrix(pose)
   camera.rotateX((-(open ? 9 : 8) * Math.PI) / 180)
   const vertical = (360 / Math.PI) * Math.atan(0.74 / camera.aspect)

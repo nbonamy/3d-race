@@ -1,39 +1,30 @@
 const presets = {
-  high: { mode: 'auto', ratio: 1.65, pixels: 2_350_000, motionBlur: true },
-  medium: { mode: 'auto', ratio: 0.9, pixels: 1_280_000, motionBlur: true },
-  low: { mode: 'basic', ratio: 0.75, pixels: 640_000, motionBlur: false },
+  high: { mode: 'auto', scene: 'full', ratio: 1.65, pixels: 2_350_000, motionBlur: true },
+  medium: { mode: 'auto', scene: 'full', ratio: 0.9, pixels: 1_280_000, motionBlur: true },
+  low: { mode: 'auto', scene: 'reduced', ratio: 0.75, pixels: 640_000, motionBlur: false },
 }
 const key = 'rainline:graphics'
 
 export const graphicsPreset = (quality) => Object.hasOwn(presets, quality) ? presets[quality] : presets.high
 
-// Basic draws directly to the canvas. Keep the signs, tree silhouettes and
-// brake lights, but skip even the optional detail work in that single pass.
+// Keep the same sky, textures, finishes, lighting and colour pipeline.
+// Low removes extra visibility/reflection passes, not the art direction.
 export function graphicsWorld(course, quality) {
-  if (graphicsPreset(quality).mode !== 'basic') return course
-  const { build, lighting, rendering } = course
-  const { camera, haze, hemisphere, materials } = rendering
-  const { cutout, led } = materials.types
-  const textures = { cutout: course.textures.cutout }
-  const surfaces = materials.surfaces.map(({ id, texture, projection, tileSize, emission }) => {
-    if (texture) textures[texture] = course.textures[texture]
-    return { id, texture, tileSize, emission, projection: projection === 'triplanar' ? 'xz' : projection }
-  })
+  if (graphicsPreset(quality).scene !== 'reduced') return course
+  const { rendering } = course
   return {
-    build,
-    textures,
-    lighting: {
-      sun: lighting.sun,
-      exposure: lighting.exposure,
-      skyTint: lighting.skyTint,
-      background: haze.color,
-    },
+    ...course,
     rendering: {
-      camera,
-      haze,
-      hemisphere,
+      ...rendering,
+      shadow: false,
+      groundShadow: undefined,
+      groundShadows: undefined,
+      contacts: undefined,
+      occlusion: { strength: 0 },
       reflections: false,
-      materials: { types: { cutout, led }, leds: materials.leds, surfaces },
+      environmentReflections: false,
+      mirrors: undefined,
+      volumetrics: false,
     },
   }
 }

@@ -15,7 +15,7 @@
   "dependencies": {
     "@fontsource/barlow": "^5",
     "@fontsource/barlow-condensed": "^5",
-    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#8ea5618e5e45d9f1ab1c0059bdd4337b69c52338",
+    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#e3852e2c15ad43c240a684cdfb306b504cc0f2d2",
     "three": "0.187.0"
   },
   "devDependencies": {

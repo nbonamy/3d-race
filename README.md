@@ -1,6 +1,8 @@
 # Rainline
 
 Choose your car, circuit and weather, then select **Start race**. Solo races begin with an automatic rolling approach. Speed reflects the preceding corners, acceleration, weather and braking ahead; control and the lap clock start as you cross the line. Two-player races keep the standing start and lights. Press **T** or click the circuit name to set up a new time trial.
+Drive the **GT 27**, **Formula 53**, **Mercedes-AMG GT3**, **Porsche 911 GT3 RS** or **Toyota TR010 Hybrid**. Each has its own model, handling, braking guidance, ghosts and lap records. All five are available in multiplayer. See [car specifications and modelling notes](docs/cars.md).
+
 
 For a two-player race, choose **Multiplayer** and **Create room**. Tap the room code to copy it. Your friend enters the six characters under **Join with a code**. Initials are optional.
 
@@ -45,7 +47,7 @@ The live delta compares your time at the same track position with your best reco
 
 On a new personal best, enter three letters or digits and choose **Save record** to publish that time and replay. On a circuit, tap the banner or press **Enter** to pause and edit your initials. Keep driving to continue the next lap.
 
-Open **Records & ghosts** from pause or the finish screen. Select **Race ghost** on **Mine** or **All-time** to race a translucent copy of the same car along its recorded line. It fades as you pass through it. The cyan marker on the map tracks its progress. Restart to race it from the line. **Save runs** publishes future times and replays under your initials for the selected course, car and weather until you stop saving or reload the page. Local bests work offline.
+Open **Records & ghosts** from pause or the finish screen. Select **Race ghost** on **Mine** or **All-time** to race a translucent copy of the same car along its recorded line. It fades as you pass through it. The cyan marker on the map tracks its progress. Restart to race it from the line. **Auto-save is on by default**, using your remembered initials (or **YOU** until you choose initials). It publishes future times and replays for the selected course, car and weather. **Stop saving** disables it; this choice and your initials persist across races and reloads. Stop saving to edit initials, then choose **Save runs** to resume. Local bests work offline.
 
 Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits. Both cars have separate paths and braking calibration for every track in dry and wet conditions, fitted to the best clean simulated runs. See the [lap times, method and replay data](docs/lap-calibration.md).
 
@@ -77,7 +79,7 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 
 Touch controls appear on small screens and touch devices.
 
-Choose **Graphics quality** in setup or while paused. **High** gives the most detail. **Medium** lowers resolution. **Low** reduces resolution further and turns off shadows, reflections, dynamic lighting, motion blur and rain effects. Wet roads still affect grip. You can switch mid-lap, and your browser remembers the setting for driving and photos.
+Choose **Graphics quality** in setup or while paused. **High** gives the most detail. **Medium** lowers resolution. **Low** keeps the same scenery, sky, textures, car materials, lights and weather, but renders at a lower resolution and disables cast/contact shadows, ambient occlusion, scene reflections and motion blur. You can switch mid-lap, and your browser remembers the setting for driving and photos. The linked engine supports the shadow and environment-reflection switches used by Low.
 
 ## Checks
 

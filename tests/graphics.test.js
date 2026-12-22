@@ -4,28 +4,25 @@ import { graphicsRatio, graphicsPreset, graphicsWorld } from '../src/graphics.js
 import { world } from '../src/world.js'
 import { selectCircuit } from '../src/track.js'
 
-test('Low uses the basic renderer without shadows, reflections, weather effects or detailed finishes', () => {
-  for (const id of ['brume', 'monaco', 'alpine']) {
+test('Low preserves the HDR scene design while removing shadow and reflection passes', () => {
+  for (const id of ['brume', 'monaco', 'alpine', 'monza']) for (const sunny of [true, false]) {
     selectCircuit(id)
-    const course = world([{ remote: true }], [], null, false)
+    const course = world([{ remote: true }], [], null, sunny)
     const low = graphicsWorld(course, 'low')
     const { rendering, textures } = low
-    assert.equal(graphicsPreset('low').mode, 'basic')
+    assert.equal(graphicsPreset('low').mode, 'auto')
+    assert.notEqual(graphicsPreset('low').scene, graphicsPreset('medium').scene)
+    assert.equal(graphicsPreset('medium').scene, graphicsPreset('high').scene)
+    assert.equal(rendering.shadow, false)
     assert.equal(rendering.reflections, false)
-    assert.equal(low.sky, undefined)
-    assert.equal(low.environment, undefined)
-    assert.equal(low.lighting.lamps, undefined)
-    for (const effect of [
-      'shadow', 'groundShadow', 'groundShadows', 'contacts', 'lighting',
-      'sprites', 'lens', 'asphalt', 'occlusion', 'basicSky',
-    ])
+    assert.equal(rendering.environmentReflections, false)
+    assert.equal(rendering.occlusion.strength, 0)
+    for (const effect of ['groundShadow', 'groundShadows', 'contacts', 'mirrors'])
       assert.equal(rendering[effect], undefined, effect)
-    assert.equal(rendering.materials.layers, undefined)
-    assert.deepEqual(rendering.materials.types, { cutout: 25, led: 28 })
-    assert.deepEqual(rendering.materials.leds, course.rendering.materials.leds)
-    assert.ok(rendering.materials.surfaces.every((s) => !s.relief && !s.reflection && s.projection !== 'triplanar'))
-    assert.equal(textures.cutout, course.textures.cutout)
-    for (const key of ['asphalt', 'asphaltWear', 'sprite', 'sky']) assert.equal(textures[key], undefined)
+    for (const key of ['build', 'sky', 'environment', 'lighting', 'atmosphere']) assert.equal(low[key], course[key], key)
+    for (const key of ['camera', 'haze', 'hemisphere', 'lighting', 'materials', 'sprites', 'lens', 'asphalt'])
+      assert.equal(rendering[key], course.rendering[key], key)
+    assert.equal(textures, course.textures)
     for (const q of ['medium', 'high']) {
       assert.equal(graphicsPreset(q).mode, 'auto')
       assert.equal(graphicsWorld(course, q), course)

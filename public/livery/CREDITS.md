@@ -1,0 +1,7 @@
+# Formula livery
+
+The Formula 53 paint scheme is inspired by the [2026 Oracle Red Bull Racing livery](https://www.redbull.com/int-en/oracle-red-bull-racing-2026-f1-livery-launch), adapted to the game's existing car model and number.
+
+Red Bull wordmark and bull/sun emblem: Red Bull GmbH, sourced as SVG from [Logo Index](https://logo-index.com/beverages/red-bull/). Brand marks belong to their respective owners; this game is not affiliated with or endorsed by those brands. Oracle and tyre lettering are typographic recreations, not official sponsor artwork.
+
+Vector lettering uses Barlow Bold by Jeremy Tribby, SIL Open Font License 1.1, from the existing `@fontsource/barlow` dependency. `tools/livery.js` compiles the decals into `src/livery-decals.json`; its temporary build dependencies are not needed by the game.

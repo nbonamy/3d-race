@@ -2,11 +2,13 @@ import { brakeNow } from '../src/guide.js'
 import { Race } from '../src/race.js'
 import { rollingStart } from '../src/rolling-start.js'
 import { at, angle, point, halfWidthAt, length } from '../src/track.js'
-import { axleZ, halfTrack, tyreWidth } from '../src/ride.js'
+import { axleZ, halfTrack } from '../src/ride.js'
+import { getCar } from '../src/vehicles.js'
 
 // Short keyboard taps and explicit countersteering without automatic road following.
 export const inputStepMs = 50
 export function driveLap(open = false, guide = null, sunny = false, flying = false, audit = false) {
+  const spec = getCar(open)
   const race = new Race(Infinity, open, sunny),
     inputs = [],
     distances = []
@@ -33,7 +35,7 @@ export function driveLap(open = false, guide = null, sunny = false, flying = fal
       }
       gas = race.speed > limit + 1 ? -1 : race.speed > limit ? 0 : 1
     }
-    const ahead = race.s + Math.max(6, race.speed * (open ? 0.35 : 0.5))
+    const ahead = race.s + Math.max(6, race.speed * (spec.open ? 0.35 : 0.5))
     const goal = point(ahead, guide ? guide.offset(ahead, open) : 0).sub(point(race.s, race.offset))
     const heading = angle(Math.atan2(goal.x, -goal.z) - at(race.s).yaw - race.heading)
     const turn = (2 * race.speed * Math.sin(heading)) / Math.max(1, Math.hypot(goal.x, goal.z))
@@ -71,7 +73,7 @@ export function driveLap(open = false, guide = null, sunny = false, flying = fal
         maxImpact = Math.max(maxImpact, race.impact)
         const sn = Math.sin(race.heading), cs = Math.cos(race.heading)
         for (const z of axles) for (const side of [-1, 1]) {
-          const x = side * (halfTrack(open, z < 0) + (open ? tyreWidth(z < 0) / 2 : 0.15))
+          const x = side * (halfTrack(open, z < 0) + (spec.open || spec.performance ? spec.tyres[z < 0 ? 0 : 1] / 2 : 0.15))
           const s = race.s - x * sn - z * cs
           const offset = race.offset + x * cs + z * sn
           minTyreMargin = Math.min(minTyreMargin, halfWidthAt(s) - Math.abs(offset))

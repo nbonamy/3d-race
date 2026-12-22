@@ -1,11 +1,13 @@
 import { at, barrier, length, point, rail, narrowing } from './track.js'
+import { getCar } from './vehicles.js'
 
 // Work in metres along the current tangent and out towards the rail. The
 // nose, wings, mirrors and turned front tyres all extend beyond the axles.
 function footprint(open, yaw) {
-  const front = open ? 2.8 : 2.34,
-    rear = open ? 2.32 : 2.38,
-    width = open ? 1.09 : 1.26
+  const car = getCar(open)
+  const front = car.performance ? car.length / 2 + 0.04 : car.open ? 2.8 : 2.34,
+    rear = car.performance ? car.length / 2 + 0.04 : car.open ? 2.32 : 2.38,
+    width = car.performance ? car.width / 2 + 0.12 : car.open ? 1.09 : 1.26
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw)
   const corner = (f, x) => ({ f: f * cos - x * sin, x: x * cos + f * sin })
@@ -70,7 +72,7 @@ export function guardrail(race) {
   const side = Math.sign(race.offset),
     d = Math.abs(race.offset)
   if (d < rail - narrowing(race.s) - 3.5) return
-  const bounds = () => contact(race.s, side, footprint(race.open, side * race.bodyHeading))
+  const bounds = () => contact(race.s, side, footprint(race.carId ?? race.open, side * race.bodyHeading))
   const wall = bounds()
   if (d <= wall.limit) return
   const into = side * race.speed * Math.sin(race.heading - wall.yaw)

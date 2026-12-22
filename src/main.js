@@ -7,7 +7,7 @@ import { Vector3, Matrix4 } from 'three'
 import { setupPicker, bestLap, resolveWeather, updateCourse } from './selection.js'
 import { selectCircuit, circuit, shelter, at, point, angle, barrier, bank, tunnels } from './track.js'
 import { world } from './world.js'
-import { vehicle, positionCar, positionRival, park, mountPod } from './car.js'
+import { vehicle, positionCar, positionRival, mountPod } from './car.js'
 import { shutterFraction } from './ride.js'
 import { racingGuide } from './guide.js'
 import { Race, clamp } from './race.js'
@@ -19,6 +19,7 @@ import { scoreboards } from './arcade.js'
 import { drawGhost } from './ghost.js'
 import { recorder } from './records.js'
 import { LapTiming } from './timing.js'
+import { vehicles, getCar } from './vehicles.js'
 import { spray } from './spray.js'
 import { multiplayerUI, raceDisplay } from './multiplayer/ui.js'
 import { graphicsPreset, graphicsRatio, graphicsWorld, readQuality, saveQuality } from './graphics.js'
@@ -27,10 +28,10 @@ const boards = scoreboards()
 let recording, timing
 if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
   el('selection').href = 'http://127.0.0.1:8787/'
-const cars = [vehicle(), vehicle(true)]
+const cars = vehicles.map((spec) => vehicle(spec.id))
 const picker = el('picker')
 const options = new URLSearchParams(location.search)
-let car = cars[options.get('car') === 'formula' ? 1 : 0]
+let car = cars.find((item) => item.carId === getCar(options.get('car')).id)
 let engine, engineMode, scene, camera, race, venue, guide, plume, beads, rotors
 let quality = readQuality()
 let mode = 'setup',
@@ -47,7 +48,7 @@ const setup = setupPicker(
 )
 const multiplayer = multiplayerUI(setup, roomChanged)
 function soloSettings() {
-  return { car: car.open ? 'formula' : 'gt', circuit: circuit.id, weather: forecast }
+  return { car: car.carId, circuit: circuit.id, weather: forecast }
 }
 function roomChanged(next) {
   match = next
@@ -72,10 +73,10 @@ function roomChanged(next) {
   if (mode !== nextMode) changeMode(nextMode)
 }
 function selectCar() {
-  race = new Race(bestLap(circuit.id, car.open, weather), car.open, weather === 'sunny')
-  timing = new LapTiming(car.open, weather)
-  boards.select(car.open, weather)
-  el('car').textContent = car.open ? 'Formula 53' : 'GT 27'
+  race = new Race(bestLap(circuit.id, car.carId, weather), car.carId, weather === 'sunny')
+  timing = new LapTiming(car.carId, weather)
+  boards.select(car.carId, weather)
+  el('car').textContent = car.spec.name
 }
 const loading = el('loading')
 let canvas = document.querySelector('canvas')
@@ -98,7 +99,7 @@ async function loadCircuit(token, initial = false) {
     if (token !== generation) return
     venue = nextVenue
   }
-  const grid = match ? [car, rival] : cars
+  const grid = match ? [car, rival] : [car]
   const nextGuide = racingGuide()
   const nextRotors = []
   const course = graphicsWorld(world(grid, nextRotors, nextGuide, race.sunny, venue), selected)
@@ -149,7 +150,6 @@ async function loadCircuit(token, initial = false) {
   beads = rain ? lens() : null
   base = remoteBase = null
   if (match) rival.parked = false
-  else park(scene, cars[car.open ? 0 : 1])
   resize()
   if (initial) {
     progress(90, 'Lighting the grid')
@@ -173,15 +173,15 @@ async function startRace(config) {
   selectCircuit(config.circuit)
   updateCourse(weather)
   setupMap()
-  const open = config.car === 'formula'
+  const selectedCar = getCar(config.car).id
   if (match) {
     heat = match.prepare()
     race = heat.me
-    car = vehicle(open, { alternate: !match.host })
-    rival = vehicle(open, { alternate: match.host, remote: true })
+    car = vehicle(selectedCar, { alternate: !match.host })
+    rival = vehicle(selectedCar, { alternate: match.host, remote: true })
     canvas.setAttribute('aria-label', circuit.name + ' head to head')
   } else {
-    car = cars[open ? 1 : 0]
+    car = cars.find((item) => item.carId === selectedCar)
     selectCar()
   }
   try {
@@ -220,7 +220,10 @@ async function applyQuality() {
   changingQuality = token
   canvas.setAttribute('aria-busy', 'true')
   try {
-    while (token === generation && graphicsPreset(quality).mode !== engineMode) await loadCircuit(token)
+    while (token === generation && (
+      graphicsPreset(quality).mode !== engineMode ||
+      graphicsPreset(quality).scene !== graphicsPreset(appliedQuality).scene
+    )) await loadCircuit(token)
     if (token === generation && appliedQuality !== quality) {
       appliedQuality = quality
       resize()
@@ -275,8 +278,8 @@ function changeMode(next) {
 function restart() {
   boards.reset()
   document.body.classList.remove('finished')
-  race.beginRollingStart(rollingStart(race.open, race.sunny))
-  race.best = bestLap(circuit.id, car.open, weather)
+  race.beginRollingStart(rollingStart(race.carId, race.sunny))
+  race.best = bestLap(circuit.id, car.carId, weather)
   race.best = Math.min(race.best, timing.best ?? Infinity)
   timing.reset()
   recording = recorder(race.launch.lineOffset)
@@ -328,10 +331,8 @@ function cycle() {
 const pause = () => (match ? match.pause() : changeMode(mode === 'drive' ? 'pause' : 'drive'))
 function switchCar() {
   if (race.started || mode !== 'drive') return
-  park(scene, car)
-  car = cars[car.open ? 0 : 1]
-  selectCar()
-  restart()
+  const next = cars[(cars.indexOf(car) + 1) % cars.length]
+  startRace({ ...soloSettings(), car: next.carId })
 }
 function newGame() {
   if (mode === 'photo' || picker.open) return
