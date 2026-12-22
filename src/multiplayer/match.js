@@ -1,6 +1,7 @@
 import { circuits } from '../track.js'
 import { resolveWeather } from '../selection.js'
 import { Heat, rate } from './heat.js'
+import { isCar } from '../vehicles.js'
 
 const cadence = rate / 20
 const forecasts = ['sunny', 'rain']
@@ -9,7 +10,7 @@ const settingsOf = ({ car, circuit, weather }) => ({ car, circuit, weather })
 export function validSetup(s) {
   return (
     !!s &&
-    ['gt', 'formula'].includes(s.car) &&
+    isCar(s.car) &&
     circuits.some((c) => c.id === s.circuit) &&
     (s.weather === 'random' || forecasts.includes(s.weather))
   )
@@ -102,7 +103,7 @@ export class Match {
     this.changed()
   }
   prepare() {
-    return new Heat(this.host, this.settings.car === 'formula', this.weather === 'sunny')
+    return new Heat(this.host, this.settings.car, this.weather === 'sunny')
   }
   loaded(heat = this.prepare()) {
     if (this.phase !== 'loading' || this.heat) return

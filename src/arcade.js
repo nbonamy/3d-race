@@ -1,8 +1,10 @@
+import { getCar } from './vehicles.js'
 import { circuit } from './track.js'
 import { formatTime } from './race.js'
 import { checkedTrail, eventFor } from './records.js'
 import { el } from './hud.js'
 import { recordKey, saveBest, weatherName } from './selection.js'
+import { readAutoSave, saveAutoSave, validInitials } from './auto-save.js'
 
 // A failed module fetch is cached by the browser. Use a fresh URL on retry.
 let client,
@@ -30,6 +32,7 @@ export function scoreboards() {
     feedback = el('recordStatus'),
     list = el('scores')
   const sessions = new Map()
+  const saving = readAutoSave()
   let record,
     autoName,
     active,
@@ -46,7 +49,9 @@ export function scoreboards() {
     if (!sessions.has(event.board))
       sessions.set(event.board, { ...event, key: recordKey(circuit.id, open, weather), queue: [], name: '' })
     active = sessions.get(event.board)
-    el('eventName').textContent = [circuit.name, open ? 'Formula 53' : 'GT 27', weatherName(weather)].join(
+    active.name = saving.enabled ? saving.name : ''
+    initials.value = saving.name
+    el('eventName').textContent = [circuit.name, getCar(open).name, weatherName(weather)].join(
       ' · ',
     )
   }
@@ -161,13 +166,20 @@ export function scoreboards() {
     e.preventDefault()
     if (!record) return
     if (record.name) return publish(active)
+    if (!validInitials(signature.value)) return
     claim.hidden = true
+    saving.name = signature.value
+    saveAutoSave(saving)
     if (active.name) active.name = signature.value
     sign(record, signature.value)
   }
   el('publish').onsubmit = (e) => {
     e.preventDefault()
+    if (!active.name && !validInitials(initials.value)) return
     active.name = active.name ? '' : initials.value
+    saving.enabled = !!active.name
+    if (active.name) saving.name = active.name
+    saveAutoSave(saving)
     active.message = ''
     status()
   }

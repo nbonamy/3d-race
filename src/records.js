@@ -1,7 +1,8 @@
 import { length, barrier, circuit } from './track.js'
+import { carId } from './vehicles.js'
 
 export const eventFor = (id, open, weather) => ({
-  board: [id, open ? 'formula' : 'gt', weather].join('-'),
+  board: [id, carId(open), weather].join('-'),
   metric: 'time',
 })
 

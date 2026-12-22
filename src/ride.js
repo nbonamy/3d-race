@@ -1,9 +1,10 @@
 import { wheelHeight, kerbContact } from './pavement.js'
+import { getCar } from './vehicles.js'
 
-export const axleZ = (open) => (open ? [-1.8, 1.6] : [-1.42, 1.37])
+export const axleZ = (car) => getCar(car).axles
 export const tyreWidth = (front) => (front ? 0.28 : 0.375)
 export const tyreRadius = (front) => (front ? 0.3525 : 0.355)
-export const halfTrack = (open, front = false) => (open ? 0.95 - tyreWidth(front) / 2 : 0.849)
+export const halfTrack = (car, front = false) => getCar(car).tracks[front ? 0 : 1]
 
 // The engine measures screen travel over the preceding frame. Keep the
 // exposure in seconds consistent on faster displays and during frame drops.

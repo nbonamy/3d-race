@@ -38,6 +38,8 @@ try {
     await route.continue()
   })
   await page.addInitScript(() => {
+    // This scenario exercises manual publishing and opting back into auto-save.
+    localStorage.setItem('rainline:auto-save', JSON.stringify({ enabled: false, name: 'YOU' }))
     let time = 0,
       queue = []
     window.requestAnimationFrame = (fn) => queue.push(fn)
@@ -126,6 +128,7 @@ try {
         !document.querySelector('#scores button:only-child'),
     )
     await page.focus('#initials')
+    await page.fill('#initials', '')
     await page.keyboard.type('tst')
     await page.keyboard.press('Enter')
     assert.equal(await page.textContent('#saveRuns'), 'Stop saving')
@@ -148,6 +151,7 @@ try {
   assert.ok(await page.isVisible('#signature'))
   assert.equal(submissions.length, 0)
   if (stage) {
+    await page.fill('#signature', '')
     await tap('#saveRecord')
     assert.equal(submissions.length, 0)
     assert.equal(await personal(), null)

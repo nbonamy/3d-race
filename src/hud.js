@@ -76,14 +76,14 @@ export function hud(race, brakeIn, frames, other, timing) {
   el('dot').setAttribute('cx', x)
   el('dot').setAttribute('cy', y)
   el('done').setAttribute('stroke-dasharray', Math.max(0, race.s) + ' ' + length)
-  const n = Math.floor((rpm(race.speed, race.open) * ticks.length) / (race.open ? 12500 : 8500))
+  const n = Math.floor((rpm(race.speed, race.carId) * ticks.length) / (race.spec?.redline ?? (race.open ? 12500 : 8500)))
   for (const [i, t] of ticks.entries()) {
     const color = i > 40 ? '#ff5257' : i < n ? '#deff3d' : 'white'
     if (t.getAttribute('stroke') !== color) t.setAttribute('stroke', color)
     t.style.opacity = i < n ? 1 : 0.4
   }
   label('speed', String(Math.round(Math.abs(race.speed) * 3.6)))
-  label('gear', String(gear(race.speed, race.open)))
+  label('gear', String(gear(race.speed, race.carId)))
   label('time', formatTime(race.time))
   label('best', formatTime(race.best))
   if (circuit.stage) el('runProgress').value = race.s / length
