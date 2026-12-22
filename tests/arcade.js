@@ -64,19 +64,18 @@ try {
   const stage = process.argv.includes('--stage')
   const id = stage ? 'alpine' : 'brume'
   selectCircuit(id)
-  await page.goto(
-    server.resolvedUrls.local[0] +
-      '?circuit=' +
-      id +
-      (stage ? '&car=gt&weather=rain' : '&car=formula&weather=sunny'),
-  )
-  await page.evaluate(() => document.querySelector('#start').click())
-  await wait(() => {
-    window.tick()
-    return !document.querySelector('#loading')
-  })
-  const { inputs } = driveLap(!stage, createGuide(!stage), !stage, true)
-  async function drive() {
+  const guide = createGuide(!stage)
+  async function start(car) {
+    const query = new URLSearchParams({ circuit: id, car, weather: stage ? 'rain' : 'sunny' })
+    await page.goto(server.resolvedUrls.local[0] + '?' + query)
+    await page.evaluate(() => document.querySelector('#start').click())
+    await wait(() => {
+      window.tick()
+      return !document.querySelector('#loading')
+    })
+  }
+  async function drive(car) {
+    const { inputs } = driveLap(car, guide, !stage, true)
     await page.keyboard.press('r')
     await page.evaluate(() => window.tick())
     await page.evaluate(({ inputs, inputStepMs }) => {
@@ -89,18 +88,27 @@ try {
     }, { inputs, inputStepMs })
   }
   if (stage) {
-    await drive()
+    await start('gt')
+    await drive('gt')
     assert.equal(submissions.length, 0)
     assert.ok(await page.evaluate(() => document.body.classList.contains('finished')))
   } else {
-    await drive()
+    await start('tr010')
+    await drive('tr010')
     assert.ok(await page.isVisible('#claim'))
+    const best = await page.textContent('#best')
+    assert.notEqual(best, '–:––.–––')
     await page.evaluate(() => {
       for (let i = 0; i < 75; i++) window.tick()
     })
     assert.ok(!(await page.isVisible('#claim')))
     await page.keyboard.press('r')
     await page.evaluate(() => window.tick())
+    // The local delta reference survives a restart even without a signed record.
+    assert.equal(await page.textContent('#best'), best)
+    assert.equal(await page.evaluate(() => localStorage.getItem('rainline:brume:tr010:sunny')), null)
+    assert.equal(submissions.length, 0)
+    await start('formula')
     assert.equal(await page.textContent('#best'), '–:––.–––')
     await page.keyboard.press('Escape')
   }
@@ -134,7 +142,7 @@ try {
     await tap('#resume')
     await page.evaluate(() => window.tick())
     assert.equal(submissions.length, 0)
-    await drive()
+    await drive('formula')
     assert.equal(await page.textContent('#lap'), 'LAP 02')
     assert.equal(await page.evaluate(() => document.body.classList.contains('paused')), false)
 
@@ -208,7 +216,13 @@ try {
   await tap('#closeRecords')
   await wait(() => !document.querySelector('#records').open)
   await page.keyboard.press('r')
+  await page.keyboard.press('c')
   await page.setViewportSize({ width: 900, height: 530 })
+  // Replay starts at the timing line, after the untimed rolling approach.
+  await wait(() => {
+    window.tick()
+    return document.querySelector('#signalText').textContent === 'Go!'
+  })
   // Move off the recorded line so both cars can be seen in chase view.
   const advance = (n) =>
     page.evaluate((count) => {
