@@ -10,8 +10,8 @@
       {
         "width": 1.12,
         "shift": 6,
-        "pace": 1.56,
-        "braking": 1.3
+        "pace": 1.622,
+        "braking": 1.02
       }
     ],
     "wet": [
@@ -24,8 +24,8 @@
       {
         "width": 1,
         "shift": 0,
-        "pace": 1.456,
-        "braking": 1.3
+        "pace": 1.5,
+        "braking": 0.957
       }
     ]
   },
@@ -38,10 +38,10 @@
         "braking": 1.4
       },
       {
-        "width": 1,
-        "shift": 0,
-        "pace": 1.326,
-        "braking": 1.2
+        "width": 1.1,
+        "shift": -2,
+        "pace": 1.42,
+        "braking": 0.905
       }
     ],
     "wet": [
@@ -52,9 +52,9 @@
         "braking": 1.4
       },
       {
-        "width": 0.9,
-        "shift": 0,
-        "pace": 1.358,
+        "width": 1,
+        "shift": -3,
+        "pace": 1.44,
         "braking": 1
       }
     ]
@@ -69,8 +69,8 @@
       },
       {
         "width": 1,
-        "shift": 0,
-        "pace": 1.428,
+        "shift": -6,
+        "pace": 1.56,
         "braking": 1.2
       }
     ],
@@ -84,7 +84,7 @@
       {
         "width": 1,
         "shift": -6,
-        "pace": 1.484,
+        "pace": 1.544,
         "braking": 1.12
       }
     ]
@@ -100,8 +100,8 @@
       {
         "width": 1,
         "shift": 0,
-        "pace": 1.244,
-        "braking": 1.3
+        "pace": 1.22,
+        "braking": 1.4
       }
     ],
     "wet": [
@@ -114,8 +114,8 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.22,
-        "braking": 1.3
+        "pace": 1.269,
+        "braking": 0.977
       }
     ]
   },
@@ -129,9 +129,9 @@
       },
       {
         "width": 1.12,
-        "shift": 0,
-        "pace": 1.326,
-        "braking": 1.164
+        "shift": 6,
+        "pace": 1.3,
+        "braking": 1.2
       }
     ],
     "wet": [
@@ -144,8 +144,8 @@
       {
         "width": 1.12,
         "shift": 6,
-        "pace": 1.287,
-        "braking": 1.12
+        "pace": 1.3,
+        "braking": 1.2
       }
     ]
   },
@@ -160,8 +160,8 @@
       {
         "width": 1.12,
         "shift": 6,
-        "pace": 1.287,
-        "braking": 1.358
+        "pace": 1.428,
+        "braking": 1.3
       }
     ],
     "wet": [
@@ -174,8 +174,8 @@
       {
         "width": 1.12,
         "shift": 6,
-        "pace": 1.274,
-        "braking": 1.4
+        "pace": 1.4,
+        "braking": 1.2
       }
     ]
   },
@@ -189,9 +189,9 @@
       },
       {
         "width": 1,
-        "shift": 6,
-        "pace": 1.183,
-        "braking": 1.2
+        "shift": 2,
+        "pace": 1.28,
+        "braking": 1.24
       }
     ],
     "wet": [
@@ -204,7 +204,7 @@
       {
         "width": 0.9,
         "shift": 6,
-        "pace": 1.16,
+        "pace": 1.183,
         "braking": 1.2
       }
     ]
@@ -221,7 +221,7 @@
         "width": 1,
         "shift": 0,
         "pace": 1.4,
-        "braking": 1.04
+        "braking": 1
       }
     ],
     "wet": [
@@ -234,8 +234,8 @@
       {
         "width": 1,
         "shift": 0,
-        "pace": 1.4,
-        "braking": 1
+        "pace": 1.3,
+        "braking": 1.3
       }
     ]
   },
@@ -248,10 +248,10 @@
         "braking": 1.4
       },
       {
-        "width": 1.12,
+        "width": 1,
         "shift": 0,
-        "pace": 1.456,
-        "braking": 1.086
+        "pace": 1.56,
+        "braking": 1.12
       }
     ],
     "wet": [
@@ -279,9 +279,9 @@
       },
       {
         "width": 1.12,
-        "shift": 6,
-        "pace": 1.269,
-        "braking": 1.104
+        "shift": 0,
+        "pace": 1.4,
+        "braking": 1.2
       }
     ],
     "wet": [
@@ -293,9 +293,9 @@
       },
       {
         "width": 1.12,
-        "shift": 6,
-        "pace": 1.206,
-        "braking": 1.2
+        "shift": -6,
+        "pace": 1.414,
+        "braking": 1.086
       }
     ]
   },
@@ -308,10 +308,10 @@
         "braking": 1.358
       },
       {
-        "width": 1,
+        "width": 1.12,
         "shift": -6,
-        "pace": 1.4,
-        "braking": 0.94
+        "pace": 1.22,
+        "braking": 1.12
       }
     ],
     "wet": [
@@ -324,8 +324,8 @@
       {
         "width": 1,
         "shift": -6,
-        "pace": 1.287,
-        "braking": 1.04
+        "pace": 1.3,
+        "braking": 1.08
       }
     ]
   },
@@ -339,9 +339,9 @@
       },
       {
         "width": 1.12,
-        "shift": 6,
+        "shift": 0,
         "pace": 1.3,
-        "braking": 1.086
+        "braking": 1.08
       }
     ],
     "wet": [
@@ -352,10 +352,10 @@
         "braking": 1.4
       },
       {
-        "width": 1.12,
+        "width": 1,
         "shift": 0,
-        "pace": 1.3,
-        "braking": 1.048
+        "pace": 1.256,
+        "braking": 1.2
       }
     ]
   },
@@ -368,10 +368,10 @@
         "braking": 1.4
       },
       {
-        "width": 0.9,
+        "width": 1,
         "shift": 0,
         "pace": 1.4,
-        "braking": 1.2
+        "braking": 1.12
       }
     ],
     "wet": [
@@ -383,9 +383,9 @@
       },
       {
         "width": 0.9,
-        "shift": 0,
+        "shift": 6,
         "pace": 1.352,
-        "braking": 1.2
+        "braking": 1.12
       }
     ]
   },
@@ -400,8 +400,8 @@
       {
         "width": 1.12,
         "shift": -6,
-        "pace": 1.206,
-        "braking": 1.3
+        "pace": 1.222,
+        "braking": 1.2
       }
     ],
     "wet": [
@@ -412,10 +412,10 @@
         "braking": 1.3
       },
       {
-        "width": 1.12,
+        "width": 1,
         "shift": -6,
         "pace": 1.3,
-        "braking": 1.08
+        "braking": 1.2
       }
     ]
   },
@@ -430,8 +430,8 @@
       {
         "width": 1.12,
         "shift": -6,
-        "pace": 1.358,
-        "braking": 1
+        "pace": 1.4,
+        "braking": 1.08
       }
     ],
     "wet": [
@@ -442,9 +442,9 @@
         "braking": 1.4
       },
       {
-        "width": 0.9,
+        "width": 1.12,
         "shift": -6,
-        "pace": 1.3,
+        "pace": 1.352,
         "braking": 1.12
       }
     ]
@@ -460,8 +460,8 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.4,
-        "braking": 1.2
+        "pace": 1.5,
+        "braking": 1
       }
     ],
     "wet": [
@@ -474,8 +474,8 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.455,
-        "braking": 1
+        "pace": 1.456,
+        "braking": 1.2
       }
     ]
   },
@@ -490,8 +490,8 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.352,
-        "braking": 1.048
+        "pace": 1.196,
+        "braking": 1.2
       }
     ],
     "wet": [
@@ -502,10 +502,10 @@
         "braking": 1.4
       },
       {
-        "width": 1,
-        "shift": -6,
-        "pace": 1.3,
-        "braking": 1.048
+        "width": 1.12,
+        "shift": 0,
+        "pace": 1.269,
+        "braking": 1.08
       }
     ]
   },
@@ -518,9 +518,9 @@
         "braking": 1.4
       },
       {
-        "width": 0.9,
+        "width": 1,
         "shift": 0,
-        "pace": 1.326,
+        "pace": 1.4,
         "braking": 1.2
       }
     ],
@@ -533,9 +533,9 @@
       },
       {
         "width": 0.9,
-        "shift": 0,
-        "pace": 1.4,
-        "braking": 1.04
+        "shift": -6,
+        "pace": 1.274,
+        "braking": 1.2
       }
     ]
   },
@@ -550,8 +550,8 @@
       {
         "width": 0.9,
         "shift": 6,
-        "pace": 1.244,
-        "braking": 1.2
+        "pace": 1.269,
+        "braking": 1.3
       }
     ],
     "wet": [
@@ -564,8 +564,8 @@
       {
         "width": 0.9,
         "shift": 6,
-        "pace": 1.287,
-        "braking": 1.08
+        "pace": 1.3,
+        "braking": 1.2
       }
     ]
   },
@@ -578,9 +578,9 @@
         "braking": 1.4
       },
       {
-        "width": 0.9,
-        "shift": -6,
-        "pace": 1.4,
+        "width": 1,
+        "shift": 0,
+        "pace": 1.428,
         "braking": 1.2
       }
     ],
@@ -594,8 +594,8 @@
       {
         "width": 0.9,
         "shift": -6,
-        "pace": 1.47,
-        "braking": 1
+        "pace": 1.53,
+        "braking": 1.12
       }
     ]
   },
@@ -608,10 +608,10 @@
         "braking": 1.358
       },
       {
-        "width": 1,
+        "width": 0.9,
         "shift": -6,
-        "pace": 1.16,
-        "braking": 1.04
+        "pace": 1.22,
+        "braking": 1
       }
     ],
     "wet": [
@@ -624,8 +624,8 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.09,
-        "braking": 1.08
+        "pace": 1.183,
+        "braking": 1
       }
     ]
   },
@@ -638,9 +638,9 @@
         "braking": 1.4
       },
       {
-        "width": 1.12,
+        "width": 1,
         "shift": 0,
-        "pace": 1.269,
+        "pace": 1.286,
         "braking": 1.2
       }
     ],
@@ -654,8 +654,8 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.261,
-        "braking": 1
+        "pace": 1.244,
+        "braking": 1.2
       }
     ]
   },
@@ -671,7 +671,7 @@
         "width": 0.9,
         "shift": 0,
         "pace": 1.3,
-        "braking": 0.97
+        "braking": 1.12
       }
     ],
     "wet": [
@@ -684,8 +684,8 @@
       {
         "width": 0.9,
         "shift": 0,
-        "pace": 1.256,
-        "braking": 1.08
+        "pace": 1.274,
+        "braking": 1.2
       }
     ]
   },
@@ -698,7 +698,7 @@
         "braking": 1.4
       },
       {
-        "width": 0.9,
+        "width": 1,
         "shift": 0,
         "pace": 1.352,
         "braking": 1.12
@@ -714,7 +714,7 @@
       {
         "width": 0.9,
         "shift": 6,
-        "pace": 1.352,
+        "pace": 1.3,
         "braking": 1.08
       }
     ]
@@ -730,7 +730,7 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.244,
+        "pace": 1.256,
         "braking": 1.12
       }
     ],
@@ -744,8 +744,8 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.244,
-        "braking": 1
+        "pace": 1.269,
+        "braking": 1.048
       }
     ]
   },
@@ -758,10 +758,10 @@
         "braking": 2
       },
       {
-        "width": 1.12,
+        "width": 1,
         "shift": 6,
-        "pace": 1.049,
-        "braking": 1.261
+        "pace": 1.079,
+        "braking": 1.104
       }
     ],
     "wet": [
@@ -774,8 +774,8 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.079,
-        "braking": 1.12
+        "pace": 1.06,
+        "braking": 1.3
       }
     ]
   },
@@ -790,8 +790,8 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.456,
-        "braking": 1.2
+        "pace": 1.338,
+        "braking": 1.3
       }
     ],
     "wet": [
@@ -804,7 +804,7 @@
       {
         "width": 1.12,
         "shift": 0,
-        "pace": 1.352,
+        "pace": 1.326,
         "braking": 1.2
       }
     ]

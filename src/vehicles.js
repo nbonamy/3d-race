@@ -14,8 +14,8 @@ export const vehicles = [
       shifts: gearbox(7500, 0.349, 3.1, [36/12, 34/16, 30/18, 29/21, 29/24, 26/24]),
       torque: [[3600, 565], [4900, 633], [5400, 650], [6100, 630], [6850, 563], [7500, 498]],
       idle: 1450, launch: 4300, efficiency: 0.904, dragArea: 1.02,
-      traction: 9.42, grip: 15.4, brakes: 14.6, downforce: 425, wet: 0.24,
-      response: 8.5, lineWidth: 0.98, spring: 18, roll: 0.00143, dive: 0.00156,
+      traction: 9.42, grip: 15.4, brakes: 15.5, downforce: 425, wet: 0.24,
+      response: 10.5, yawResponse: 12.5, lineWidth: 0.98, spring: 18, roll: 0.00143, dive: 0.00156,
     },
   },
   {
@@ -29,7 +29,7 @@ export const vehicles = [
       torque: [[4000, 380], [5400, 432], [6300, 465], [7700, 450], [8500, 434], [9000, 389]],
       idle: 950, launch: 5100, efficiency: 0.812, dragArea: 0.88,
       traction: 9.79, grip: 10.96, brakes: 11.23, downforce: 409, wet: 0.31,
-      response: 10, lineWidth: 0.92, spring: 16.5, roll: 0.00192, dive: 0.00182,
+      response: 12, yawResponse: 13.5, lineWidth: 0.92, spring: 16.5, roll: 0.00192, dive: 0.00182,
     },
   },
   {
@@ -43,8 +43,8 @@ export const vehicles = [
       shifts: gearbox(8500, 0.348, 3.2, [3, 2.17, 1.73, 1.46, 1.26, 1.106, 0.999]),
       torque: [[3400, 644], [4800, 782], [6300, 787], [7350, 674], [8200, 600], [8500, 548]],
       idle: 2050, launch: 4150, efficiency: 0.933, dragArea: 0.87,
-      traction: 11.68, grip: 16.18, brakes: 14.55, downforce: 677, wet: 0.225,
-      response: 12, lineWidth: 1.03, spring: 21, roll: 0.00094, dive: 0.00111,
+      traction: 11.68, grip: 16.18, brakes: 17.5, maxDecel: 3 * 9.81, downforce: 677, wet: 0.225,
+      response: 14, yawResponse: 15, lineWidth: 1.03, spring: 21, roll: 0.00094, dive: 0.00111,
     },
   },
 ]

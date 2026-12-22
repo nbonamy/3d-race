@@ -93,7 +93,9 @@ const lines = {
   // Left braking at the three rights, right kerb before the downhill lefts.
   spielberg: [
     [0, -4.1], [245, -4.7], [332, 4.4], [425, -4.7], [780, -1],
-    [1120, -4.5], [1180, -4.7], [1276, 4.5], [1390, -4.6], [1650, 0],
+    // Stay left up the hill, then turn across the crest. Hugging the
+    // inside long before T3 pinches the radius at the tightest point.
+    [1120, -4.5], [1236, -4.7], [1273, 3.6], [1310, -4.6], [1650, 0],
     [1950, -4.5], [1995, -4.7], [2100, 4.4], [2210, -4.6], [2370, 4.4],
     [2470, 4.5], [2630, -4.3], [2770, 4.6], [2820, 4.6], [2910, -4.4],
     [3010, 3.8], [3100, 3.2], [3400, -4.3], [3555, -4.6], [3660, 4.3],

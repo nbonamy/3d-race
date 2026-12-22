@@ -3,16 +3,17 @@ import { circuits, selectCircuit } from '../src/track.js'
 import { createGuide } from '../src/guide.js'
 import { driveLap } from './lap-driver.js'
 
-import { calibrationFile, saveCalibration } from './lap-data.js'
+import { calibrationCars, calibrationFile, saveCalibration } from './lap-data.js'
 
 const target = calibrationFile
+const cars = calibrationCars()
 const data = JSON.parse(await readFile(target, 'utf8'))
 const round = (n, digits = 3) => Number(n.toFixed(digits))
 let failures = 0
 const selected = process.argv.find((arg) => arg.startsWith('--track='))?.split('=')[1]
 for (const course of circuits.filter((c) => !selected || c.id === selected)) {
   selectCircuit(course.id)
-  for (const sunny of [true, false]) for (const open of [false, true]) {
+  for (const sunny of [true, false]) for (const open of cars) {
     const weather = sunny ? 'dry' : 'wet', car = open ? 'formula' : 'gt'
     const entries = data[course.id][weather], original = entries[Number(open)]
     let standingChecks = 0, attempts = 0, rejected = 0

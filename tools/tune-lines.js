@@ -3,9 +3,10 @@ import { circuits, selectCircuit } from '../src/track.js'
 import { createGuide } from '../src/guide.js'
 import { driveLap } from './lap-driver.js'
 
-import { calibrationFile, saveCalibration } from './lap-data.js'
+import { calibrationCars, calibrationFile, saveCalibration } from './lap-data.js'
 
 const target = calibrationFile
+const cars = calibrationCars()
 const selected = process.argv.find((arg) => arg.startsWith('--track='))?.split('=')[1]
 const verify = process.argv.includes('--verify')
 const data = JSON.parse(await readFile(target, 'utf8'))
@@ -18,7 +19,7 @@ for (const course of circuits.filter((c) => !selected || c.id === selected)) {
   for (const sunny of [true, false]) {
     const weather = sunny ? 'dry' : 'wet'
     data[course.id][weather] ??= []
-    for (const open of [false, true]) {
+    for (const open of cars) {
       const car = open ? 'formula' : 'gt'
       if (verify) {
         const run = driveLap(open, createGuide(sunny), sunny, true, true)

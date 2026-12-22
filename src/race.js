@@ -1,5 +1,5 @@
 import { guardrail } from './barriers.js'
-import { film, lateralGrip, brakingGrip, straightMode } from './tyres.js'
+import { resistance, film, lateralGrip, brakingGrip, brakingTurnShare, straightMode } from './tyres.js'
 import { Ride } from './ride.js'
 import { circuit, at, length, angle, halfWidthAt, bankAssist } from './track.js'
 import { getCar, wheelbase } from './vehicles.js'
@@ -27,7 +27,7 @@ export function thrust(open, v) {
   const power = (400 + electricPower(v)) * 1000
   return Math.min(13.5, (power * 0.92) / (770 * Math.max(1, v)))
 }
-export const resistance = (v2, aero = 0) => 0.32 + (0.00085 - 0.00018 * aero) * v2
+export { resistance }
 export const shifts = [0, 20, 32, 44, 55, 66, 79]
 const formulaShifts = [0, 24, 34, 44, 55, 66, 76, 85, 97]
 export function gear(v, open = false) {
@@ -130,7 +130,12 @@ export class Race {
     // Give full lock a wider usable speed range. Fade the extra response
     // out by 86 km/h and keep the original small turning circle at a crawl.
     const lowSpeed = dirt ? 0 : clamp((24 - v) / 6, 0, 1) * clamp(v / 10, 0, 1)
-    const response = formula ? (input ? 11 : this.sunny ? 26 : 19) : input ? custom?.response ?? 7 : 11
+    // A short tap should change the steering angle promptly, while the
+    // chassis builds yaw and settles independently of the input.
+    const yawResponse = formula ? 21 : custom?.yawResponse ?? 9
+    const turnIn = formula ? 13.5 : custom?.response ?? 7
+    const release = formula ? (this.sunny ? 27 : 21) : yawResponse + 2
+    const response = input ? turnIn : release
     this.steer = ease(this.steer, input, response + 3 * lowSpeed, dt)
     let grip
     if (dirt) grip = 8
@@ -140,7 +145,7 @@ export class Race {
     const bankLoad = dirt ? 0 : bankAssist(this.s, this.offset, 1)
     const assist = bankLoad * Math.sign(Math.abs(this.steer) > 0.08 ? this.steer : road.curve)
     const cornerGrip = (grip + assist) * (custom ? 1 : 1 + lowSpeed * (formula ? 0.21 : 0.24))
-    const lateral = cornerGrip * (this.braking ? (formula ? 0.81 : 0.83) : 1)
+    const lateral = cornerGrip * (this.braking ? brakingTurnShare(formula) : 1)
     const base = wheelbase(this.carId)
     const maxCurve = custom ? 0.47 / base : 0.14 - 0.04 * lowSpeed
     const curveLimit = Math.min(maxCurve, lateral / Math.max(1, v2))
@@ -155,7 +160,7 @@ export class Race {
     this.turn = ease(
       this.turn,
       clamp(target, -limit, limit),
-      dirt ? 4 : (formula ? 18 : custom ? 1.24 * custom.response : 9) + 5 * lowSpeed,
+      dirt ? 4 : yawResponse + 5 * lowSpeed,
       dt,
     )
     let drive = 0
@@ -168,7 +173,10 @@ export class Race {
     } else if (gas < 0 && !this.reverseDelay) drive = -4
     // On banked corners gravity carries part of the lateral acceleration.
     // Charging it against the tyres as well would remove all braking reserve.
-    const load = Math.abs(this.turn * v - (custom ? bankLoad : 0)) / grip
+    // Formula steering also has a low-speed allowance. Use that same
+    // limit on the brakes so full lock still leaves some braking force.
+    const budget = this.braking && formula ? cornerGrip : grip
+    const load = Math.abs(this.turn * v - (custom ? bankLoad : 0)) / budget
     if (v > 0 && (formula || custom || (lowSpeed > 0 && gas > 0))) {
       // Keep the normal traction budget. At low speed the GT also eases
       // power as the tyres load up, so holding gas won't straighten the car.

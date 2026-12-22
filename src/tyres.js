@@ -15,19 +15,30 @@ function contact(v2, water) {
   return 1 - Math.min(1, water) * (0.12 + (0.14 * v2) / (v2 + 3600))
 }
 
+const downforce = (v2, aero) => (0.006 - 0.0024 * aero) * v2
 export function lateralGrip(v2, water, aero = 0) {
-  const downforce = (0.006 - 0.0024 * aero) * v2
-  return Math.min(52, 19.6 + downforce) * contact(v2, water)
+  return Math.min(52, 19.6 + downforce(v2, aero)) * contact(v2, water)
 }
 
+const aeroDrag = (v2, aero) => (0.00085 - 0.00018 * aero) * v2
+export const resistance = (v2, aero = 0) => 0.32 + aeroDrag(v2, aero)
+// Maximum share of lateral grip while braking, also used to predict brake cues.
+export const brakingTurnShare = (formula) => formula ? 0.81 : 0.83
+
 export function brakingGrip(v2, water, aero = 0, speedLost = 0) {
-  // A held button models the driver's initial squeeze and progressive
-  // release. Retain the full initial bite for a fresh low-speed stop.
-  const pressure = Math.max(0.63, 1 - 0.0067 * speedLost)
-  const air = circuit.id === 'mexico' ? 0.75 : 1
-  const load = 14.95 + air * (0.00254 - 0.00092 * aero) * v2
-  // Cap total deceleration near 4 g, including the drag added by Race.
-  return Math.min(39.1 - 0.00085 * v2, load) * pressure * contact(v2, water)
+  // The 2026 qualifying traces hold high deceleration through 275–200 km/h.
+  // Downforce already falls with speed. Keep the pedal firm early and
+  // taper late in a long stop, when the driver would start to trail off.
+  const pressure = Math.max(0.58, 1 - (speedLost / 84) ** 3)
+  const altitude = circuit.id === 'mexico'
+  const air = altitude ? 0.75 : 1
+  // Friction brakes and rear energy recovery share one tyre limit.
+  // Include drag in the level-ground peak but leave it outside the tyres'
+  // cornering budget. Race and the guide add resistance separately.
+  const drag = aeroDrag(v2, aero)
+  const load = 15.45 + air * 0.65 * downforce(v2, aero) - (1 - air) * drag
+  const peak = (altitude ? 3.6 : 3.9) * 9.81
+  return Math.min(peak - resistance(v2, aero), load) * pressure * contact(v2, water)
 }
 
 export function straightMode(v2, curve, ahead) {

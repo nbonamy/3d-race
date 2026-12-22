@@ -1,6 +1,6 @@
 import { at, angle, bankAssist, circuit, halfWidthAt, length, point } from './track.js'
 import { carGrip, carBrakes, carThrust, carResistance, rsWing } from './dynamics.js'
-import { film } from './tyres.js'
+import { film, brakingTurnShare } from './tyres.js'
 
 function racingPath(car, baseline, wrap) {
   const edge = Float32Array.from(baseline, (_, i) =>
@@ -52,9 +52,12 @@ export function createCarGuide(car, sunny, baseline) {
   const grade = Float32Array.from({ length }, (_, i) => 9.81 * Math.sin(at(i).pitch))
   const water = Float32Array.from(path, (x, i) => sunny ? 0 : film(i, x, car.tracks[0]))
   const active = car.id === 'gt3-rs'
+  const maxTurnShare = brakingTurnShare(car.open)
   function braking(v2, i) {
     const wing = active ? rsWing(Math.sqrt(v2), -1, 0) : 0
-    return carBrakes(car, v2, water[i], wing) + carResistance(car, v2, wing, water[i])
+    // Turning consumes tyre grip, while drag still acts at full lock.
+    const load = Math.min(maxTurnShare, curves[i] * v2 / carGrip(car, v2, water[i], wing))
+    return carBrakes(car, v2, water[i], wing) * Math.sqrt(1 - load ** 2) + carResistance(car, v2, wing, water[i])
   }
   // Back-propagate the speed permitted at the apex. Downforce depends on
   // speed, so solve for the intersection of lateral demand and available grip.
@@ -72,8 +75,7 @@ export function createCarGuide(car, sunny, baseline) {
       if (k * v2 > reserve * (carGrip(car, v2, water[i]) + assist)) hi = v2
       else lo = v2
     }
-    const load = Math.min(1, curves[i] * next / carGrip(car, next, water[i]))
-    const decel = braking(next, i) * (0.995 - 0.48 * load ** 2)
+    const decel = braking(next, i) * 0.92
     next = Math.max(0, Math.min(max, lo, next + 2 * distances[i] * (decel + grade[i])))
     limit[i] = next
   }

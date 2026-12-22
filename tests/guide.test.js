@@ -42,6 +42,22 @@ test('approach speed and the car change the braking point for the first Monza ch
   assert.equal(guide.predict(0, 0, false), Infinity)
 })
 
+test('Monza braking cues account for the sports cars’ grip, approach speed and weather', () => {
+  selectCircuit('monza')
+  const dry = createGuide(true), wet = createGuide(false)
+  // The cars are at the same station and speed on the start straight.
+  // At 216 km/h the Porsche needs to brake first and the Toyota last.
+  const distances = ['gt3-rs', 'amg-gt3', 'tr010'].map((id) => {
+    const distance = dry.predict(410, 60, id)
+    assert.equal(dry.state(distance), cue.brake, id)
+    assert.equal(dry.state(distance - 5), cue.prepare, id)
+    assert.ok(dry.predict(410, 70, id) < distance, id)
+    assert.ok(wet.predict(410, 60, id) < distance, id)
+    return distance
+  })
+  assert.ok(distances[0] < distances[1] && distances[1] < distances[2], distances.join(', '))
+})
+
 test('Monaco warns across the finish line, prepares for the hairpin and releases after the apex', () => {
   selectCircuit('monaco')
   const guide = createGuide()

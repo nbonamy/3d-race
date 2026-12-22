@@ -63,7 +63,10 @@ export function carBrakes(car, v2, water, aero = 0) {
   const load = downforce(car, v2, aero) / (p.mass + driver)
   // Braking transfers load off the rear axle, especially on the prototype.
   const balance = p.hybrid ? 0.44 : 0.93
-  return p.brakes * (1 + balance * load) * contact(p, water, v2)
+  const brakes = p.brakes * (1 + balance * load)
+  // The Hypercar's peak includes drag, which the race adds separately.
+  const limit = p.maxDecel ? p.maxDecel - carResistance(car, v2, aero, water) : Infinity
+  return Math.min(brakes, limit) * contact(p, water, v2)
 }
 
 export function carThrust(car, speed, water = 0) {
