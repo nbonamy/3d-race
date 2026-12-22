@@ -49,7 +49,8 @@ export class Ride {
     this.sample(race.s, race.offset, race.bodyHeading)
     const [lf, lr, rf, rr] = this.contact
     const load = race.turn * race.speed
-    const w = race.open ? 22 : 14
+    const suspension = race.spec?.performance
+    const w = suspension?.spring ?? (race.open ? 22 : 14)
     const dive = (lf + rf - lr - rr) / (2 * (this.axles[1] - this.axles[0]))
     const bank = (rf + rr - lf - lr) / (2 * (this.frontWidth + this.width))
     const accel = Math.max(-17, Math.min(12, race.acceleration))
@@ -60,8 +61,8 @@ export class Ride {
       0.54,
       dt,
     )
-    this.spring('pitch', dive + accel * (race.open ? 0.00091 : 0.00215), w, 0.57, dt)
-    this.spring('roll', bank + load * (race.open ? 0.00086 : 0.0026), w * 0.96, 0.56, dt)
+    this.spring('pitch', dive + accel * (suspension?.dive ?? (race.open ? 0.00091 : 0.00215)), w, 0.57, dt)
+    this.spring('roll', bank + load * (suspension?.roll ?? (race.open ? 0.00086 : 0.0026)), w * 0.96, 0.56, dt)
     this.spring('chase', accel * 0.024, 8, 0.78, dt)
     this.spring('sway', load * (race.open ? 0.011 : 0.019), race.open ? 10 : 7.5, 0.83, dt)
   }

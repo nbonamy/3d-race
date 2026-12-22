@@ -56,7 +56,7 @@ function timingHud(timing) {
     ).join(' · '))
   } else label('finishSectors', '')
 }
-export function hud(race, brakeIn, frames, other, timing) {
+export function hud(race, brakeIn, frames, other, timing, throttle) {
   timingHud(timing)
   const ghost = other ? [other.s] : !race.rolling && frames && frameAt(frames, race.time * 1000)
   el('ghostDot').setAttribute('visibility', ghost ? 'visible' : 'hidden')
@@ -76,7 +76,7 @@ export function hud(race, brakeIn, frames, other, timing) {
   el('dot').setAttribute('cx', x)
   el('dot').setAttribute('cy', y)
   el('done').setAttribute('stroke-dasharray', Math.max(0, race.s) + ' ' + length)
-  const n = Math.floor((rpm(race.speed, race.carId) * ticks.length) / (race.spec?.redline ?? (race.open ? 12500 : 8500)))
+  const n = Math.floor((rpm(race.speed, race.carId, throttle) * ticks.length) / race.spec.redline)
   for (const [i, t] of ticks.entries()) {
     const color = i > 40 ? '#ff5257' : i < n ? '#deff3d' : 'white'
     if (t.getAttribute('stroke') !== color) t.setAttribute('stroke', color)

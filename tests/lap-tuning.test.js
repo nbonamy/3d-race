@@ -33,11 +33,11 @@ for (const course of circuits) for (const sunny of [true, false]) {
           race.step(1 / 120, gas, steer)
           assert.equal(race.impact, 0, 'no wall contact')
           assert.ok(halfWidthAt(race.s) - Math.abs(race.offset) >= 1.05, 'keep the car on the road')
-          const sn = Math.sin(race.heading), cs = Math.cos(race.heading)
+          const sn = Math.sin(race.bodyHeading), cs = Math.cos(race.bodyHeading)
           for (const z of axleZ(open)) for (const side of [-1, 1]) {
             const x = side * (halfTrack(open, z < 0) + (open ? tyreWidth(z < 0) / 2 : 0.15))
             const s = race.s - x * sn - z * cs
-            const lateral = race.offset + x * cs + z * sn
+            const lateral = race.offset + x * cs - z * sn
             assert.ok(halfWidthAt(s) - Math.abs(lateral) >= -0.15, 'no wheel beyond the kerb tolerance')
           }
           if (race.finished || race.lap === 2) break

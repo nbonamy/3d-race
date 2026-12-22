@@ -37,7 +37,7 @@ try {
         const canvas = document.querySelector('canvas')
         const engine = createEngine(canvas, { mode: mode === 'hdr' ? 'auto' : mode })
         const reports = []
-        for (const open of [false, true]) {
+        for (const open of [false, true, 'amg-gt3', 'gt3-rs', 'tr010']) {
           const { me, other } = new Heat(true, open, false)
           const car = vehicle(open),
             peer = vehicle(open, { remote: true, alternate: true })

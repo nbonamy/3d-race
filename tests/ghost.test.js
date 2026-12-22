@@ -4,6 +4,7 @@ import { Vector3 } from 'three'
 import { vehicle } from '../src/car.js'
 import { drawGhost } from '../src/ghost.js'
 import { point, selectCircuit } from '../src/track.js'
+import { vehicles } from '../src/vehicles.js'
 
 selectCircuit('alpine')
 const frames = [
@@ -23,12 +24,11 @@ function render(car, race, replay = frames) {
   return layer
 }
 
-for (const open of [false, true]) {
+for (const spec of vehicles) {
   test(
-    (open ? 'Formula' : 'GT') +
-      ' replay moves the actual car parts without touching player transforms or lighting',
+    spec.name + ' replay moves the actual car parts without touching player transforms or lighting',
     () => {
-      const car = vehicle(open)
+      const car = vehicle(spec.id)
       car.pose.makeTranslation(1, 2, 3)
       const player = Object.freeze({ time: 1.5, s: 30, offset: 0 })
       const { parts, opacity } = render(car, player)
@@ -38,8 +38,9 @@ for (const open of [false, true]) {
       for (const w of car.wheels) {
         assert.ok(parts.has(w) && parts.has(w.blur))
         assert.ok(!parts.get(w).equals(next.parts.get(w)))
+        if (spec.performance) assert.ok(parts.has(w.caliper) && !parts.has(w.face))
       }
-      if (open)
+      if (spec.open)
         for (const item of [car.steering, ...car.arms, car.frontFlap, car.rearFlap])
           assert.ok(parts.has(item))
       for (const matrix of parts.values()) assert.ok(matrix.elements.every(Number.isFinite))
@@ -48,6 +49,20 @@ for (const open of [false, true]) {
     },
   )
 }
+
+test('a Porsche ghost reconstructs the airbrake from changing speed in a saved run', () => {
+  const car = vehicle('gt3-rs')
+  const angle = (distance) => {
+    const { parts } = render(car, { s: 14, offset: 0, time: 1 }, [
+      [0, 0, 0],
+      [880, 14, 0],
+      [1000, 20, 0],
+      [1120, 20 + distance, 0],
+    ])
+    return parts.get(car.body).clone().invert().multiply(parts.get(car.rearFlap)).elements[6]
+  }
+  assert.ok(angle(5.7) < 0 && angle(6.1) > 0)
+})
 
 test('replay fades when passing, stays visible alongside, and clears on overlap, finish or deselection', () => {
   const car = vehicle()

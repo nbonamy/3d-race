@@ -71,11 +71,13 @@ export function driveLap(open = false, guide = null, sunny = false, flying = fal
       minClearance = Math.min(minClearance, halfWidthAt(race.s) - Math.abs(race.offset))
       if (audit) {
         maxImpact = Math.max(maxImpact, race.impact)
-        const sn = Math.sin(race.heading), cs = Math.cos(race.heading)
+        // Use the rendered chassis yaw, including slip. Negative local Z
+        // points forward, exactly as it does when Ride samples the wheel.
+        const sn = Math.sin(race.bodyHeading), cs = Math.cos(race.bodyHeading)
         for (const z of axles) for (const side of [-1, 1]) {
           const x = side * (halfTrack(open, z < 0) + (spec.open || spec.performance ? spec.tyres[z < 0 ? 0 : 1] / 2 : 0.15))
           const s = race.s - x * sn - z * cs
-          const offset = race.offset + x * cs + z * sn
+          const offset = race.offset + x * cs - z * sn
           minTyreMargin = Math.min(minTyreMargin, halfWidthAt(s) - Math.abs(offset))
         }
       }

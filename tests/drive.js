@@ -62,6 +62,8 @@ try {
   })
   // Replay real key transitions on a deterministic animation clock.
   await page.addInitScript(() => {
+    // The arcade client remembers the name before the game opens a board.
+    localStorage.setItem('3d-games.name.v1', 'ACE')
     let time = 0,
       queue = []
     window.stages = []
@@ -108,6 +110,14 @@ try {
     }, config)
     await waitForGrid()
   }
+  // Cycling cars reloads the grid with just the selected model and materials.
+  async function nextCar(name, touch = false) {
+    await page.evaluate(() => { window.stages = [] })
+    if (touch) await page.evaluate(() => document.querySelector('#car').click())
+    else await page.keyboard.press('v')
+    await waitForGrid()
+    assert.equal(await page.textContent('#car'), name)
+  }
   const load = async () => {
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForFunction(() => document.querySelector('#picker').open, null, { polling: 20 })
@@ -116,6 +126,7 @@ try {
     assert.ok(await games.isVisible())
     assert.equal(await games.getAttribute('href'), await page.getAttribute('#selection', 'href'))
     assert.ok(await page.getByRole('tab', { name: /^Others\b/ }).isVisible())
+    assert.ok(await page.locator('#start').evaluate(button => button.getBoundingClientRect().bottom <= innerHeight))
     await shot('setup-' + page.viewportSize().width)
     await start()
     assert.equal(await page.getAttribute('body', 'data-weather'), 'rain')
@@ -166,15 +177,16 @@ try {
   const high = await frameDraws()
   assert.ok(high > 1)
   await page.selectOption('#pauseQuality', 'low')
-  assert.equal(await frameDraws(), 1)
+  const low = await frameDraws()
+  assert.ok(low > 0 && low < high, `expected fewer draws at Low (${low}) than High (${high})`)
   assert.equal(await page.inputValue('#setupQuality'), 'low')
   assert.equal(await page.locator('canvas').evaluate((c) => c.width), 855)
   await page.selectOption('#pauseQuality', 'medium')
   assert.ok((await frameDraws()) > 1)
   await page.selectOption('#pauseQuality', 'low')
-  assert.equal(await frameDraws(), 1)
+  assert.equal(await frameDraws(), low)
   assert.equal(await page.textContent('#time'), lapTime)
-  console.log('Paused lap preserved. WebGL draws per rainy frame', { high, low: 1 })
+  console.log('Paused lap preserved. WebGL draws per rainy frame', { high, low })
   await page.reload()
   assert.equal(await page.inputValue('#setupQuality'), 'low')
   await page.selectOption('#setupQuality', 'high')
@@ -293,8 +305,7 @@ try {
   }
   for (const open of [false, true]) {
     if (open) {
-      await page.keyboard.press('v')
-      await page.evaluate(() => window.tick())
+      await nextCar('Formula 53')
       assert.equal(await page.textContent('#best'), formatTime(Infinity))
       await shot('formula')
     }
@@ -324,13 +335,12 @@ try {
     const open = id === 'monaco'
     if (open) await page.keyboard.press('t')
     else {
-      await page.keyboard.press('v')
       await page.keyboard.press('Escape')
       await page.evaluate(() => document.querySelector('#tracks').click())
     }
     await shot('choose-' + id)
     assert.ok(await page.isHidden('#gameSelection'))
-    await start({ circuit: id })
+    await start({ circuit: id, car: open ? 'formula' : 'gt' })
     assert.equal(await page.textContent('#car'), open ? 'Formula 53' : 'GT 27')
     assert.equal(await page.textContent('#best'), formatTime(Infinity))
     assert.ok((await page.getAttribute('#view', 'title')).endsWith('TV Pod'))
@@ -344,8 +354,7 @@ try {
     await page.waitForFunction(() => !document.body.classList.contains('paused'), null, { polling: 20 })
   }
   // Swap on the same grid so markers with unchanged colours must also move.
-  await page.keyboard.press('v')
-  await page.evaluate(() => window.tick())
+  await nextCar('Formula 53')
   await shot('monza-formula-grid')
   await lap(true, 'monza')
   await page.keyboard.press('t')
@@ -389,9 +398,39 @@ try {
   await start({ car: 'gt', circuit: 'alpine', weather: 'rain' })
   assert.equal(await page.textContent('#best'), records.at(-1))
   assert.ok(!(await page.isVisible('#finish')))
+  await page.keyboard.press('t')
+  for (const [id, name] of [
+    ['amg-gt3', 'Mercedes-AMG GT3'],
+    ['gt3-rs', 'Porsche 911 GT3 RS'],
+    ['tr010', 'Toyota TR010 Hybrid'],
+  ]) {
+    const poster = await page.evaluate(async (id) => {
+      document.querySelector('#cars [value="' + id + '"]').click()
+      const img = new Image()
+      img.src = getComputedStyle(document.querySelector('#cars .poster')).backgroundImage.slice(5, -2)
+      await img.decode()
+      return new URL(img.src).pathname
+    }, id)
+    assert.equal(poster, '/setup/' + id + '.webp')
+    await start({ circuit: 'monza', weather: 'rain' })
+    assert.equal(await page.textContent('#car'), name)
+    await page.keyboard.press('c')
+    await page.keyboard.down('ArrowUp')
+    await page.evaluate(() => { for (let i = 0; i < 29; i++) window.tick() })
+    await page.keyboard.up('ArrowUp')
+    assert.notEqual(await page.textContent('#time'), '0:00.000')
+    const before = Number(await page.textContent('#speed'))
+    assert.ok(before > 150, name + ' rolling start')
+    await shot(id + '-chase')
+    await page.keyboard.down('ArrowDown')
+    await page.evaluate(() => { for (let i = 0; i < 7; i++) window.tick() })
+    await page.keyboard.up('ArrowDown')
+    assert.ok(Number(await page.textContent('#speed')) < before - 20, name + ' braking')
+    await shot(id + '-braking')
+    await page.keyboard.press('t')
+  }
   if (process.env.CIRCUIT) {
     const id = process.env.CIRCUIT
-    await page.keyboard.press('t')
     await start({ car: 'formula', circuit: id, weather: 'sunny' })
     assert.equal(await page.getAttribute('body', 'data-track'), id)
     await lap(true, id, true)
@@ -406,10 +445,7 @@ try {
   assert.equal(await guideOn(), false)
   await page.mouse.click(toggle.x + 10, toggle.y + 10)
   assert.equal(await guideOn(), true)
-  await page.evaluate(() => {
-    document.querySelector('#car').click()
-    window.tick()
-  })
+  await nextCar('Formula 53', true)
   assert.equal(await page.textContent('#best'), records[1])
   for (let i = 0; i < 3; i++) await page.keyboard.press('c')
   const pedal = await page.locator('[data-key="ArrowUp"]').boundingBox()

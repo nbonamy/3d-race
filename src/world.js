@@ -14,6 +14,7 @@ import { monza } from './circuits/park.js'
 import { ribbon as strip } from './circuits/raceway.js'
 import { circuit, length, at, point, halfWidth, halfWidthAt, narrowing, barrier, tunnels } from './track.js'
 import { buildCar, rivalLED } from './car.js'
+import { finishes, mapFittings } from './cars/finishes.js'
 
 const white = [0.87, 0.91, 0.94, 9],
   red = [0.68, 0.052, 0.028, 29],
@@ -391,7 +392,8 @@ function hills(b, rotors) {
 }
 export function world(cars, rotors, guide, sunny = false, venue) {
   const duel = cars.some((car) => car.remote)
-  const contact = { size: [2.22, 4.7], opacity: 0.93 }
+  const sports = cars.find((car) => car.spec?.performance)?.spec
+  const contact = { size: sports ? [sports.width + 0.21, sports.length] : [2.22, 4.7], opacity: 0.93 }
   const street = circuit.id === 'monaco',
     original = circuit.id === 'brume'
   const stage = circuit.stage
@@ -412,6 +414,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
       for (const car of cars) buildCar(b, car, sunny)
       guide.build(b)
       const model = b.finish()
+      if (sports) mapFittings(model.geometry)
       if (stage) weatherBanks(model.geometry)
       return model
     },
@@ -419,6 +422,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
       cutout: stage || venue?.firs ? 'spruce.webp' : 'atlas.png',
       stone: street ? 'concrete.png' : 'ground.png',
       asphalt: 'aggregate.png',
+      ...(sports && { trim: 'car-trim.webp' }),
       asphaltWear: original ? 'wear.png' : circuit.id + '.png',
       ...(stage
         ? { sky: 'massif.webp', cliff: 'granite.webp', meadow: 'meadow.webp', lake: 'lake.png' }
@@ -472,6 +476,7 @@ export function world(cars, rotors, guide, sunny = false, venue) {
       materials: {
         ...(duel && { leds: [rivalLED] }),
         surfaces: [
+          ...(sports ? finishes : []),
           ...(stage
             ? [
                 { id: 20, texture: 'cliff', projection: 'triplanar', tileSize: 49, roughness: 1 },

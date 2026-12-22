@@ -2,13 +2,17 @@ import { guardrail } from './barriers.js'
 import { film, lateralGrip, brakingGrip, straightMode } from './tyres.js'
 import { Ride } from './ride.js'
 import { circuit, at, length, angle, halfWidthAt, bankAssist } from './track.js'
-import { getCar, wheelbase, carGrip, carBrakes, carThrust, carResistance } from './vehicles.js'
+import { getCar, wheelbase } from './vehicles.js'
+import { carGrip, carBrakes, carThrust, carResistance, driveGear, engineRpm, rsWing } from './dynamics.js'
 
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
 export const gripFactor = (sunny) => (sunny ? 1.14 : 1)
 export const gtBrakes = (sunny) => 13 * gripFactor(sunny)
-export const topSpeed = (car) => { const spec = getCar(car); return spec.performance?.top ?? (spec.open ? 96 : 76) }
+export function topSpeed(car) {
+  const spec = getCar(car)
+  return spec.performance?.top ?? (spec.open ? 96 : 76)
+}
 
 // Solo time trial. Use the normal 2026 electrical power ceiling without overtake mode.
 export function electricPower(v) {
@@ -28,17 +32,13 @@ export const shifts = [0, 20, 32, 44, 55, 66, 79]
 const formulaShifts = [0, 24, 34, 44, 55, 66, 76, 85, 97]
 export function gear(v, open = false) {
   const spec = getCar(open)
-  if (spec.performance) return v < -0.05 ? 'R' : Math.max(1, spec.performance.shifts.findIndex((limit) => limit > Math.max(0, v)))
+  if (spec.performance) return driveGear(spec, v)
   open = spec.open
   return v < -0.05 ? 'R' : (open ? formulaShifts : shifts).findIndex((limit) => limit > Math.max(0, v))
 }
-export function rpm(v, open = false) {
+export function rpm(v, open = false, throttle = 0) {
   const spec = getCar(open)
-  if (spec.performance) {
-    const g = gear(v, spec.id), limits = spec.performance.shifts
-    if (g === 'R' || g === 1) return 1500 + Math.min(1, Math.abs(v) / limits[1]) * (spec.redline - 1500)
-    return spec.redline * (0.68 + 0.32 * (v - limits[g - 1]) / (limits[g] - limits[g - 1]))
-  }
+  if (spec.performance) return engineRpm(spec, v, throttle)
   open = spec.open
   const g = gear(v, open)
   if (open) {
@@ -91,7 +91,8 @@ export class Race {
   }
 
   get bodyHeading() {
-    return this.heading + this.turn * (this.open ? 0.032 : 0.081)
+    const setup = this.spec.performance
+    return this.heading + this.turn * (setup ? 0.55 / setup.response : this.open ? 0.032 : 0.081)
   }
 
   // Integrate in the road's tangent frame. Distance remains unwrapped when reversing.
@@ -115,33 +116,38 @@ export class Race {
     if (this.braking) this.reverseDelay = 0.45
     else this.reverseDelay = gas < 0 ? Math.max(0, this.reverseDelay - dt) : 0
     const formula = this.open && !dirt
+    const custom = this.spec.performance
     const v2 = v * v
-    const water = formula && !this.sunny ? film(this.s, this.offset) : 0
+    const water = (formula || custom) && !this.sunny ? film(this.s, this.offset, this.spec.tracks[0]) : 0
     const straight =
       formula &&
       gas > 0 &&
       !input &&
       Math.abs(this.steer) < 0.08 &&
       straightMode(v2, road.curve, at(this.s + 25).curve)
-    this.aero = ease(this.aero, straight ? 1 : 0, straight ? 10 : 22, dt)
+    const wing = this.carId === 'gt3-rs' && !dirt ? rsWing(v, gas, this.turn * v) : Number(straight)
+    this.aero = ease(this.aero, wing, wing > 0 ? 10 : 22, dt)
     // Give full lock a wider usable speed range. Fade the extra response
     // out by 86 km/h and keep the original small turning circle at a crawl.
     const lowSpeed = dirt ? 0 : clamp((24 - v) / 6, 0, 1) * clamp(v / 10, 0, 1)
-    const custom = this.spec.performance
     const response = formula ? (input ? 11 : this.sunny ? 26 : 19) : input ? custom?.response ?? 7 : 11
     this.steer = ease(this.steer, input, response + 3 * lowSpeed, dt)
-    const grip = dirt ? 8 : formula ? lateralGrip(v2, water, this.aero) : custom ? carGrip(this.spec, v2, this.sunny) : 16.5 * gripFactor(this.sunny)
-    const assist = dirt
-      ? 0
-      : bankAssist(this.s, this.offset, Math.abs(this.steer) > 0.08 ? this.steer : road.curve)
-    const cornerGrip = (grip + assist) * (1 + lowSpeed * (formula ? 0.21 : 0.24))
+    let grip
+    if (dirt) grip = 8
+    else if (formula) grip = lateralGrip(v2, water, this.aero)
+    else if (custom) grip = carGrip(this.spec, v2, water, this.aero)
+    else grip = 16.5 * gripFactor(this.sunny)
+    const bankLoad = dirt ? 0 : bankAssist(this.s, this.offset, 1)
+    const assist = bankLoad * Math.sign(Math.abs(this.steer) > 0.08 ? this.steer : road.curve)
+    const cornerGrip = (grip + assist) * (custom ? 1 : 1 + lowSpeed * (formula ? 0.21 : 0.24))
     const lateral = cornerGrip * (this.braking ? (formula ? 0.81 : 0.83) : 1)
-    const maxCurve = 0.14 - 0.04 * lowSpeed
+    const base = wheelbase(this.carId)
+    const maxCurve = custom ? 0.47 / base : 0.14 - 0.04 * lowSpeed
     const curveLimit = Math.min(maxCurve, lateral / Math.max(1, v2))
     const limit = Math.abs(v) * curveLimit
     // Front tyre angle follows the achievable turn radius, plus slip.
-    const tyreAngle = Math.atan(wheelbase(this.carId) * curveLimit) + 0.052
-    this.steeringLock = Math.min(0.28 + 0.14 * lowSpeed, tyreAngle)
+    const tyreAngle = Math.atan(base * curveLimit) + 0.052
+    this.steeringLock = Math.min(custom ? 0.48 : 0.28 + 0.14 * lowSpeed, tyreAngle)
 
     // Only the driver's steering requests a turn. Input smoothing and yaw
     // response remain, but the road's curve and heading never steer the car.
@@ -149,15 +155,20 @@ export class Race {
     this.turn = ease(
       this.turn,
       clamp(target, -limit, limit),
-      dirt ? 4 : (formula ? 18 : 9) + 5 * lowSpeed,
+      dirt ? 4 : (formula ? 18 : custom ? 1.24 * custom.response : 9) + 5 * lowSpeed,
       dt,
     )
     let drive = 0
-    if (gas > 0) drive = v < 0 ? 13 : thrust(this.carId, v)
-    else if (this.braking)
-      drive = -(this.open ? brakingGrip(v2, water, this.aero, this.brakeEntry - v) : custom ? carBrakes(this.spec, v2, this.sunny) : gtBrakes(this.sunny))
-    else if (gas < 0 && !this.reverseDelay) drive = -4
-    const load = Math.abs(this.turn * v) / grip
+    if (gas > 0) {
+      if (v < 0) drive = 13
+      else drive = custom ? carThrust(this.spec, v, water) : thrust(this.carId, v)
+    } else if (this.braking) {
+      if (this.open) drive = -brakingGrip(v2, water, this.aero, this.brakeEntry - v)
+      else drive = custom ? -carBrakes(this.spec, v2, water, this.aero) : -gtBrakes(this.sunny)
+    } else if (gas < 0 && !this.reverseDelay) drive = -4
+    // On banked corners gravity carries part of the lateral acceleration.
+    // Charging it against the tyres as well would remove all braking reserve.
+    const load = Math.abs(this.turn * v - (custom ? bankLoad : 0)) / grip
     if (v > 0 && (formula || custom || (lowSpeed > 0 && gas > 0))) {
       // Keep the normal traction budget. At low speed the GT also eases
       // power as the tyres load up, so holding gas won't straighten the car.
@@ -170,7 +181,8 @@ export class Race {
     }
     // Tyre scrub bleeds excess speed when holding full lock into a tight bend.
     const scrub = lowSpeed * clamp((load - 1) * 5, 0, 1)
-    const drag = 1.65 * scrub + (custom ? carResistance(this.spec, v2) : resistance(v2, this.aero)) + (dirt ? Math.abs(v) * 0.52 : 0)
+    const rolling = custom ? carResistance(this.spec, v2, this.aero, water) : resistance(v2, this.aero)
+    const drag = 1.65 * scrub + rolling + (dirt ? Math.abs(v) * 0.52 : 0)
     let next = v + dt * (drive - Math.sign(v) * drag - 9.81 * Math.sin(road.pitch))
     if ((!gas || this.braking || this.reverseDelay) && (v * next <= 0 || Math.abs(next) < 0.04)) next = 0
     this.speed = clamp(next, -9, topSpeed(this.carId))

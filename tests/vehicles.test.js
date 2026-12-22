@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createModelBuilder } from '@nbonamy/3d'
+import { Box3 } from 'three'
 import { vehicles, getCar, wheelbase } from '../src/vehicles.js'
 import { Race, topSpeed, gear, rpm } from '../src/race.js'
 import { vehicle, buildCar, ghostParts, park } from '../src/car.js'
+import { mapFittings } from '../src/cars/finishes.js'
 import { recordKey } from '../src/selection.js'
 import { eventFor } from '../src/records.js'
 import { validSetup } from '../src/multiplayer/match.js'
@@ -48,16 +50,41 @@ test('all five cars keep separate records and legacy saves remain compatible', (
   }
 })
 for (const spec of added) {
-  test(spec.name + ' builds complete finite geometry and retains its chassis in multiplayer', () => {
+  test(spec.name + ' has the specified length and wheel sizes with dry and wet tyres', () => {
     selectCircuit('monza')
-    const car = vehicle(spec.id), builder = createModelBuilder(64)
-    buildCar(builder, car, true)
-    const { geometry } = builder.finish()
-    assert.ok(geometry.attributes.position.count > 5000)
-    assert.ok(geometry.attributes.position.count < 100000, 'keep each added car within the GT 27 geometry budget')
-    for (const name of ['position', 'normal']) assert.ok(geometry.attributes[name].array.every(Number.isFinite))
-    geometry.dispose()
+    for (const sunny of [true, false]) {
+      const car = vehicle(spec.id, { alternate: !sunny, remote: !sunny })
+      const builder = createModelBuilder(1)
+      buildCar(builder, car, sunny)
+      const { geometry, copyParts } = builder.finish()
+      mapFittings(geometry)
+      assert.ok(geometry.attributes.position.count > 5000)
+      assert.ok(geometry.attributes.position.count < 100000, 'keep each car within the GT 27 geometry budget')
+      for (const name of ['position', 'normal', 'uv', 'pigment'])
+        assert.ok(geometry.attributes[name].array.every(Number.isFinite), name)
+      const bounds = (item) => {
+        const box = new Box3()
+        for (const part of copyParts(item)) {
+          part.computeBoundingBox()
+          box.union(part.boundingBox)
+          part.dispose()
+        }
+        return box
+      }
+      const body = bounds(car.body)
+      assert.ok(Math.abs(body.max.z - body.min.z - spec.length) < 0.003)
+      for (const wheel of car.wheels) {
+        const i = wheel.z < 0 ? 0 : 1
+        const tyre = bounds(wheel)
+        assert.ok(Math.abs(tyre.max.y - tyre.min.y - 2 * spec.radii[i]) < 0.002)
+        assert.ok(Math.abs(tyre.max.x - tyre.min.x - spec.tyres[i]) < 0.003)
+      }
+      geometry.dispose()
+    }
     assert.ok(wheelbase(spec.id) > 2.4 && wheelbase(spec.id) < 3.2)
+  })
+  test(spec.name + ' retains its chassis in multiplayer', () => {
+    selectCircuit('monza')
     assert.ok(validSetup({ car: spec.id, circuit: 'monza', weather: 'sunny' }))
     const heat = new Heat(true, spec.id, true)
     for (const racer of [heat.me, heat.other]) {
@@ -91,7 +118,7 @@ for (const spec of added) {
     assert.ok(stopped > 2 && stopped < 5)
   })
   for (const sunny of [true, false]) test(spec.name + (sunny ? ' dry' : ' wet') + ' guide completes clean flying laps on fast and tight tracks', () => {
-    for (const circuit of ['monza', 'monaco', 'lemans']) {
+    for (const circuit of ['monza', 'monaco', 'lemans', 'madrid']) {
       selectCircuit(circuit)
       const run = driveLap(spec.id, createGuide(sunny), sunny, true, true)
       assert.ok(run.clean, `${circuit}: s=${run.race.s}, margin=${run.minTyreMargin}, impact=${run.maxImpact}`)

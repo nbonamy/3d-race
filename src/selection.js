@@ -171,10 +171,8 @@ export function setupPicker(start, choose) {
       const preview = key === 'weather' && course.night && value !== 'rain'
         ? 'night'
         : value === 'random' ? 'sunny' : value
-      const suffix = key === 'cars' ? selectedCar.poster : '.webp'
-      poster.style.backgroundImage = `url("./setup/${preview}${suffix}")`
+      poster.style.backgroundImage = `url("./setup/${preview}.webp")`
       poster.classList.toggle('shuffle', value === 'random')
-      poster.classList.toggle('landscape', key === 'cars' && selectedCar.id !== 'gt')
     }
     form.querySelector('#attribution').hidden = !course.geography && !course.mapCredit
     form.querySelector('#position').textContent = selected() + 1 + ' / ' + circuits.length

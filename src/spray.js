@@ -110,6 +110,8 @@ function wake() {
         : 1
     const left = water(-1),
       right = water(1)
+    const car = race.spec?.performance && race.spec
+    const patch = car ? car.axles[1] + car.radii[1] : race.open ? 1.86 : 2.067
     while (carry >= 1) {
       carry--
       const age = carry / rate
@@ -117,11 +119,12 @@ function wake() {
         const v = Math.random(),
           mist = Math.random() < 0.067
         const film = side < 0 ? left : right
-        const baseX = side * (race.open ? 0.575 + 0.375 * v : 0.694 + 0.365 * v)
+        const baseX = side * (car ? car.tracks[1] + car.tyres[1] * (v - 0.5)
+          : race.open ? 0.575 + 0.375 * v : 0.694 + 0.365 * v)
         const point = new Vector3(
           baseX,
           0.085,
-          (race.open ? 1.86 : 2.067) + Math.random() * 0.32 + age * race.speed,
+          patch + Math.random() * 0.32 + age * race.speed,
         ).applyMatrix4(base)
         const lift = 0.48 + Math.random() ** 2 * (mist ? 4.1 : 3.6) * (0.43 + amount * 0.36 + film * 0.29)
         const velocity = new Vector3(

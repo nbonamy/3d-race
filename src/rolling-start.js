@@ -4,6 +4,7 @@ import { clamp } from './race.js'
 import { Ride } from './ride.js'
 import { straightMode } from './tyres.js'
 import { getCar, wheelbase } from './vehicles.js'
+import { rsWing } from './dynamics.js'
 
 // Only the untimed approach is automatic. This plan is discarded at the line.
 export function rollingStart(open, sunny, guide = createGuide(sunny)) {
@@ -37,9 +38,11 @@ export function rollingStart(open, sunny, guide = createGuide(sunny)) {
     race.speed = next.speed
     race.braking = next.speed < before.speed - 0.001
     race.brakeEntry = race.braking ? Math.max(race.brakeEntry, before.speed) : 0
-    race.aero = getCar(open).open && !race.braking && straightMode(next.speed ** 2, at(s).curve, at(s + 25).curve) ? 1 : 0
     race.acceleration = dt ? (next.speed - before.speed) / dt : 0
     race.turn = dt ? angle(next.yaw - before.yaw) / dt : 0
+    race.aero = race.carId === 'gt3-rs'
+      ? rsWing(next.speed, race.braking ? -1 : 1, race.turn * next.speed)
+      : Number(getCar(open).open && !race.braking && straightMode(next.speed ** 2, at(s).curve, at(s + 25).curve))
     race.steer = clamp(Math.atan(wheelbase(open) * race.turn / Math.max(1, next.speed)) / race.steeringLock, -1, 1)
     race.spin += next.speed * dt / 0.352
     if (dt) race.ride.update(race, dt)

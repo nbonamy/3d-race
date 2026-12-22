@@ -597,7 +597,8 @@ function frame(now) {
     }
   }
   const brakeIn = guide.update(scene.model, race, guidance && mode !== 'photo' && race.speed >= 0)
-  if (mode === 'drive') hud(race, brakeIn, match ? null : boards.frames, other, match ? null : timing.view(race))
+  const throttle = race.rolling ? Number(!race.braking) : gas
+  if (mode === 'drive') hud(race, brakeIn, match ? null : boards.frames, other, match ? null : timing.view(race), throttle)
   if (!match) {
     el('signal').hidden = mode !== 'drive' || (!race.rolling && race.time >= 1)
     el('signalText').textContent = race.rolling ? 'Rolling start · control at the line' : 'Go!'
@@ -607,7 +608,7 @@ function frame(now) {
     document.body.classList.add('finished')
     changeMode('pause')
   }
-  audio?.(race, race.rolling ? Number(!race.braking) : gas, mode === 'drive' && !muted, other)
+  audio?.(race, throttle, mode === 'drive' && !muted, other)
   follow(dt)
   if (match && mode === 'drive') raceDisplay(match, race, other, camera, view)
   if (!match) drawGhost(scene, car, race, mode === 'photo' || race.rolling ? null : boards.frames)

@@ -3,6 +3,14 @@ import assert from 'node:assert/strict'
 import { graphicsRatio, graphicsPreset, graphicsWorld } from '../src/graphics.js'
 import { world } from '../src/world.js'
 import { selectCircuit } from '../src/track.js'
+import { vehicle } from '../src/car.js'
+
+test('multiplayer brake lights have their own material, separate from metallic bodywork', () => {
+  const rival = vehicle('amg-gt3', { remote: true })
+  const { materials } = world([rival], [], null).rendering
+  const ids = [...Object.values(materials.types), ...materials.leds, ...materials.surfaces.map((s) => s.id)]
+  assert.equal(new Set(ids).size, ids.length)
+})
 
 test('Low preserves the HDR scene design while removing shadow and reflection passes', () => {
   for (const id of ['brume', 'monaco', 'alpine', 'monza']) for (const sunny of [true, false]) {

@@ -4,8 +4,8 @@ import { circuit } from './track.js'
 
 // The tread runs in the same drainage channels that feed the spray. Use the
 // front contact patches for turn-in and average across the axle for stability.
-const width = halfTrack(true, true)
-export function film(s, x) {
+const formulaWidth = halfTrack(true, true)
+export function film(s, x, width = formulaWidth) {
   return (surfaceWater(s, x - width) + surfaceWater(s, x + width)) * 0.5
 }
 

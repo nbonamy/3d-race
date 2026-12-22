@@ -1,19 +1,59 @@
 // Dimensions in metres, mass in kg, power in kW. GT3/LMH performance is a
 // representative game setup; real race performance varies with BoP and gearing.
 export const vehicles = [
-  { id: 'gt', name: 'GT 27', label: 'Coupé', open: false, poster: '.webp', axles: [-1.42, 1.37], tracks: [0.849, 0.849], radii: [0.352, 0.352], tyres: [0.36, 0.36], length: 4.72, width: 1.9, height: 1.4, redline: 8500 },
-  { id: 'formula', name: 'Formula 53', label: '2026', open: true, poster: '.jpg?v=garage-20261222', axles: [-1.8, 1.6], tracks: [0.95 - 0.28 / 2, 0.95 - 0.375 / 2], radii: [0.3525, 0.355], tyres: [0.28, 0.375], length: 5.6, width: 1.9, height: 1.28, redline: 12500 },
-  { id: 'amg-gt3', name: 'Mercedes-AMG GT3', label: 'GT3 · V8', open: false, poster: '.jpg?v=garage-20261222',
-    axles: [-1.38, 1.25], tracks: [0.86, 0.85], radii: [0.355, 0.36], tyres: [0.325, 0.345], length: 4.746, width: 2.049, height: 1.28, redline: 7500,
-    performance: { mass: 1285, power: 410, top: 285 / 3.6, traction: 10.1, grip: 16.9, downforce: 0.00115, brakes: 14.8, aeroBrake: 0.0007, wet: 0.78, response: 8.5, lineWidth: 0.98, shifts: [0, 22, 36, 49, 62, 72, 81], cylinders: 8 } },
-  { id: 'gt3-rs', name: 'Porsche 911 GT3 RS', label: 'Road · Flat-six', open: false, poster: '.jpg?v=garage-20261222',
-    axles: [-1.2, 1.257], tracks: [0.815, 0.791], radii: [0.35025, 0.3672], tyres: [0.275, 0.335], length: 4.572, width: 1.9, height: 1.322, redline: 9000,
-    performance: { mass: 1450, power: 386, top: 296 / 3.6, traction: 10.5, grip: 14.7, downforce: 0.00135, brakes: 13.5, aeroBrake: 0.00065, wet: 0.74, response: 10, lineWidth: 0.92, shifts: [0, 21, 33, 45, 56, 67, 76, 84], cylinders: 6 } },
-  { id: 'tr010', name: 'Toyota TR010 Hybrid', label: 'Hypercar · Hybrid', open: false, poster: '.jpg?v=garage-20261222',
-    axles: [-1.6, 1.54], tracks: [0.83, 0.82], radii: [0.355, 0.355], tyres: [0.29, 0.34], length: 4.9, width: 2, height: 1.15, redline: 8500,
-    // The hybrid motor contributes within the total 520 kW envelope.
-    performance: { mass: 1040, power: 520, top: 340 / 3.6, traction: 12.5, grip: 17.6, downforce: 0.0032, brakes: 16.8, aeroBrake: 0.0018, wet: 0.8, response: 12, lineWidth: 1.03, shifts: [0, 25, 39, 53, 65, 77, 87, 96], cylinders: 6 } },
+  { id: 'gt', name: 'GT 27', label: 'Coupé', open: false, axles: [-1.42, 1.37], tracks: [0.849, 0.849], radii: [0.352, 0.352], tyres: [0.36, 0.36], length: 4.72, width: 1.9, height: 1.4, redline: 8500 },
+  { id: 'formula', name: 'Formula 53', label: '2026', open: true, axles: [-1.8, 1.6], tracks: [0.95 - 0.28 / 2, 0.95 - 0.375 / 2], radii: [0.3525, 0.355], tyres: [0.28, 0.375], length: 5.6, width: 1.9, height: 1.28, redline: 12500 },
+  {
+    id: 'amg-gt3', name: 'Mercedes-AMG GT3', label: 'GT3 · V8', open: false,
+    axles: [-1.43, 1.195], tracks: [0.856, 0.849], radii: [0.34, 0.3525], tyres: [0.325, 0.325],
+    length: 4.746, width: 2.049, height: 1.238, redline: 7500,
+    headlight: [0.705, 0.58, -2.05], tailLight: [0.63, 0.65, 2.18],
+    performance: {
+      mass: 1285, power: 404, top: 293 / 3.6, cylinders: 8,
+      // Hewland standard dog box tooth counts, 31:10 primary.
+      shifts: gearbox(7500, 0.349, 3.1, [36/12, 34/16, 30/18, 29/21, 29/24, 26/24]),
+      torque: [[3600, 565], [4900, 633], [5400, 650], [6100, 630], [6850, 563], [7500, 498]],
+      idle: 1450, launch: 4300, efficiency: 0.904, dragArea: 1.02,
+      traction: 9.42, grip: 15.4, brakes: 14.6, downforce: 425, wet: 0.24,
+      response: 8.5, lineWidth: 0.98, spring: 18, roll: 0.00143, dive: 0.00156,
+    },
+  },
+  {
+    id: 'gt3-rs', name: 'Porsche 911 GT3 RS', label: 'Road · Flat-six', open: false,
+    axles: [-1.2, 1.257], tracks: [0.815, 0.791], radii: [0.35025, 0.3672], tyres: [0.275, 0.335],
+    length: 4.572, width: 1.9, height: 1.322, redline: 9000,
+    headlight: [0.71, 0.673, -1.875], tailLight: [0.61, 0.752, 2.118],
+    performance: {
+      mass: 1450, power: 386, top: 296 / 3.6, cylinders: 6,
+      shifts: gearbox(9000, 0.357, 4.27, [3.75, 2.38, 1.72, 1.34, 1.11, 0.96, 0.84]),
+      torque: [[4000, 380], [5400, 432], [6300, 465], [7700, 450], [8500, 434], [9000, 389]],
+      idle: 950, launch: 5100, efficiency: 0.812, dragArea: 0.88,
+      traction: 9.79, grip: 10.96, brakes: 11.23, downforce: 409, wet: 0.31,
+      response: 10, lineWidth: 0.92, spring: 16.5, roll: 0.00192, dive: 0.00182,
+    },
+  },
+  {
+    id: 'tr010', name: 'Toyota TR010 Hybrid', label: 'Hypercar · Hybrid', open: false,
+    axles: [-1.45, 1.69], tracks: [0.83, 0.82], radii: [0.355, 0.355], tyres: [0.29, 0.34],
+    length: 4.9, width: 2, height: 1.15, redline: 8500,
+    headlight: [0.72, 0.429, -2.26], tailLight: [0.81, 0.49, 2.38],
+    performance: {
+      mass: 1040, power: 520, top: 345 / 3.6, cylinders: 6, hybrid: 200,
+      // Estimated Le Mans gearing. The team does not publish its ratios.
+      shifts: gearbox(8500, 0.348, 3.2, [3, 2.17, 1.73, 1.46, 1.26, 1.106, 0.999]),
+      torque: [[3400, 644], [4800, 782], [6300, 787], [7350, 674], [8200, 600], [8500, 548]],
+      idle: 2050, launch: 4150, efficiency: 0.933, dragArea: 0.87,
+      traction: 11.68, grip: 16.18, brakes: 14.55, downforce: 677, wet: 0.225,
+      response: 12, lineWidth: 1.03, spring: 21, roll: 0.00094, dive: 0.00111,
+    },
+  },
 ]
+
+function gearbox(rpm, rollingRadius, finalDrive, ratios) {
+  const shaftSpeed = rpm * Math.PI * rollingRadius / (30 * finalDrive)
+  return [0, ...ratios.map((ratio) => shaftSpeed / ratio)]
+}
+
 const byId = new Map(vehicles.map((car) => [car.id, car]))
 export function getCar(value = false) {
   const id = typeof value === 'string' ? value : typeof value === 'object' && value ? value.carId ?? value.id : value ? 'formula' : 'gt'
@@ -22,10 +62,3 @@ export function getCar(value = false) {
 export const carId = (value) => getCar(value).id
 export const isCar = (id) => typeof id === 'string' && byId.has(id)
 export const wheelbase = (value) => { const car = getCar(value); return car.performance ? car.axles[1] - car.axles[0] : car.open ? 3.4 : 2.79 }
-export const carGrip = (car, v2, sunny) => (car.performance.grip + car.performance.downforce * v2) * (sunny ? 1 : car.performance.wet)
-export const carBrakes = (car, v2, sunny) => (car.performance.brakes + car.performance.aeroBrake * v2) * (sunny ? 1 : car.performance.wet)
-export const carThrust = (car, v) => Math.min(car.performance.traction, car.performance.power * 860 / (car.performance.mass * Math.max(1, v)))
-export function carResistance(car, v2) {
-  const { power, mass, top } = car.performance
-  return 0.32 + ((power * 860 / (mass * top) - 0.32) / top ** 2) * v2
-}

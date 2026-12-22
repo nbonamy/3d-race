@@ -86,13 +86,15 @@ Choose **Graphics quality** in setup or while paused. **High** gives the most de
 
 ## Checks
 
-Run `npm test` for handling and timing tests. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive both cars on the original three circuits and the downhill stage in the production build. Set `CIRCUIT=spa` to include a full lap of another circuit by its URL identifier. Set `SHOTS` to an existing directory to save screenshots.
+Run `npm test` for handling, timing and vehicle geometry checks. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive all five cars in the production build. The browser test includes six laps, a complete downhill run and acceleration and braking checks at Monza. Set `CIRCUIT=spa` to include a full lap of another circuit by its URL identifier. Set `SHOTS` to an existing directory to save screenshots.
 
 For multiplayer and shared records, run the sibling `3d-games-server` on port 8787. After building, run `npm run multiplayer:test` to race two browser players through a full lap, rematch and connection recovery. Add `-- --stage` for the wet downhill and host recovery. Run `node tests/arcade.js` to exercise the local records API with a test lap.
 
-`npm run grid:test` checks both cars’ brake lights and moving contact shadows in HDR and basic mode.
+`npm run grid:test` checks independent brake lights and moving contact shadows for every two-car grid in HDR and basic mode.
 
 Run `node tools/textures.js` to regenerate the original road, terrain, tunnel and spray textures. Run `node tools/atlas.js` with Playwright Chromium installed to regenerate the foliage and lettering. Run `node tools/facades.js` to regenerate the window and grandstand textures.
+
+Run `node tools/car-materials.js` with Chromium and `cwebp` installed to generate the tyre, carbon and grille textures. Run `node tools/garage-posters.js` to photograph the five cars for the garage.
 
 ## Formula 53
 

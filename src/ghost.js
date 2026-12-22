@@ -5,6 +5,7 @@ import { Ride } from './ride.js'
 import { at } from './track.js'
 import { straightMode } from './tyres.js'
 import { getCar } from './vehicles.js'
+import { rsWing } from './dynamics.js'
 
 // Existing runs store distance and offset, not orientation. Sample either
 // side of the clock to face along the recorded line even between 10 Hz ticks.
@@ -30,7 +31,12 @@ function replayPose(frames, t, s, offset, open) {
     bend += (2 * (exit - entry)) / (b - a)
   }
   const steer = clamp(Math.atan(wheelbase * bend) / 0.32, -1, 1)
-  const aero = getCar(open).open && straightMode(speed ** 2, curve, at(s + 25).curve) ? 1 : 0
+  const spec = getCar(open)
+  let aero = spec.open && straightMode(speed ** 2, curve, at(s + 25).curve) ? 1 : 0
+  if (spec.id === 'gt3-rs' && t > start && t < end) {
+    const change = 1000 * ((b - s) / (end - t) - (s - a) / (t - start))
+    aero = rsWing(speed, change < -0.5 ? -1 : 1, bend * speed ** 2)
+  }
   return { s, offset, speed, spin: s / 0.352, bodyHeading, ride, steer, steeringLock: 0.32, aero }
 }
 

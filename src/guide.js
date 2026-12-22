@@ -160,7 +160,7 @@ export function createGuide(sunny = false, overrides) {
   }
   const maxFilter = 5
   const marks = new Uint8Array(horizon + maxFilter)
-  function predict(s, v, open, brakeEntry = 0) {
+  function markApproach(s, v, open, brakeEntry) {
     const limit = limits[Number(open)]
     let v2 = Math.max(0, v) ** 2
     let i = wrap(Math.floor(s))
@@ -183,6 +183,8 @@ export function createGuide(sunny = false, overrides) {
       v2 = Math.max(v2 - 2 * ds * (braking + grade[i]), Math.min(limit[next], v2 + 2 * ds * acceleration))
       i = next
     }
+  }
+  function prepare(v) {
     const warning = Math.max(10, v * 0.65)
     // Filter sub-tenth-second warnings at speed. Even a single metre
     // matters when braking for the second half of a slow chicane.
@@ -203,7 +205,6 @@ export function createGuide(sunny = false, overrides) {
     return first
   }
   const added = new Map()
-  let active
   function custom(value) {
     const car = getCar(value)
     if (!car.performance) return null
@@ -214,10 +215,12 @@ export function createGuide(sunny = false, overrides) {
     offset: (s, car = false) => custom(car)?.offset(s) ?? offset(s, getCar(car).open),
     speed: (s, car = false) => custom(car)?.speed(s) ?? speed(s, getCar(car).open),
     predict(s, v, car, brakeEntry = 0) {
-      active = custom(car)
-      return active ? active.predict(s, v) : predict(s, v, getCar(car).open, brakeEntry)
+      const profile = custom(car)
+      if (profile) profile.markApproach(s, v, brakeEntry, marks, cue)
+      else markApproach(s, v, getCar(car).open, brakeEntry)
+      return prepare(v)
     },
-    state: (d) => active ? active.state(d) : marks[Math.round(d)],
+    state: (d) => marks[Math.round(d)],
   }
 }
 

@@ -1,22 +1,63 @@
 import { at, angle, bankAssist, circuit, halfWidthAt, length, point } from './track.js'
-import { carGrip, carBrakes, carThrust, carResistance } from './vehicles.js'
+import { carGrip, carBrakes, carThrust, carResistance, rsWing } from './dynamics.js'
+import { film } from './tyres.js'
 
-// The added cars have independent paths and speed/braking envelopes. Keep the
-// previously replay-calibrated GT/Formula profiles untouched.
+function racingPath(car, baseline, wrap) {
+  const edge = Float32Array.from(baseline, (_, i) =>
+    Math.max(0, (halfWidthAt(i) - car.width / 2 - 0.86) * car.performance.lineWidth))
+  const path = Float32Array.from(baseline, (x, i) => Math.max(-edge[i], Math.min(edge[i], x)))
+  // Minimise changes of curvature along the usable tarmac. The stencil
+  // averages the two neighbouring second derivatives, first over an entire
+  // corner and then in progressively smaller steps through the apex.
+  const road = Array.from(path, (_, i) => at(i))
+  const nx = Float64Array.from(road, (p) => Math.cos(p.yaw))
+  const nz = Float64Array.from(road, (p) => Math.sin(p.yaw))
+  const x = Float64Array.from(path, (d, i) => road[i].x + d * nx[i])
+  const z = Float64Array.from(path, (d, i) => road[i].z + d * nz[i])
+  for (const step of [28, 14, 7, 3, 1]) {
+    // Alternate sweep direction to avoid favouring corner entry or exit.
+    for (let pass = 0; pass < 6; pass++) {
+      for (let n = 0; n < length; n++) {
+        const i = pass % 2 ? length - 1 - n : n
+        if (circuit.stage && (i < step * 2 || i >= length - step * 2)) continue
+        const a = wrap(i - step * 2), b = wrap(i - step), c = wrap(i + step), d = wrap(i + 2 * step)
+        const dx = (4 * (x[b] + x[c]) - x[a] - x[d]) / 6 - x[i]
+        const dz = (4 * (z[b] + z[c]) - z[a] - z[d]) / 6 - z[i]
+        const offset = path[i] + 0.6 * (nx[i] * dx + nz[i] * dz)
+        path[i] = Math.max(-edge[i], Math.min(edge[i], offset))
+        x[i] = road[i].x + path[i] * nx[i]
+        z[i] = road[i].z + path[i] * nz[i]
+      }
+    }
+  }
+  return path
+}
+
 export function createCarGuide(car, sunny, baseline) {
-  const wrap = (s) => circuit.stage ? Math.max(0, Math.min(length - 1, s)) : (s % length + length) % length
-  const path = Float32Array.from(baseline, (x, i) => {
-    const edge = Math.max(0, halfWidthAt(i) - car.width / 2 - 0.6)
-    return Math.max(-edge, Math.min(edge, x * car.performance.lineWidth))
-  })
-  const offset = (s) => { const i = Math.floor(s), f = s - i; return path[wrap(i)] * (1 - f) + path[wrap(i + 1)] * f }
+  const wrap = (s) => circuit.stage ? Math.max(0, Math.min(length - 1, s)) : ((s % length) + length) % length
+  const path = racingPath(car, baseline, wrap)
+  function sample(array, s) {
+    const i = Math.floor(s), f = s - i
+    return array[wrap(i)] * (1 - f) + array[wrap(i + 1)] * f
+  }
   const points = Array.from(path, (x, i) => point(i, x))
   const distances = Float32Array.from(points, (p, i) => Math.max(0.1, p.distanceTo(points[wrap(i + 1)])))
   const curves = Float32Array.from(points, (p, i) => {
-    const a = points[wrap(i - 6)], b = points[wrap(i + 6)]
-    return Math.abs(angle(Math.atan2(b.x - p.x, p.z - b.z) - Math.atan2(p.x - a.x, a.z - p.z))) * 2 / Math.max(0.1, p.distanceTo(a) + p.distanceTo(b))
+    const span = 6
+    const a = points[wrap(i - span)], b = points[wrap(i + span)]
+    const incoming = Math.atan2(p.x - a.x, a.z - p.z)
+    const outgoing = Math.atan2(b.x - p.x, p.z - b.z)
+    return 2 * Math.abs(angle(outgoing - incoming)) / Math.max(0.1, p.distanceTo(a) + p.distanceTo(b))
   })
   const grade = Float32Array.from({ length }, (_, i) => 9.81 * Math.sin(at(i).pitch))
+  const water = Float32Array.from(path, (x, i) => sunny ? 0 : film(i, x, car.tracks[0]))
+  const active = car.id === 'gt3-rs'
+  function braking(v2, i) {
+    const wing = active ? rsWing(Math.sqrt(v2), -1, 0) : 0
+    return carBrakes(car, v2, water[i], wing) + carResistance(car, v2, wing, water[i])
+  }
+  // Back-propagate the speed permitted at the apex. Downforce depends on
+  // speed, so solve for the intersection of lateral demand and available grip.
   const limit = new Float32Array(length), max = car.performance.top ** 2
   let next = max
   for (let s = circuit.stage ? length - 1 : length + 500; s >= 0; s--) {
@@ -24,61 +65,62 @@ export function createCarGuide(car, sunny, baseline) {
     let k = 0
     for (let j = 0; j < 8; j++) k = Math.max(k, curves[wrap(i + j)])
     const assist = bankAssist(i, path[i], at(i).curve)
+    const reserve = 0.935 - 0.18 * Math.min(1, k * 52)
     let lo = 0, hi = max
     for (let j = 0; j < 13; j++) {
       const v2 = (lo + hi) / 2
-      if (k * v2 > 0.76 * (carGrip(car, v2, sunny) + assist)) hi = v2
+      if (k * v2 > reserve * (carGrip(car, v2, water[i]) + assist)) hi = v2
       else lo = v2
     }
-    next = Math.max(0, Math.min(max, lo, next + 2 * distances[i] * (carBrakes(car, next, sunny) * 0.75 + grade[i])))
+    const load = Math.min(1, curves[i] * next / carGrip(car, next, water[i]))
+    const decel = braking(next, i) * (0.995 - 0.48 * load ** 2)
+    next = Math.max(0, Math.min(max, lo, next + 2 * distances[i] * (decel + grade[i])))
     limit[i] = next
   }
   const speeds = new Float32Array(length), runup = new Float32Array(49)
   function accelerate(v2, i, ds) {
-    const grip = carGrip(car, v2, sunny), load = Math.min(1, curves[i] * v2 / grip)
-    const power = Math.min(carThrust(car, Math.sqrt(v2)), grip * Math.sqrt(1 - load ** 2))
-    return Math.max(0, v2 + 2 * ds * (power - carResistance(car, v2) - grade[i]))
+    const v = Math.sqrt(v2), demand = curves[i] * v2
+    const wing = active ? rsWing(v, 1, demand) : 0
+    const grip = carGrip(car, v2, water[i], wing), load = Math.min(1, demand / grip)
+    const power = Math.min(carThrust(car, v, water[i]), grip * Math.sqrt(1 - load ** 2))
+    return Math.max(0, v2 + 2 * ds * (power - carResistance(car, v2, wing, water[i]) - grade[i]))
   }
   let start = 0
   for (let i = 1; i < length; i++) if (limit[i] < limit[start]) start = i
-  let speed = limit[start]
+  let speed2 = limit[start]
   if (circuit.stage) {
-    for (let i = 1; i < 49; i++) runup[i] = Math.min(limit[0], accelerate(runup[i - 1], 0, 1))
+    for (let i = 1; i < runup.length; i++) runup[i] = Math.min(limit[0], accelerate(runup[i - 1], 0, 1))
     start = 0
-    speed = runup[48]
+    speed2 = runup[48]
   }
   for (let n = 0; n < length * (circuit.stage ? 1 : 2); n++) {
     const i = (start + n) % length
-    speeds[i] = Math.min(limit[i], speed)
-    speed = accelerate(speeds[i], i, distances[i])
+    speeds[i] = Math.min(limit[i], speed2)
+    speed2 = accelerate(speeds[i], i, distances[i])
   }
-  const marks = new Uint8Array(166)
   return {
-    offset,
+    offset: (s) => sample(path, s),
     speed(s) {
       if (circuit.stage && s < 0) {
         const j = Math.max(0, Math.min(48, s + 48)), i = Math.floor(j), f = j - i
         return Math.sqrt(runup[i] * (1 - f) + runup[Math.min(48, i + 1)] * f)
       }
-      const i = Math.floor(s), f = s - i
-      return Math.sqrt(speeds[wrap(i)] * (1 - f) + speeds[wrap(i + 1)] * f)
+      return Math.sqrt(sample(speeds, s))
     },
-    predict(s, v) {
-      let v2 = Math.max(0, v) ** 2, first = Infinity
+    markApproach(s, v, brakeEntry, marks, cue) {
+      let v2 = Math.max(0, v) ** 2
+      // The brake prompt gives a quarter-second lead. Once the driver responds,
+      // allow that distance when checking whether the same zone still applies.
+      const lead = brakeEntry >= v - 0.1 ? Math.round(brakeEntry * 0.24) : 0
       for (let d = 0; d < marks.length; d++) {
         const i = wrap(Math.floor(s) + d), next = wrap(i + 1)
-        const brake = v2 > limit[i] + 20 || (limit[i] - limit[next] > 4 && v2 >= limit[i] - 1)
-        marks[d] = brake ? 2 : 0
-        if (brake) first = Math.min(first, d)
-        v2 = brake
-          ? Math.max(0, v2 - 2 * distances[i] * (carBrakes(car, v2, sunny) + grade[i]))
-          : Math.min(limit[next], accelerate(v2, i, distances[i]))
+        const closing = limit[i] - limit[next] > 6
+        const target = lead ? Math.min(limit[i], limit[wrap(i + lead)]) : limit[i]
+        const brake = v2 > limit[i] + 30 || (closing && v2 >= target - 1)
+        marks[d] = brake ? cue.brake : cue.go
+        const slowed = v2 - 2 * distances[i] * (braking(v2, i) + grade[i])
+        v2 = Math.max(slowed, Math.min(limit[next], accelerate(v2, i, distances[i])))
       }
-      const warning = Math.max(10, v * 0.65)
-      for (let d = marks.length - 1; d >= 0; d--) if (marks[d] === 2)
-        for (let j = d - 1; j >= 0 && d - j <= warning && marks[j] !== 2; j--) marks[j] = 1
-      return first
     },
-    state: (d) => marks[Math.max(0, Math.min(marks.length - 1, Math.round(d)))],
   }
 }

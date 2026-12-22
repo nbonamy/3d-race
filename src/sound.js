@@ -1,5 +1,39 @@
 import { shelter } from './track.js'
 import { rpm } from './race.js'
+import { motorEngaged } from './dynamics.js'
+
+// Each cylinder fires once per two crank revolutions. Mix the firing
+// frequency with the off-beat V8 pulses or the sixes' higher harmonics.
+export function engineNote(race, throttle) {
+  const revs = rpm(race.speed, race.carId, throttle)
+  const setup = race.spec.performance
+  if (!setup) {
+    const hz = revs / (race.open ? 49 : 60)
+    return { frequencies: [hz, hz * 2.01, hz * 3, hz * 6.03], gains: [0.36, 0.18, 0.17, 0.045], cutoff: 990 }
+  }
+  const fire = (revs * setup.cylinders) / 120
+  if (setup.cylinders === 8) {
+    return {
+      frequencies: [fire * 0.375, fire * 0.625, fire, fire * 2],
+      gains: [0.225, 0.17, 0.31, 0.038],
+      cutoff: 690 + revs * 0.067,
+    }
+  }
+  if (setup.hybrid) {
+    // The front motor has a fixed reduction and never follows a V6 shift.
+    const motor = motorEngaged(race.spec, race.speed) && throttle > 0
+    return {
+      frequencies: [fire / 2, fire, fire * 2, Math.abs(race.speed) * 21],
+      gains: [0.186, 0.335, 0.078, motor ? 0.026 : 0],
+      cutoff: 620 + revs * 0.11,
+    }
+  }
+  return {
+    frequencies: [fire / 2, fire, fire * 2, fire * 3],
+    gains: [0.18, 0.35, 0.13, 0.041],
+    cutoff: 720 + revs * 0.16,
+  }
+}
 
 // Sixteen ridges in ten metres. Replaying a short physical knock per
 // ridge keeps the rhythm continuous even when frames arrive unevenly.
@@ -47,14 +81,14 @@ export function createSound() {
   echo.gain.value = 0
   tone.connect(delay).connect(echo).connect(master)
   echo.connect(delay)
-  const voices = [1, 2.01, 3, 6.03].map((multiple, i) => {
+  const voices = ['triangle', 'sawtooth', 'triangle', 'sine'].map((type) => {
     const source = ctx.createOscillator(),
       amp = ctx.createGain()
-    source.type = ['triangle', 'sawtooth', 'triangle', 'sine'][i]
+    source.type = type
     source.connect(amp).connect(tone)
+    amp.gain.value = 0
     source.start()
-    amp.gain.value = [0.36, 0.18, 0.17, 0.045][i]
-    return { source, multiple }
+    return { source, amp }
   })
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
   const data = buffer.getChannelData(0)
@@ -73,9 +107,12 @@ export function createSound() {
     const cover = shelter(race.s)
     set(echo.gain, cover * 0.39)
     set(master.gain, enabled && (race.started || race.rolling || other?.started) ? 0.27 : 0)
-    set(tone.frequency, gas > 0 ? 990 : 360)
-    const hz = rpm(race.speed, race.carId) / (race.open ? 49 : race.spec?.performance?.cylinders === 8 ? 68 : race.carId === 'gt3-rs' ? 48 : 60)
-    for (const { source, multiple } of voices) set(source.frequency, hz * multiple)
+    const { frequencies, gains, cutoff } = engineNote(race, gas)
+    set(tone.frequency, gas > 0 ? cutoff : 360)
+    for (const [i, { source, amp }] of voices.entries()) {
+      set(source.frequency, frequencies[i])
+      set(amp.gain, gains[i])
+    }
     if (other && !rival) {
       const motor = ctx.createOscillator(),
         gain = ctx.createGain(),
@@ -92,7 +129,8 @@ export function createSound() {
           gap = other.s - race.s
         const distance = Math.hypot(gap, side, 2)
         const closing = ((race.speed - other.speed) * gap) / distance
-        const pitch = rpm(other.speed, other.carId) / (other.open ? 46 : 57)
+        const cylinders = other.spec.performance?.cylinders
+        const pitch = rpm(other.speed, other.carId) * (cylinders ? cylinders / 120 : 1 / (other.open ? 46 : 57))
         set(rival.motor.frequency, pitch * (1 + closing / 343))
         set(rival.pan.pan, side / distance)
         set(rival.gain.gain, 0.19 / (1 + (distance / 12) ** 2))

@@ -1,10 +1,10 @@
 // Compile flat vector decals once; no font parser or SVG loader ships in the game.
-// npm --prefix /tmp/rainline-livery-assets install opentype.js linkedom
+// npm --prefix /tmp/rainline-livery-assets install opentype.js@1.3.4 linkedom
 // node tools/livery.js /tmp/rainline-livery-assets
 import { createRequire } from 'node:module'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { ShapeGeometry, ShapePath } from 'three'
+import { Matrix4, ShapeGeometry, ShapePath } from 'three'
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js'
 
 const require = createRequire(resolve(process.argv[2] ?? '.', 'package.json'))
@@ -33,7 +33,11 @@ function save(name, geometries) {
 }
 const fontBytes = readFileSync(new URL('../node_modules/@fontsource/barlow/files/barlow-latin-700-normal.woff', import.meta.url))
 const font = opentype.parse(fontBytes.buffer.slice(fontBytes.byteOffset, fontBytes.byteOffset + fontBytes.byteLength))
-for (const text of ['ORACLE', 'PIRELLI', 'P ZERO', 'CINTURATO', 'MICHELIN', 'AMG', 'GT3 RS', 'PORSCHE', 'TOYOTA', 'DENSO', '7']) {
+const italic = new Set(['RACING', 'DHL', 'WEC', 'AISIN', 'RAYS', 'ADVICS'])
+for (const text of [
+  'ORACLE', 'PIRELLI', 'P ZERO', 'CINTURATO', 'MICHELIN', 'AMG', 'GT3 RS', 'PORSCHE', 'S GT 525',
+  'TOYOTA', 'DENSO', '7', '8', 'HY', 'FUJITSU', 'JFE', 'ZENT', 'CASIO', 'Mobil 1', 'EDIFICE', ...italic,
+]) {
   const path = new ShapePath()
   for (const c of font.getPath(text, 0, 0, 100).commands) {
     if (c.type === 'M') path.moveTo(c.x, c.y)
@@ -42,7 +46,9 @@ for (const text of ['ORACLE', 'PIRELLI', 'P ZERO', 'CINTURATO', 'MICHELIN', 'AMG
     else if (c.type === 'C') path.bezierCurveTo(c.x1, c.y1, c.x2, c.y2, c.x, c.y)
     else if (c.type === 'Z') path.currentPath.closePath()
   }
-  save(text, [{ geometry: new ShapeGeometry(path.toShapes(), 4), color: 'ffffff' }])
+  const geometry = new ShapeGeometry(path.toShapes(), 4)
+  if (italic.has(text)) geometry.applyMatrix4(new Matrix4().makeShear(0, 0, -0.19, 0, 0, 0))
+  save(text, [{ geometry, color: 'ffffff' }])
 }
 const { paths } = new SVGLoader().parse(readFileSync(new URL('../public/livery/red-bull.svg', import.meta.url), 'utf8'))
 const layers = paths.map((p) => ({ geometry: new ShapeGeometry(p.toShapes(), 5), color: p.color.getHexString() }))
