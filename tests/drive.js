@@ -62,8 +62,6 @@ try {
   })
   // Replay real key transitions on a deterministic animation clock.
   await page.addInitScript(() => {
-    // The arcade client remembers the name before the game opens a board.
-    localStorage.setItem('3d-games.name.v1', 'ACE')
     let time = 0,
       queue = []
     window.stages = []

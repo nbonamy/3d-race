@@ -4,7 +4,8 @@ import { formatTime } from './race.js'
 import { checkedTrail, eventFor } from './records.js'
 import { el } from './hud.js'
 import { recordKey, saveBest, weatherName } from './selection.js'
-import { readAutoSave, saveAutoSave, validInitials } from './auto-save.js'
+
+const validInitials = (name) => typeof name === 'string' && /^[A-Z0-9]{3}$/.test(name)
 
 // A failed module fetch is cached by the browser. Use a fresh URL on retry.
 let client,
@@ -31,8 +32,8 @@ export function scoreboards() {
     submit = el('saveRecord'),
     feedback = el('recordStatus'),
     list = el('scores')
+  // Only Save runs enables publishing, for this board and page session.
   const sessions = new Map()
-  const saving = readAutoSave()
   let record,
     autoName,
     active,
@@ -49,8 +50,6 @@ export function scoreboards() {
     if (!sessions.has(event.board))
       sessions.set(event.board, { ...event, key: recordKey(circuit.id, open, weather), queue: [], name: '' })
     active = sessions.get(event.board)
-    active.name = saving.enabled ? saving.name : ''
-    initials.value = saving.name
     el('eventName').textContent = [circuit.name, getCar(open).name, weatherName(weather)].join(
       ' · ',
     )
@@ -71,7 +70,7 @@ export function scoreboards() {
   // Only signed runs enter the retry queue. Keep each name paired with its
   // original replay and run ID even if the driver changes initials later.
   function sign(run, name) {
-    if (!/^[A-Z0-9]{3}$/.test(name) || run.name) return
+    if (!validInitials(name) || run.name) return
     run.name = name
     saveBest(active.key, run.value / 1000, name)
     const { queue, sending } = active
@@ -144,7 +143,7 @@ export function scoreboards() {
     feedback.textContent = ''
     submit.textContent = 'Save record'
     signature.disabled = submit.disabled = false
-    signature.value = active.name || (/^[A-Z0-9]{3}$/.test(initials.value) ? initials.value : '')
+    signature.value = active.name || (validInitials(initials.value) ? initials.value : '')
     if (!signature.value) {
       connect()
         .then((api) => {
@@ -168,8 +167,6 @@ export function scoreboards() {
     if (record.name) return publish(active)
     if (!validInitials(signature.value)) return
     claim.hidden = true
-    saving.name = signature.value
-    saveAutoSave(saving)
     if (active.name) active.name = signature.value
     sign(record, signature.value)
   }
@@ -177,9 +174,6 @@ export function scoreboards() {
     e.preventDefault()
     if (!active.name && !validInitials(initials.value)) return
     active.name = active.name ? '' : initials.value
-    saving.enabled = !!active.name
-    if (active.name) saving.name = active.name
-    saveAutoSave(saving)
     active.message = ''
     status()
   }

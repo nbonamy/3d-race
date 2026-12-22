@@ -26,7 +26,6 @@ try {
     const url = new URL(req.url())
     if (url.hostname !== '127.0.0.1') return route.abort()
     if (url.pathname.startsWith('/api/')) {
-      if (offline) return route.abort()
       if (url.searchParams.get('action') === 'submit') {
         submissions.push(req.postDataJSON())
         if (interrupt) {
@@ -34,12 +33,11 @@ try {
           return route.abort()
         }
       }
+      if (offline) return route.abort()
     }
     await route.continue()
   })
   await page.addInitScript(() => {
-    // This scenario exercises manual publishing and opting back into auto-save.
-    localStorage.setItem('rainline:auto-save', JSON.stringify({ enabled: false, name: 'YOU' }))
     let time = 0,
       queue = []
     window.requestAnimationFrame = (fn) => queue.push(fn)
@@ -128,7 +126,7 @@ try {
         !document.querySelector('#scores button:only-child'),
     )
     await page.focus('#initials')
-    await page.fill('#initials', '')
+    assert.equal(await page.inputValue('#initials'), '')
     await page.keyboard.type('tst')
     await page.keyboard.press('Enter')
     assert.equal(await page.textContent('#saveRuns'), 'Stop saving')
@@ -151,7 +149,7 @@ try {
   assert.ok(await page.isVisible('#signature'))
   assert.equal(submissions.length, 0)
   if (stage) {
-    await page.fill('#signature', '')
+    assert.equal(await page.inputValue('#signature'), '')
     await tap('#saveRecord')
     assert.equal(submissions.length, 0)
     assert.equal(await personal(), null)
