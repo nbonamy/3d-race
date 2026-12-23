@@ -1,5 +1,6 @@
 import { LatheGeometry, Vector2 } from 'three'
 import { decal } from '../livery.js'
+import { wrap } from './wrap.js'
 
 const black = [0.004, 0.005, 0.006, 8]
 const rubber = [0.023, 0.025, 0.029, 8]
@@ -12,6 +13,10 @@ const tau = Math.PI * 2
 // Wheel radii refer to the bead seat. Rotor diameters and independent axle
 // offsets keep each brake pack recessed behind its own rim.
 const sets = {
+  yaris: {
+    rim: [0.1905, 0.1905], disc: [0.30, 0.30],
+    finish: [0.37, 0.39, 0.42, 24], caliper: [0.38, 0.052, 0.016, 9],
+  },
   'amg-gt3': {
     rim: [0.2286, 0.2286], disc: [0.390, 0.355], row: 0,
     finish: [0.047, 0.054, 0.065, 24], caliper: [0.76, 0.28, 0.016, 9],
@@ -83,7 +88,7 @@ export function sportsCaliper(b, car, side, front) {
     b.cyl(side * (h - 0.032), y, direction * (r - 0.045), 0.009, 0.005, liner, 0.009, axle, 8)
     b.cyl(side * (h - 0.028), y, direction * (r - 0.045), 0.004, 0.004, alloy, 0.004, axle, 6)
   }
-  if (car.id !== 'tr010') {
+  if (car.id !== 'tr010' && !car.rally) {
     decal(b, car.id === 'gt3-rs' ? 'PORSCHE' : 'AMG', (u, v) =>
       [side * (h - 0.031), side * direction * (u - 0.5) * 0.095, direction * (r - 0.018 + (v - 0.5) * 0.016)], black)
   }
@@ -95,20 +100,43 @@ export function sportsWheel(b, car, side, front, sunny) {
   const tread = [[-h + 0.015, lip], [-h, lip + 0.026], [-h + 0.006, r - 0.032], [-h + 0.016, r - 0.012],
     [-h + 0.031, r - 0.003], [-h + 0.049, r]]
   const grooves = sunny ? [-0.26, 0.27] : [-0.54, -0.19, 0.19, 0.54]
-  if (!sunny || car.id === 'gt3-rs') {
+  if (!car.rally && (!sunny || car.id === 'gt3-rs')) {
     for (const v of grooves) {
       const x = h * v, w = sunny ? 0.0035 : 0.005
       tread.push([x - w, r], [x - w * 0.66, r - 0.006], [x + w * 0.66, r - 0.006], [x + w, r])
     }
   }
   tread.push([h - 0.049, r], [h - 0.031, r - 0.003], [h - 0.016, r - 0.012], [h - 0.007, r - 0.029])
-  lathe(b, side, tread, rubber, 64)
+  if (car.rally) {
+    // Chamfered shoulders and alternating, open blocks on the 15-inch gravel tyre.
+    lathe(b, side, tread.map(([x, radius]) => [x, Math.min(radius, r - 0.009)]), rubber, 64)
+    for (let k = 0; k < 44; k++) for (const sign of [-1, 1]) {
+      const row = [[0.003, -0.003], [0.01, 0], [0.059, 0], [0.08, -0.005], [0.092, -0.016]]
+      b.patch(4, 3, (u, v) => {
+        const [x, depth] = row[Math.round(4 * u)]
+        const a = (k + sign * .16 + u * .36 + v * .79) * tau / 44
+        const radius = r + depth - (v === 1 || v === 0 ? .012 : 0)
+        return [sign * x, Math.cos(a) * radius, Math.sin(a) * radius]
+      }, [0.033, 0.032, 0.032, 8])
+    }
+  } else lathe(b, side, tread, rubber, 64)
   lathe(b, side, [[-h + 0.015, lip + 0.002], [-h + 0.015, lip - 0.013], [h - 0.024, lip - 0.013]], liner)
   // Occluded inner barrel and wheel well behind the vented brake pack.
   lathe(b, side, [[-h + 0.019, lip], [-h + 0.019, 0.001]], black, 32)
   lathe(b, side, [[h - 0.029, lip - 0.013], [h - 0.009, lip - 0.01], [h - 0.006, lip - 0.006],
     [h - 0.006, lip + 0.004], [h - 0.01, lip + 0.008], [h - 0.018, lip + 0.006]], finish)
   brakes(b, side, h, disc[i] / 2, car)
+  if (car.rally) {
+    lathe(b, side, [[h - .05, .001], [h - .026, .085], [h - .012, .073], [h - .018, .059], [h - .019, .001]], finish, 40)
+    for (let i = 0; i < 5; i++) {
+      const a = i * tau / 5
+      const y = Math.cos(a) * .046, z = Math.sin(a) * .046
+      b.cyl(side * (h - .017), y, z, .014, .005, black, .014, axle, 10)
+      b.cyl(side * (h - .012), y, z, .009, .01, alloy, .009, axle, 6)
+    }
+    b.cyl(side * (h - .012), 0, 0, .027, .014, liner, .027, axle, 14)
+    return
+  }
   // Recessed centre lock with a splined collar.
   lathe(b, side, [[h - 0.056, 0.055], [h - 0.033, 0.068], [h - 0.024, 0.059],
     [h - 0.026, 0.047], [h - 0.035, 0.043]], finish, 32)
@@ -139,7 +167,12 @@ function spokes(b, car, side, h, rim, finish) {
       return [side * (h - depth - d * 0.019), cs * radius - sn * t, sn * radius + cs * t]
     }, finish)
   }
-  if (car.id === 'gt3-rs') {
+  if (car.rally) {
+    for (let k = 0; k < 14; k++)
+      blade(k * tau / 14, [[.068, 0, .0165, .017], [.095, 0, .013, .008],
+        [.143, 0, .012, .009], [rim - .012, 0, .023, .013]])
+    lathe(b, side, [[h - .017, rim - .035], [h - .007, rim - .027], [h - .007, rim - .01]], finish)
+  } else if (car.id === 'gt3-rs') {
     for (let k = 0; k < 7; k++) for (const sign of [-1, 1]) {
       const a = k * tau / 7
       blade(a, [[0.052, sign * 0.023, 0.009, 0.025], [0.106, sign * 0.003, 0.012, 0.017],
@@ -177,7 +210,20 @@ export function wheelFace(b, car, side, front, moving) {
   const { uv } = wall.attributes
   for (let k = 0; k < uv.count; k++)
     uv.setXY(k, 1 - uv.getX(k), 1 - (strip + 0.98 - 0.96 * uv.getY(k)) / 24)
-  b.emit(wall, trim)
+  if (car.rally) {
+    b.emit(wall, rubber)
+    if (!moving) for (const offset of [0, Math.PI]) {
+      wrap(b, 28, 1, (u, v) => {
+        const a = offset + side * (.5 - u) * 1.06, radius = .267 - v * .045
+        return [side * (h + .001), radius * Math.cos(a), radius * Math.sin(a)]
+      }, [1230, 1610, 708, 108])
+      for (const sign of [-1, 1]) {
+        const a = offset + sign * .85
+        b.box(side * (h + .001), .249 * Math.cos(a), .249 * Math.sin(a), .002, .033, .045,
+          [1, .49, .006, 8], 0, [a, 0, 0])
+      }
+    }
+  } else b.emit(wall, trim)
   if (!moving) return spokes(b, car, side, h, lip, finish)
   // Average the spokes over the hub, rotor and barrel separately. Keep the
   // blurred rotor behind the fixed caliper so its colour survives at speed.
@@ -190,6 +236,7 @@ export function wheelFace(b, car, side, front, moving) {
     [rotor * 0.64, 0.21, track * 0.73], [rotor - 0.006, 0.16, track],
     [rotor, 0.15, track * 1.32], [lip - 0.025, 0.1, 0.009], [lip - 0.01, 0.19, 0.019],
   ]) {
+    if (car.rally && outer <= inner) continue
     const fill = carbon ? coverage * 1.55 : coverage
     const shade = finish.slice(0, 3).map((v) => v * fill + (1 - fill) * base).concat(8)
     lathe(b, side, [[h - 0.048, outer], [h - 0.048, inner]], shade, 48)

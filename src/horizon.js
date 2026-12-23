@@ -97,6 +97,13 @@ vec3 atmosphere(vec3 d){
   c+=vec3(1.,.865,.57)*(.28*west+.056/(.013+sunDist)+8.*(1.-smoothstep(.008,.015,sunDist)));
 `
 export function sky(sunny, id) {
+  if (id === 'argentiera') {
+    // At the top of the descent the sea is visible below horizontal.
+    // Fade the cloud projection into marine haze before it reaches it.
+    return clouds + (sunny
+      ? day + 'return mix(vec3(.71,1.,1.38), c * vec3(.66,.803,.935), smoothstep(.0,.163,h)); }'
+      : stormDeck + 'return mix(vec3(.14,.211,.342), c, smoothstep(.0,.076,h)); }')
+  }
   if (id === 'twilight') {
     if (!sunny) return clouds + stormDeck + 'return c; }'
     // Low Gulf haze catches the last sunlight. Thin, wind-stretched

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Race } from '../src/race.js'
-import { at, angle, barrier, length, rail, selectCircuit, circuit, shelter } from '../src/track.js'
+import { at, angle, barrier, escapeAt, point, length, rail, selectCircuit, circuit, shelter } from '../src/track.js'
 import { driveLap } from './lap.js'
 
 for (const [id, metres] of [
@@ -66,8 +66,18 @@ test('Monza opens up outside each Lesmo and Parabolica, then rejoins the park st
     assert.equal(barrier(3000, side), rail)
     for (let s = 0; s < length; s++) {
       const width = barrier(s, side)
-      assert.ok(Math.abs(width - barrier(s - 1, side)) < 0.6, 'abrupt wall at ' + s)
-      assert.ok(side * at(s).curve * width < 0.85, 'folded verge at ' + s)
+      const escape = escapeAt(s, side)
+      if (escape) {
+        // At the chicanes, compare world positions along the escape lane.
+        // The local track normal turns almost 90° away from the straight.
+        const step = point(s, side * width).sub(point(s - 1, side * barrier(s - 1, side)))
+        const yaw = escape.direction(s)
+        assert.ok(step.length() < 1.5, 'abrupt wall at ' + s)
+        assert.ok(step.x * Math.sin(yaw) - step.z * Math.cos(yaw) > 0, 'folded verge at ' + s)
+      } else {
+        assert.ok(Math.abs(width - barrier(s - 1, side)) < 0.6, 'abrupt wall at ' + s)
+        assert.ok(side * at(s).curve * width < 0.85, 'folded verge at ' + s)
+      }
       assert.equal(barrier(s - length, side), width)
     }
   }

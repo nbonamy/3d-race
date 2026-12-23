@@ -154,9 +154,11 @@ function landmarks(b, land, sunny, rotors, water) {
 export default event({
   map,
   continuous: true,
+  bracing: true,
   trim: chinaRed,
   colors: ['#df191a', '#f7be30', '#df191a'],
   kerbs: [scarlet, white],
+  secondaryKerb: scarlet,
   paint: green,
   ...waterMaterials,
   water: (geo) => lakes(geo.water, -2.81, [0.081, 0.251, 0.27, 22]),

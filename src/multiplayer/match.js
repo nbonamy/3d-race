@@ -1,4 +1,4 @@
-import { circuits } from '../track.js'
+import { courses } from '../track.js'
 import { resolveWeather } from '../selection.js'
 import { Heat, rate } from './heat.js'
 import { isCar } from '../vehicles.js'
@@ -11,7 +11,7 @@ export function validSetup(s) {
   return (
     !!s &&
     isCar(s.car) &&
-    circuits.some((c) => c.id === s.circuit) &&
+    courses.some((c) => c.id === s.circuit) &&
     (s.weather === 'random' || forecasts.includes(s.weather))
   )
 }
@@ -220,11 +220,11 @@ export class Match {
     this.phase = d.phase
     this.changed()
   }
-  frame(gas, steer) {
+  frame(gas, steer, handbrake = 0) {
     if (this.phase !== 'running' || !this.connected || this.countdown) return
     const h = this.heat
     const target = this.base + Math.floor(((this.room.now() - this.at) * rate) / 1000)
-    h.step(target, gas, steer)
+    h.step(target, gas, steer, handbrake)
     if (this.host && h.me.finished && h.other.finished) {
       this.phase = 'finished'
       this.publish()

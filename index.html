@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#090e18" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 25'%3E%3Cpath fill='%23deff3d' d='M0 25 12 0h6L6 25zm10 0L22 0h8L18 25zm12 0L34 0h8L30 25z'/%3E%3C/svg%3E" />
     <title>Rainline — Col de Brume</title>
     <style>
       body {
@@ -33,6 +34,18 @@
         <button id="course" class="course" title="New game (T)" aria-haspopup="dialog"></button>
       </header>
       <progress id="runProgress" aria-label="Stage progress" max="1"></progress>
+      <aside id="pace" aria-label="Pace notes" hidden>
+        <span id="paceDistance"></span>
+        <template id="paceCue">
+          <div class="pace-cue" role="img">
+            <div class="pace-mark">
+              <svg viewBox="0 0 40 40" aria-hidden="true"><path /></svg>
+              <b></b><small></small>
+            </div>
+            <span class="pace-link"></span>
+          </div>
+        </template>
+      </aside>
       <section class="clock">
         <div><b id="lap">LAP 01</b><time id="time">0:00.000</time></div>
         <div class="record">Best <time id="best">–:––.–––</time></div>
@@ -79,7 +92,12 @@
             <path d="M2 21 7 3m15 18L17 3M9 17l3-3 3 3m-5-7 2-2 2 2" />
           </svg>
         </button>
-        <button id="photo" title="Photo mode (P)" aria-label="Photo mode">
+        <button id="savePoint" title="Save checkpoint (⌘ Command)" aria-label="Save checkpoint (Command)" disabled>
+          <svg viewBox="0 0 24 24">
+            <path d="M5 3h14v18l-7-5-7 5zM9 9h6m-3-3v6" />
+          </svg>
+        </button>
+        <button id="photo" title="Photo mode (Shift+P)" aria-label="Photo mode" aria-keyshortcuts="Shift+P">
           <svg viewBox="0 0 24 24">
             <path d="M2 7h5l2-3h6l2 3h5v13H2z" />
             <circle cx="12" cy="13" r="4" />
@@ -89,15 +107,21 @@
           <svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14" /></svg>
         </button>
       </nav>
+      <button id="checkpoint" hidden title="Return to checkpoint (R)" aria-keyshortcuts="R" aria-live="polite">
+        <kbd>R</kbd><span id="checkpointLabel"></span><time id="checkpointTime"></time>
+      </button>
       <svg id="map" viewBox="0 0 680 795">
-        <path id="route" />
-        <path id="done" />
-        <path id="line" d="M-26 0H26" stroke-width="9" stroke="white" />
-        <circle id="ghostDot" fill="#52eaff" visibility="hidden" />
-        <circle id="dot" r="28" />
+        <g id="mapHeading">
+          <path id="route" />
+          <path id="done" />
+          <path id="line" d="M-26 0H26" stroke-width="9" stroke="white" />
+          <circle id="ghostDot" fill="#52eaff" visibility="hidden" />
+          <circle id="dot" r="28" />
+        </g>
       </svg>
       <section id="gauge">
         <span id="braking"></span>
+        <span id="rallyStatus" hidden></span>
         <svg viewBox="0 0 202 160"><g id="ticks"></g></svg>
         <output id="speed">0</output><small>km/h</small><b id="gear">1</b>
       </section>
@@ -107,10 +131,12 @@
       <aside id="notice"></aside>
       <footer>
         <span><kbd>↑</kbd> Accelerate</span><span><kbd>↓</kbd> Brake</span
-        ><span><kbd>←</kbd><kbd>→</kbd> Steer</span><span><kbd>R</kbd> Restart</span>
+        ><span><kbd>←</kbd><kbd>→</kbd> Steer</span><span class="handbrake-only"><kbd>Shift</kbd> Handbrake</span>
+        <span><kbd>Z</kbd> Recover</span><span><kbd aria-label="Command">⌘</kbd> Checkpoint</span><span><kbd>R</kbd> Restart</span>
       </footer>
       <section id="touch">
         <div><button data-key="ArrowLeft">←</button><button data-key="ArrowRight">→</button></div>
+        <button id="handbrake" data-key="ShiftLeft" class="handbrake-only" aria-label="Handbrake">Drift</button>
         <div><button data-key="ArrowDown">Brake</button><button data-key="ArrowUp">Gas</button></div>
       </section>
     </main>
@@ -143,6 +169,8 @@
         <output id="recordStatus" role="status"></output>
       </form>
       <button id="resume">Resume</button><button id="restart">Restart</button>
+      <button id="restartLap" hidden aria-keyshortcuts="Shift+R">Full restart (Shift+R)</button>
+      <button class="rally-only" id="paceOption" aria-pressed="true" aria-keyshortcuts="N">Pace notes <b>On</b></button>
       <button id="guideOption" aria-pressed="false">Racing line <b>Off</b></button>
       <div class="graphics-setting">
         <label for="pauseQuality">Graphics quality</label>
@@ -235,14 +263,10 @@
             <div class="poster">
               <h3><span>02</span>Circuit</h3>
               <span id="position"></span>
-              <a
-                hidden
-                id="attribution"
-                href="https://www.openstreetmap.org/copyright"
-                target="_blank"
-                rel="noopener"
-                >© OpenStreetMap</a
-              >
+              <span hidden id="attribution">
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+                <a hidden id="heightCredit" href="./circuits-LICENSE.txt" target="_blank" rel="noopener">© NLS Finland</a>
+              </span>
               <button type="button" aria-label="Previous circuit" data-step="-1"></button>
               <button type="button" aria-label="Next circuit" data-step="1"></button>
               <svg viewBox="0 0 680 795" aria-hidden="true"><path /></svg>
@@ -292,7 +316,7 @@
           <div class="graphics-setting setup-graphics">
             <div>
               <span id="graphicsLabel">Graphics quality</span>
-              <small id="graphicsHint">Lower quality for smoother play. Saved automatically.</small>
+              <small id="graphicsHint">Low and Medium adapt resolution for smoother play.</small>
             </div>
             <select id="setupQuality" data-graphics-quality aria-labelledby="graphicsLabel" aria-describedby="graphicsHint">
               <option value="low">Low</option>

@@ -33,7 +33,7 @@ Col de Brume and Lac des Cimes are fictional. Madrid's inaugural 2026 pole belon
 
 ### Monaco 2023
 
-Sampled 0:05–1:20 at five-second intervals. At 0:10, the car tracks out against the left kerb after Sainte Devote. At 0:15 it is right approaching Massenet; at 0:20 and 0:25 it is left approaching Casino and Mirabeau. At 0:30 it enters the hairpin from the right, and at 0:35 uses the right apex at the first Portier turn. At 0:40 it is left at tunnel entry, and 0:45 shows the left side near tunnel exit before the crossing to Nouvelle. At 0:50 it is changing right through Nouvelle; at 0:55 it is right approaching Tabac. At 1:00 it exits the first pool section left; 1:05 shows the left approach to Rascasse and 1:10 the left setup for Antony Noghes. The lap starts around 0:05.2.
+Sampled 0:05–1:20 at five-second intervals. At 0:10, the car tracks out against the left kerb after Sainte Devote. At 0:15 it is right approaching Massenet; at 0:20 and 0:25 it is left approaching Casino and Mirabeau. At 0:30 it enters the hairpin from the right, and at 0:35 uses the right apex at the first Portier turn. The [tunnel sequence](https://www.youtube.com/watch?v=lZ0bHr8UW7k&t=40s) starts on the left, takes the right apex inside the tunnel and opens back to the left near the exit before the crossing to Nouvelle. At 0:50 it is changing right through Nouvelle; at 0:55 it is right approaching Tabac. At 1:00 it exits the first pool section left; 1:05 shows the left approach to Rascasse and 1:10 the left setup for Antony Noghes. The lap starts around 0:05.2.
 
 ### Monza 2025
 

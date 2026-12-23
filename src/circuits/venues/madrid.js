@@ -1,7 +1,7 @@
 import map from './madrid.json' with { type: 'json' }
-import { event, scarlet, white, yellow, terrace, crane, videoWall } from '../gp.js'
+import { event, scarlet, yellow, terrace, crane, videoWall } from '../gp.js'
 import { place, panel, ink, ivory, steel, ice, red, warm, sides, ribbon } from '../raceway.js'
-import { point, tunnels } from '../../track.js'
+import { point, tunnels, halfWidthAt, barrier } from '../../track.js'
 import { towers } from '../city.js'
 
 const ochre = [0.835, 0.385, 0.012, 8],
@@ -188,9 +188,26 @@ function convention(b) {
     }
   })
 }
+// Flat paint between the edge line and the inside wall. Subdivide across
+// the apron to follow the changing banking as the slope levels off.
+function shoulder(b, from, to, colors) {
+  for (const [i, color] of colors.entries()) {
+    b.patch(4, to - from, (u, v) => {
+      const s = from + (to - from) * v
+      const w = halfWidthAt(s), outer = barrier(s, 1) - 0.18
+      return point(s, w + (outer - w) * (i + u) / colors.length, 0.025).toArray()
+    }, color)
+  }
+}
+
 function landmarks(b, land) {
   convention(b)
   passages(b)
+  const stripes = [scarlet, yellow, scarlet]
+  shoulder(b, 2476, 2580, stripes)
+  shoulder(b, 2580, 2818, [[0.008, 0.067, 0.21, 29]])
+  shoulder(b, 2818, 2958, stripes)
+  shoulder(b, 3332, 3416, stripes)
   // Two rakes follow the full outside of the bank, with radial gangways
   // and a continuous red rail catching the sun above the concourse.
   terrace(b, 2420, 3005, -1, 35, { depth: 22, rise: 12.4, base: 2, trim: crimson, roof: null })
@@ -302,8 +319,9 @@ export default event({
   bracing: true,
   trim: crimson,
   colors: ['#de051e', '#ffc82e', '#ec0019'],
-  kerbs: [scarlet, white, yellow, scarlet],
+  kerbs: [scarlet, yellow],
   paint: scarlet,
+  escapeLine: yellow,
   textures: { concrete: 'concrete.png' },
   surfaces: [{ id: 23, texture: 'concrete', relief: 0.002, roughness: 0.92 }],
   sun: () => [-0.38, 0.85, 0.39],
@@ -323,7 +341,7 @@ export default event({
   stands: [
     [-84, -1, 29, true, 14],
     [308, -1, 11, false, 17],
-    [459, 1, 6, false, 29],
+    [459, 1, 6, false, 45],
     [578, -1, 9, false, 27],
     [851, 1, 14, false, 13],
     [1171, -1, 18, false, 27],

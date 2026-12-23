@@ -1,39 +1,47 @@
 import './style.css'
+import './rally/rally.css'
 import { loadVenue } from './circuits/calendar.js'
 import { floodlights } from './circuits/night.js'
 import { lightGallery } from './circuits/harbour.js'
 import { createEngine } from '@nbonamy/3d'
-import { Vector3, Matrix4 } from 'three'
+import { Vector3 } from 'three'
 import { setupPicker, bestLap, resolveWeather, updateCourse } from './selection.js'
-import { selectCircuit, circuit, shelter, at, point, angle, barrier, bank, tunnels } from './track.js'
+import { selectCircuit, circuit, shelter, at, point, angle, barrier, bank, project, tunnels } from './track.js'
 import { world } from './world.js'
+import { trackVisibility } from './visibility.js'
 import { vehicle, positionCar, positionRival, mountPod } from './car.js'
 import { shutterFraction } from './ride.js'
 import { racingGuide } from './guide.js'
-import { Race, clamp } from './race.js'
-import { rollingStart } from './rolling-start.js'
-import { el, hud, setupMap } from './hud.js'
+import { createCoDriver } from './rally/codriver.js'
+import { slipAngle } from './rally/physics.js'
+import { landHeight } from './rally/ground.js'
+import { afterFinish, runoutTime } from './rally/finish.js'
+import { Race, clamp, formatTime } from './race.js'
+import { steeringAt, steeringDirection } from './steering-input.js'
+import { rollingStart, stageStart } from './rolling-start.js'
+import { el, hud, label, setupMap } from './hud.js'
 import { createSound } from './sound.js'
 import { lens } from './lens.js'
 import { scoreboards } from './arcade.js'
 import { drawGhost } from './ghost.js'
-import { recorder } from './records.js'
-import { LapTiming } from './timing.js'
-import { vehicles, getCar } from './vehicles.js'
+import { TimeTrial } from './time-trial.js'
+import { garage, getCar } from './vehicles.js'
 import { spray } from './spray.js'
 import { multiplayerUI, raceDisplay } from './multiplayer/ui.js'
-import { graphicsPreset, graphicsRatio, graphicsWorld, readQuality, saveQuality } from './graphics.js'
+import { adaptiveResolution, graphicsPreset, graphicsRatio, graphicsWorld, readQuality, saveQuality } from './graphics.js'
 
 const boards = scoreboards()
-let recording, timing
+const coDriver = createCoDriver()
+let trial, runout, rivalRunout
 if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
   for (const id of ['selection', 'gameSelection']) el(id).href = 'http://127.0.0.1:8787/'
 }
-const cars = vehicles.map((spec) => vehicle(spec.id))
+const cars = garage.map((spec) => vehicle(spec.id))
 const picker = el('picker')
 const options = new URLSearchParams(location.search)
-let car = cars.find((item) => item.carId === getCar(options.get('car')).id)
-let engine, engineMode, scene, camera, race, venue, guide, plume, beads, rotors
+const initialCar = getCar(options.get('car') ?? (circuit.gravel ? 'yaris' : 'gt'))
+let car = cars.find((item) => item.carId === initialCar.id)
+let engine, engineMode, scene, camera, race, venue, guide, plume, beads, updateVisibility
 let quality = readQuality()
 let mode = 'setup',
   weather,
@@ -75,7 +83,7 @@ function roomChanged(next) {
 }
 function selectCar() {
   race = new Race(bestLap(circuit.id, car.carId, weather), car.carId, weather === 'sunny')
-  timing = new LapTiming(car.carId, weather)
+  trial = new TimeTrial(race, weather, boards.finish)
   boards.select(car.carId, weather)
   el('car').textContent = car.spec.name
 }
@@ -103,7 +111,7 @@ async function loadCircuit(token, initial = false) {
   const grid = match ? [car, rival] : [car]
   const nextGuide = racingGuide()
   const nextRotors = []
-  const course = graphicsWorld(world(grid, nextRotors, nextGuide, race.sunny, venue), selected)
+  const course = graphicsWorld(world(grid, nextRotors, nextGuide, race.sunny, venue, preset.scene === 'reduced'), selected)
   if (initial) {
     progress(18, 'Loading circuit')
     await paint()
@@ -142,12 +150,13 @@ async function loadCircuit(token, initial = false) {
   }
   engineMode = preset.mode
   appliedQuality = selected
+  resolution = adaptiveResolution()
   scene = loaded
   camera = scene.camera
-  rotors = nextRotors
+  updateVisibility = trackVisibility(scene.model, nextRotors)
   guide = nextGuide
   const rain = !race.sunny && engineMode !== 'basic'
-  plume = rain ? spray() : null
+  plume = rain || circuit.gravel ? spray(circuit.gravel, race.sunny, preset.scene === 'reduced') : null
   beads = rain ? lens() : null
   base = remoteBase = null
   if (match) rival.parked = false
@@ -161,6 +170,9 @@ async function startRace(config) {
   const token = ++generation
   picker.close()
   boards.reset()
+  trial = runout = rivalRunout = null
+  coDriver.reset()
+  showCheckpoint()
   mode = 'loading'
   document.body.classList.remove('paused', 'driving', 'finished')
   document.body.classList.toggle('online', !!match)
@@ -173,8 +185,10 @@ async function startRace(config) {
   weather = match ? match.weather : resolveWeather(forecast)
   selectCircuit(config.circuit)
   updateCourse(weather)
+  document.body.classList.toggle('rally', !!circuit.gravel)
   setupMap()
   const selectedCar = getCar(config.car).id
+  document.body.classList.toggle('has-handbrake', !!getCar(selectedCar).rally)
   if (match) {
     heat = match.prepare()
     race = heat.me
@@ -189,6 +203,7 @@ async function startRace(config) {
     await loadCircuit(token, true)
     if (token !== generation) return
     if (match) {
+      if (circuit.gravel) setView(0)
       heading = at(0).yaw
       changeMode('drive')
     } else {
@@ -205,9 +220,11 @@ async function startRace(config) {
     throw err
   }
 }
+let stillFrames = 0, resolution
 function resize() {
   if (!scene) return
-  const ratio = graphicsRatio(quality, innerWidth, innerHeight, devicePixelRatio, mode === 'photo')
+  stillFrames = 0
+  const ratio = graphicsRatio(quality, innerWidth, innerHeight, devicePixelRatio, mode === 'photo', resolution.scale)
   scene.resize(innerWidth, innerHeight, ratio)
 }
 addEventListener('resize', resize)
@@ -227,6 +244,7 @@ async function applyQuality() {
     )) await loadCircuit(token)
     if (token === generation && appliedQuality !== quality) {
       appliedQuality = quality
+      resolution = adaptiveResolution()
       resize()
       scene.reset()
     }
@@ -254,6 +272,10 @@ for (const control of qualityControls) {
   }
 }
 const keys = new Set()
+const steeringChanges = [], handbrakeChanges = []
+const leverKey = code => code === 'ShiftLeft' || code === 'ShiftRight'
+const lever = () => Number(keys.has('ShiftLeft') || keys.has('ShiftRight'))
+const direction = () => steeringDirection(keys, race?.spec.rally)
 const views = ['Chase', 'Wide', 'Hood', 'TV Pod']
 const defaultView = 3
 let muted = false,
@@ -265,28 +287,72 @@ let azimuth = 0.5,
   elevation = 0.16,
   distance = 6,
   heading = at(0).yaw
-function changeMode(next) {
+function releaseControls() {
+  keys.clear()
+  steeringChanges.length = handbrakeChanges.length = 0
+  document.querySelectorAll('.held').forEach((button) => button.classList.remove('held'))
+}
+function changeMode(next, keepInput = false) {
+  trial?.cancelPendingCheckpoint()
+  stillFrames = 0
   const wasPhoto = mode === 'photo'
   mode = next
+  if (mode !== 'drive') coDriver.reset()
   if (wasPhoto !== (mode === 'photo')) resize()
   document.body.classList.toggle('paused', mode === 'pause')
   document.body.classList.toggle('photo', mode === 'photo')
-  keys.clear()
-  document.querySelectorAll('.held').forEach((button) => button.classList.remove('held'))
+  if (keepInput) steeringChanges.length = handbrakeChanges.length = 0
+  else releaseControls()
   previous = 0
   scene?.reset()
 }
 function restart() {
+  coDriver.reset()
+  runout = null
   boards.reset()
   document.body.classList.remove('finished')
-  race.beginRollingStart(rollingStart(race.carId, race.sunny))
-  race.best = bestLap(circuit.id, car.carId, weather)
-  race.best = Math.min(race.best, timing.best ?? Infinity)
-  timing.reset()
-  recording = recorder(race.launch.lineOffset)
+  trial.restart(circuit.gravel ? stageStart() : rollingStart(race.carId, race.sunny), bestLap(circuit.id, car.carId, weather))
+  showCheckpoint()
   heading = at(race.s).yaw + race.heading
-  setView(defaultView)
+  setView(circuit.gravel ? 0 : defaultView)
   changeMode('drive')
+}
+function showCheckpoint() {
+  const saved = trial?.checkpoint
+  el('checkpoint').hidden = el('restartLap').hidden = !saved
+  el('restart').textContent = saved ? 'Return to checkpoint' : 'Restart'
+  if (!saved) return
+  const time = formatTime(saved.state.time)
+  el('checkpointTime').textContent = time
+  el('checkpoint').setAttribute('aria-label', 'Return to checkpoint at ' + time)
+  el('checkpointLabel').textContent = race.practice ? 'Practice' : 'Checkpoint'
+}
+function savePoint() {
+  if (mode !== 'drive' || !trial?.saveCheckpoint({ view, heading, seconds })) return
+  showCheckpoint()
+}
+function retry() {
+  const saved = trial.rewind()
+  if (!saved) return restart()
+  coDriver.reset()
+  heading = saved.heading
+  seconds = saved.seconds
+  setView(saved.view)
+  // Keep the driver's currently held keys, never replay the old inputs.
+  changeMode('drive', mode === 'drive')
+  plume?.reset()
+  if (beads) beads = lens()
+  showCheckpoint()
+}
+function recover() {
+  if (mode !== 'drive' || loading.isConnected || (match && (match.phase !== 'running' || match.countdown))) return
+  const driver = match ? heat : trial
+  if (!driver.recover()) return
+  // Don't carry a held brake into reverse, or a slide into the next start.
+  releaseControls()
+  heading = at(race.s).yaw
+  plume?.reset()
+  scene.reset()
 }
 function photo() {
   if (mode === 'drive') {
@@ -300,6 +366,24 @@ function sound() {
   muted = !muted
   el('sound').setAttribute('aria-pressed', String(!muted))
 }
+const paceKey = 'rainline:pace'
+let showPace = true
+try {
+  // Both the former spoken and visual modes now show the same symbols.
+  showPace = localStorage.getItem(paceKey) !== 'off'
+} catch {}
+function syncPace() {
+  el('paceOption').querySelector('b').textContent = showPace ? 'On' : 'Off'
+  el('paceOption').setAttribute('aria-pressed', String(showPace))
+}
+function togglePace() {
+  if (!circuit.gravel) return
+  showPace = !showPace
+  coDriver.reset()
+  syncPace()
+  try { localStorage.setItem(paceKey, showPace ? 'on' : 'off') } catch {}
+}
+syncPace()
 let guidance = false
 const guideKey = 'rainline:guide'
 try {
@@ -316,6 +400,7 @@ function toggleGuide() {
   try {
     localStorage.setItem(guideKey, String(guidance))
   } catch {}
+  stillFrames = 0
   scene.reset()
 }
 function setView(index) {
@@ -327,6 +412,7 @@ function setView(index) {
 setView(defaultView)
 function cycle() {
   setView((view + 1) % views.length)
+  stillFrames = 0
   scene.reset()
 }
 const pause = () => (match ? match.pause() : changeMode(mode === 'drive' ? 'pause' : 'drive'))
@@ -362,6 +448,7 @@ const actions = {
   showRecords,
   guide: toggleGuide,
   guideOption: toggleGuide,
+  paceOption: togglePace,
   course: newGame,
   tracks: newGame,
   car: switchCar,
@@ -369,7 +456,10 @@ const actions = {
   photo,
   sound,
   view: cycle,
-  restart,
+  savePoint,
+  checkpoint: retry,
+  restart: retry,
+  restartLap: restart,
   resume: pause,
   back: photo,
   save() {
@@ -380,7 +470,7 @@ const actions = {
     link.click()
   },
 }
-const onlineActions = new Set([cycle, toggleGuide, pause, sound])
+const onlineActions = new Set([cycle, toggleGuide, togglePace, pause, sound, recover])
 for (const [id, fn] of Object.entries(actions))
   el(id).onclick = () => {
     if (mode !== 'loading' && !picker.open && (!match || onlineActions.has(fn))) fn()
@@ -392,11 +482,13 @@ const shortcuts = {
   KeyT: newGame,
   KeyV: switchCar,
   Escape: pause,
-  KeyP: photo,
   KeyM: sound,
+  KeyN: togglePace,
   KeyC: cycle,
-  KeyR: restart,
+  KeyR: retry,
+  KeyZ: recover,
 }
+const shiftedShortcuts = { KeyP: photo, KeyR: restart }
 const inputs = {
   KeyW: 'ArrowUp',
   KeyS: 'ArrowDown',
@@ -404,12 +496,31 @@ const inputs = {
   KeyD: 'ArrowRight',
   Space: 'ArrowDown',
 }
-function press(code) {
+function setKey(code, down, time) {
+  if (keys.has(code) === down) return
+  if (race?.spec.rally && leverKey(code)) handbrakeChanges.push({ time, before: lever() })
+  if (race?.spec.performance && (code === 'ArrowLeft' || code === 'ArrowRight')) {
+    steeringChanges.push({ time, before: direction() })
+  }
+  if (down) keys.add(code)
+  else keys.delete(code)
+}
+function press(code, time) {
   if (mode !== 'drive') return
-  keys.add(code)
+  setKey(code, true, time)
   if (!audio && window.AudioContext) audio = createSound()
 }
+const commandKey = e => e.key === 'Meta' || e.code === 'MetaLeft' || e.code === 'MetaRight'
+function cancelCommand() {
+  trial?.cancelPendingCheckpoint()
+}
 addEventListener('keydown', (e) => {
+  // A held driving key may repeat during a tap. Only a new key makes
+  // Command part of a shortcut. Leave the shortcut itself to the browser.
+  if (!e.repeat && trial?.pendingCheckpoint) {
+    cancelCommand()
+    if (commandKey(e)) return
+  }
   if (el('records').open || el('invite').open || el('duelMenu').open) return
   if (e.target instanceof HTMLSelectElement) return
   if (e.target === el('signature')) {
@@ -430,31 +541,48 @@ addEventListener('keydown', (e) => {
     return
   }
   if (!match && race?.finished && !['KeyR', 'KeyT', 'KeyB'].includes(e.code)) return
-  if (picker.open || mode === 'loading' || e.ctrlKey || e.altKey || e.metaKey) return
+  if (picker.open || mode === 'loading' || e.ctrlKey || e.altKey) return
+  if (commandKey(e)) {
+    if (!e.repeat && !e.shiftKey && mode === 'drive' && !match) trial?.beginCheckpoint({ view, heading, seconds })
+    return
+  }
+  if (e.metaKey) return
   const code = inputs[e.code] || e.code
-  if (code.startsWith('Arrow') || shortcuts[code]) e.preventDefault()
+  const action = (e.shiftKey && shiftedShortcuts[code]) || shortcuts[code]
+  if (code.startsWith('Arrow') || action) e.preventDefault()
   if (e.repeat) return
-  if (shortcuts[code] && (!match || onlineActions.has(shortcuts[code]))) shortcuts[code]()
-  else if (code.startsWith('Arrow')) press(code)
+  if (action && (!match || onlineActions.has(action))) action()
+  else if (code.startsWith('Arrow') || (race?.spec.rally && leverKey(code))) press(code, e.timeStamp)
 })
-addEventListener('keyup', (e) => keys.delete(inputs[e.code] || e.code))
+addEventListener('keyup', (e) => {
+  if (commandKey(e)) {
+    if (!match && mode === 'drive' && trial?.confirmCheckpoint()) showCheckpoint()
+    return
+  }
+  setKey(inputs[e.code] || e.code, false, e.timeStamp)
+})
+addEventListener('pointerdown', cancelCommand, true)
 for (const btn of document.querySelectorAll('[data-key]')) {
   btn.onpointerdown = (e) => {
     btn.setPointerCapture(e.pointerId)
     btn.classList.add('held')
-    press(btn.dataset.key)
+    press(btn.dataset.key, e.timeStamp)
   }
-  btn.onlostpointercapture = () => {
-    keys.delete(btn.dataset.key)
+  btn.onlostpointercapture = (e) => {
+    setKey(btn.dataset.key, false, e.timeStamp)
     btn.classList.remove('held')
   }
 }
 addEventListener('blur', () => {
-  keys.clear()
+  cancelCommand()
+  releaseControls()
   if (!match && race?.started && mode === 'drive') changeMode('pause')
 })
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) match?.pause()
+  if (document.hidden) {
+    cancelCommand()
+    match?.pause()
+  }
 })
 addEventListener('pagehide', () => match?.room.leave())
 function bindPhotoControls() {
@@ -463,27 +591,32 @@ function bindPhotoControls() {
   }
   canvas.onpointermove = (e) => {
     if (mode !== 'photo' || !canvas.hasPointerCapture(e.pointerId)) return
+    stillFrames = 0
     azimuth += e.movementX * 0.008
     elevation = clamp(elevation + e.movementY * 0.006, -0.07, 1.43)
   }
   canvas.onwheel = (e) => {
-    if (mode === 'photo') distance = clamp(distance * Math.exp(e.deltaY * 0.0015), 3.7, 10)
+    if (mode !== 'photo') return
+    stillFrames = 0
+    distance = clamp(distance * Math.exp(e.deltaY * 0.0015), 3.7, 10)
   }
 }
 bindPhotoControls()
 
-function follow(dt) {
+function follow(dt, race) {
   const grid = match && view === 0 ? Math.exp(-race.time * 0.74) : 0
   const road = at(race.s),
     p = point(race.s, race.offset * (1 - grid))
-  if (scene.mode === 'hdr') scene.setShadowCenter(p.x, p.y, p.z)
+  const ground = circuit.gravel ? landHeight(race.s, race.offset) : 0
+  if (scene.mode === 'hdr') scene.setShadowCenter(p.x, p.y + ground, p.z)
   const speed = Math.max(0, race.speed)
   const intro = !match && view === 0 && race.lap === 1 ? Math.exp(-race.time * 3.35) : 0
   const portrait = Math.max(0, 1.28 - camera.aspect)
   const orbit = mode === 'photo',
     hood = view === 2 && !orbit
   const target = road.yaw + race.heading
-  if (mode === 'drive') heading += angle(target - heading) * (1 - Math.exp(-dt * 8))
+  const trail = race.spec.rally ? target - 0.53 * clamp(slipAngle(race), -0.85, 0.85) : target
+  if (mode === 'drive') heading += angle(trail - heading) * (1 - Math.exp(-dt * 8))
   if (view === 3 && !orbit) return mountPod(camera, car)
   const yaw = orbit ? target + azimuth : hood ? target : heading - intro * (0.32 - portrait * 0.18)
   const { ride } = race
@@ -499,19 +632,21 @@ function follow(dt) {
           ride.chase +
           grid * (1.3 + portrait * 2.7)
   const height = orbit
-    ? Math.max(0.16, 0.69 + distance * Math.sin(elevation))
+    ? Math.max(0.16, 0.69 + distance * Math.sin(elevation)) + (circuit.gravel ? ride.height : 0)
     : hood
-      ? 1.18 + ride.height + ride.pitch
+      ? (circuit.gravel ? 1.27 : 1.18) + ride.height + ride.pitch
       : view === 1
-        ? 3.4
-        : (race.open ? 1.87 : 1.938) - 0.58 * intro + ride.height - ride.chase * 0.23 + grid * 0.8
+        ? 3.4 + (circuit.gravel ? ground + (ride.height - ground) * 0.6 : 0)
+        : (circuit.gravel ? 2.566 : race.open ? 1.87 : 1.938) - 0.58 * intro + ride.height - ride.chase * 0.23 + grid * 0.8
   const back = new Vector3(-Math.sin(yaw), 0, Math.cos(yaw))
   camera.position.copy(p).addScaledVector(back, d)
   const sway = hood || orbit ? 0 : ride.sway
   camera.position.x -= sway * Math.cos(road.yaw)
   camera.position.z -= sway * Math.sin(road.yaw)
   // Account for the corner's sagitta behind the car, especially on the hairpin.
-  const cameraS = race.s - d * Math.cos(yaw - road.yaw)
+  const cameraS = circuit.gravel
+    ? project(race.s, camera.position.x, camera.position.z).s
+    : race.s - d * Math.cos(yaw - road.yaw)
   const behind = at(cameraS)
   const lateral =
     (camera.position.x - behind.x) * Math.cos(behind.yaw) +
@@ -519,19 +654,31 @@ function follow(dt) {
   const correction = clamp(lateral, -barrier(cameraS, -1) + 0.6, barrier(cameraS, 1) - 0.6) - lateral
   camera.position.x += correction * Math.cos(behind.yaw)
   camera.position.z += correction * Math.sin(behind.yaw)
-  camera.position.y += height - road.pitch * d * Math.cos(yaw - road.yaw)
+  const slope = circuit.gravel
+    ? (hood ? 0 : (at(cameraS + 2).pitch + at(cameraS - 2).pitch) * 0.5)
+    : road.pitch
+  camera.position.y += height - slope * d * Math.cos(yaw - road.yaw)
   const cant = bank(race.s, race.offset)
-  if (circuit.banks) {
+  if (circuit.banks || circuit.gravel) {
     // Stay above the banking even when orbiting uphill from the car.
-    const surface = point(cameraS, lateral + correction).y
-    camera.position.y = Math.max(camera.position.y, surface + (orbit ? 0.18 : height * 0.78))
+    const surface = circuit.gravel
+      ? behind.y + landHeight(cameraS, lateral + correction)
+      : point(cameraS, lateral + correction).y
+    const clearance = circuit.gravel ? (hood ? 0.87 : 1.16) : height * 0.78
+    camera.position.y = Math.max(camera.position.y, surface + (orbit ? 0.18 : clearance))
   }
   if (orbit && shelter(race.s)) camera.position.y = Math.min(camera.position.y, p.y + 4.4)
   camera.position.y += race.impact * 0.05 * Math.sin(seconds * 93)
   if (hood) {
     p.addScaledVector(back, -12)
-    p.y += 1 + (road.pitch + ride.pitch * 0.47) * 12 + ride.height
+    const pitch = race.spec.rally ? ride.pitch * 0.91 : road.pitch + ride.pitch * 0.47
+    p.y += 1 + pitch * 12 + ride.height
   } else p.y += orbit ? 0.69 : view === 1 ? 1.08 : (race.open ? 1.11 : 1.151) - 0.04 * intro
+  if (circuit.gravel && !hood) {
+    if (!orbit) p.y += view === 1 ? .24 : .375
+    p.y += ground + (ride.height - ground) * (orbit ? 1 : 0.8)
+    if (!orbit && ride.landing) camera.position.y += 0.06 * ride.landing * Math.sin(seconds * 49)
+  }
   camera.fov = (orbit ? 43 : hood ? 68 : 41.5 + speed * 0.09 + intro * 3) + portrait * 41
   if (circuit.stage && !orbit && !hood) camera.fov += 6
   camera.updateProjectionMatrix()
@@ -540,20 +687,19 @@ function follow(dt) {
     camera.rotateZ((cant?.roll ?? 0) * (hood ? 0.91 : 0.31) + (hood ? ride.roll * 0.7 : -ride.sway * 0.042))
 }
 
-function stepTimeTrial(dt, gas, steer) {
+function stepTimeTrial(dt, gas, steer, handbrake) {
+  if (race.finished) return
   // At 50 ms, six steps leave a floating-point residue. A seventh step
   // would divide the rolling start's change in heading by almost zero.
   for (let t = 0; dt - t > 1e-9; t += 1 / 120) {
     const lap = race.lap
-    const before = { s: race.s, time: race.time, lap, rolling: race.rolling }
-    race.step(Math.min(dt - t, 1 / 120), gas, steer)
-    timing.update(before, race)
+    const step = Math.min(dt - t, 1 / 120)
+    const age = dt - t - step / 2
+    trial.step(step, gas, steeringAt(steer, age), steeringAt(handbrake, age))
     if (race.lap !== lap || race.finished) {
-      const replay = recording.finish(race.last, race.offset)
-      timing.finish(replay)
-      boards.finish(race.last, replay, race.newBest)
+      showCheckpoint()
       if (race.finished) break
-    } else if (!race.rolling) recording.sample(race)
+    }
   }
   if (!el('claim').hidden && race.time > 7) boards.reset()
 }
@@ -571,51 +717,69 @@ function frame(now) {
       ? -Math.sign(race.speed)
       : -1
     : Number(keys.has('ArrowUp'))
-  const steer = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))
+  const steer = steeringChanges.length ? { now, current: direction(), changes: steeringChanges } : direction()
+  const handbrake = handbrakeChanges.length ? { now, current: lever(), changes: handbrakeChanges } : lever()
   if (mode === 'drive') {
-    if (match) match.frame(gas, steer)
-    else if (!loading.isConnected) stepTimeTrial(dt, gas, steer)
+    if (quality !== 'high' && !loading.isConnected && !changingQuality && resolution.update(dt)) resize()
+    if (match) match.frame(gas, steer, handbrake)
+    else if (!loading.isConnected) stepTimeTrial(dt, gas, steer, handbrake)
   }
+  steeringChanges.length = handbrakeChanges.length = 0
   const other = heat?.opponent()
-  if (mode === 'drive' || !base) {
+  const landing = circuit.gravel && race.spec.rally && match?.phase === 'finished' &&
+    ((runout?.elapsed ?? 0) < runoutTime || (rivalRunout?.elapsed ?? 0) < runoutTime)
+  // Let temporal antialiasing settle, then stop redrawing a frozen frame.
+  // A paused tab shouldn't keep competing with an active game for the GPU.
+  if (mode !== 'drive' && !landing && !loading.isConnected) {
+    if (stillFrames >= 16) return
+    stillFrames++
+  }
+  if (circuit.gravel && race.spec.rally && (mode === 'drive' || landing)) {
+    runout = afterFinish(race, runout, dt)
+    // Only the confirmed opponent can finish, never a predicted pose.
+    rivalRunout = afterFinish(heat?.other, rivalRunout, dt)
+  }
+  const driver = runout ?? race
+  const opponent = rivalRunout ?? other
+  if (mode === 'drive' || landing || !base) {
     if (mode === 'drive') seconds += dt
-    // Place turbines, observation wheels and fountains once on Low. Moving
-    // these meshes requires transforming and uploading their vertices.
-    if (!base || engineMode !== 'basic') {
-      for (const rotor of rotors) {
-        const transform = rotor.position
-          ? rotor.position(seconds, new Matrix4())
-          : new Matrix4().makeRotationZ(seconds * 0.57 + rotor.offset).setPosition(rotor.x, rotor.y, rotor.z)
-        scene.model.updateTransform(rotor, transform)
-      }
-    }
-    base = positionCar(scene, car, race)
-    remoteBase = other && positionRival(scene, rival, other, race)
+    base = positionCar(scene, car, driver)
+    remoteBase = opponent && positionRival(scene, rival, opponent, driver)
     if (scene.mode === 'hdr') {
       if (tunnels.length) lightGallery(scene, race.s)
       if (circuit.night || circuit.streetlights) floodlights(scene, race.s)
     }
   }
-  const brakeIn = guide.update(scene.model, race, guidance && mode !== 'photo' && race.speed >= 0)
-  const throttle = race.rolling ? Number(!race.braking) : gas
-  if (mode === 'drive') hud(race, brakeIn, match ? null : boards.frames, other, match ? null : timing.view(race), throttle)
+  const brakeIn = guide.update(scene.model, race, guidance && !race.finished && mode !== 'photo' && race.speed >= 0)
+  const throttle = runout ? 0 : race.rolling ? Number(!race.braking) : gas
+  if (mode === 'drive') hud(race, brakeIn, match ? null : boards.frames, other, match ? null : trial.timing.view(race), throttle, driver)
   if (!match) {
-    el('signal').hidden = mode !== 'drive' || (!race.rolling && race.time >= 1)
-    el('signalText').textContent = race.rolling ? 'Rolling start · control at the line' : 'Go!'
-    el('lights').hidden = el('leaveGrid').hidden = true
+    const disabled = !race.started || race.finished
+    if (el('savePoint').disabled !== disabled) el('savePoint').disabled = disabled
+    const hidden = mode !== 'drive' || race.practice || (!race.rolling && race.time >= 1)
+    if (el('signal').hidden !== hidden) el('signal').hidden = hidden
+    if (!hidden) label('signalText', race.rolling
+      ? circuit.gravel ? 'Stage starts in ' + Math.ceil(race.countdown) : 'Rolling start · control at the line'
+      : 'Go!')
+    if (!el('lights').hidden) el('lights').hidden = true
+    if (!el('leaveGrid').hidden) el('leaveGrid').hidden = true
   }
-  if (!match && race.finished && mode === 'drive') {
+  if (circuit.gravel && mode === 'drive' && showPace && (!match || match.phase === 'running'))
+    coDriver.update(race)
+  if (!match && race.finished && mode === 'drive' && (!runout || runout.elapsed >= runoutTime)) {
     document.body.classList.add('finished')
     changeMode('pause')
   }
-  audio?.(race, throttle, mode === 'drive' && !muted, other)
-  follow(dt)
+  audio?.(driver, throttle, mode === 'drive' && !muted && runout?.elapsed !== runoutTime, opponent)
+  follow(dt, driver)
   if (match && mode === 'drive') raceDisplay(match, race, other, camera, view)
-  if (!match) drawGhost(scene, car, race, mode === 'photo' || race.rolling ? null : boards.frames)
-  if (base && plume) plume(scene, base, race, mode === 'drive' ? dt : 0, seconds, remoteBase, other)
+  if (!match) drawGhost(scene, car, race, mode === 'photo' || race.rolling || race.finished ? null : boards.frames)
+  if (base && plume) plume(scene, base, driver, mode === 'drive' ? dt : 0, seconds, remoteBase, opponent)
   beads?.(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
   scene.uniforms.motionBlur.value =
     mode === 'drive' && graphicsPreset(quality).motionBlur ? shutterFraction(race.speed, dt) : 0
+  const shadow = scene.uniforms.shadowAtlas?.value && scene.uniforms.lightMatrix.value
+  updateVisibility(camera, shadow, quality !== 'high' && mode !== 'photo', seconds)
   scene.render(seconds)
   if (loading.isConnected && loading.querySelector('progress').value < 100) {
     const token = generation

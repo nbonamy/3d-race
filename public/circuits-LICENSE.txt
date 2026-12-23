@@ -1,3 +1,41 @@
+Sassari – Argentiera · Italy
+----------------------------
+© Regione Autonoma della Sardegna, CC BY 4.0, modified.
+https://www.sardegnageoportale.it/documentazione/notelegali/
+https://creativecommons.org/licenses/by/4.0/
+
+Database geotopografico DBGT_10K_22_V05, Elemento viabilità mista secondaria.
+Field walls, building footprints, land cover and coastline guided scenery.
+https://www.sardegnageoportale.it/areetematiche/databasegeotopografico/
+
+DTM e DSM passo 1 m fascia costiera 2008 (DTM only), tiles 458020_20,
+458020_25, 458030_16, 458030_17, 458030_21, 458030_22, 458060_05,
+458070_01 and 458070_02. Regional DTM passo 10 m, sheet 458.
+https://webgis2.regione.sardegna.it/geonetwork/geonetwork/api/records/R_SARDEG%3Ae2327002-a91f-4e77-a0b8-6518c020d2c2
+https://www.sardegnageoportale.it/navigatori/sardegnasit/?map=download_raster
+
+The game projects and joins road segments, adds stage connectors,
+smooths the alignment and scales the horizontal distances to fit 6.96 km.
+The elevation grids were reprojected, filtered and sampled into a profile,
+cross-sections, shore distances and a 20 m background terrain grid.
+See tools/import-argentiera.py and docs/rally-italy.md.
+
+Ruuhimäki · Finland
+-------------------
+Road geometry in maps/ruuhimaki/roads.json and the derived centreline
+© OpenStreetMap contributors, ODbL 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Contains data from the National Land Survey of Finland, Elevation model 2 m,
+12/2026, tiles N4342A, N4342B and N4342C, CC BY 4.0, via Paituli.
+https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/elevation-model-2-m
+https://paituli.csc.fi/download?data_id=mml_korkeusmalli_2m_all_tif_euref
+https://creativecommons.org/licenses/by/4.0/
+Elevations sampled and smoothed along the course in maps/ruuhimaki/elevation.json.
+Terrain profiles are resampled, adjusted to stage distances and simplified.
+The game adds the temporary finish jump and small surface features.
+
 Chicago · Grant Park
 --------------------
 Chicago Street Course (OpenStreetMap relation 16546690), building bounds,
@@ -15,6 +53,8 @@ Le Mans OSM centreline and measured edges: track-atlas, revision
 https://github.com/tobi/track-atlas/tree/8c12ac414ea74ffe4a3ef74b294a2eafab7ee60d
 Nordschleife centreline and widths: OpenStreetMap relation 38566 (2026-12-21 extract).
 https://www.openstreetmap.org/relation/38566
+Nordschleife asphalt outline: OpenStreetMap relation 19275020.
+https://www.openstreetmap.org/relation/19275020
 Source geometry, derived layouts/widths, and public/maps/endurance extracts:
 © OpenStreetMap contributors, ODbL 1.0
 https://opendatacommons.org/licenses/odbl/1-0/

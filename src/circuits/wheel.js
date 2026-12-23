@@ -39,6 +39,8 @@ export function observationWheel(
     }
     b.cyl(0, 0, 0, r * 0.087, 3.8 * width, ink, r * 0.087, [Math.PI / 2, 0, 0])
   })
+  // The supports stay static. The rim and each cabin have independent poses.
+  b = b.motion ?? b
   const rim = {
     position(time, mat) {
       return mat

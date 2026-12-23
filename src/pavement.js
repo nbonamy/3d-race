@@ -1,4 +1,6 @@
-import { at, length, halfWidthAt, circuits, circuit, shelter } from './track.js'
+import { landHeight } from './rally/ground.js'
+import { kerbAt, kerbPlans, kerbScale, riseAt, standardKerb } from './circuits/kerbs.js'
+import { at, length, halfWidthAt, circuits, circuit, shelter, barrier, escapeAt } from './track.js'
 
 // Survey the line from outside entry to late apex. Use the same wheel paths
 // to draw the rubber map and to meter the spray from each tire.
@@ -54,6 +56,7 @@ export function surfaceWater(s, x) {
   return wet * (1 - 0.96 * shelter(s)) * (1 - 0.48 * drainage(x - racingLine(s)))
 }
 export function roadHeight(s, x) {
+  if (circuit.gravel) return landHeight(s, x)
   const a = (s * 2 * Math.PI) / length
   const crown = 1 - (x / halfWidthAt(s)) ** 2
   return (
@@ -64,32 +67,86 @@ export function roadHeight(s, x) {
       0.004 * Math.sin(79 * a - 0.83 * x))
   )
 }
-export function hasKerb(s, side) {
-  if (circuit.stage || circuit.kerbs === false) return false
-  const segment = circuit.id === 'monaco' ? 2 : 3
-  const pos = segment * Math.floor(wrap(s) / segment)
+export function kerb(s, side) {
+  if (circuit.stage || circuit.kerbs === false || !side) return null
+  const d = wrap(s)
+  const plan = kerbPlans[circuit.id]
+  if (plan) return kerbAt(plan, d, side)
+  const pos = 3 * Math.floor(d / 3)
   const curve = at(pos).curve
-  return (
-    curve * side > 0.004 || Math.abs(curve) > 0.012 || (circuit.id === 'brume' && pos < 122 && side === -1)
-  )
+  return curve * side > 0.004 || Math.abs(curve) > 0.012 || (circuit.id === 'brume' && pos < 122 && side < 0)
+    ? standardKerb
+    : null
 }
-// The outside edge of the white line is still asphalt. Ramp in as
-// the tread climbs the painted bevel, and taper off at the far shoulder.
+
+export function hasKerb(s, side) {
+  return !!kerb(s, side)
+}
+
+// All decorative paint and gravel start behind the actual kerb, including
+// the second row on a wide exit. Leave a small shoulder on bare stretches.
+export function apronEdge(s, side) {
+  return halfWidthAt(s) + (kerb(s, side)?.width ?? 1.08)
+}
+
+export function apronWidth(from) {
+  if (circuit.id !== 'monza') return 1.72
+  return from === 4690 ? 2.74 : 1.44
+}
+
+// A narrow paved return lane follows the tyre barriers behind the gravel.
+export function returnEdge(s, side) {
+  return Math.max(apronEdge(s, side), barrier(s, side) - 5.2)
+}
+
+// Beyond the painted road, the drag of a gravel trap should start at the
+// gravel itself. A concrete kerb, city street or escape lane stays firm.
+export function pavedReturn(s, offset) {
+  if (!circuit.widths) return false
+  const side = Math.sign(offset), x = Math.abs(offset)
+  const d = wrap(s)
+  const strip = kerb(d, side)
+  if (strip && x <= halfWidthAt(d) + strip.width) return true
+  const escape = escapeAt(d, side)
+  if (escape) return escape.paved(d, offset)
+  for (const [sign, from, end, width] of circuit.gravelStrips ?? []) {
+    if (side === sign && d >= from && d <= end && x < apronEdge(d, side) + width) return false
+  }
+  for (const [sign, from, , , end, , kind, pavedUntil = from] of circuit.runoffs ?? []) {
+    if (side !== sign || d < from || d > end) continue
+    if (!kind || d < pavedUntil) return true
+    if (kind === 'gravel-road') return x >= returnEdge(d, side)
+    if (kind === 'gravel-edge') return false
+    if (circuit.id === 'monza') {
+      if (d < from + 8 || d > end - 8) return false
+      if (d >= 4740 && d <= 5170) return x <= apronEdge(d, side) + 5.64
+    }
+    return x <= apronEdge(d, side) + apronWidth(from)
+  }
+  return !!circuit.pavedVerge
+}
+
+// The white line itself remains smooth. The normalized load also drives
+// the rumble sound, so a low entry kerb is quieter than a raised apex.
 export function kerbContact(s, x) {
-  const d = Math.abs(x)
-  const street = circuit.id === 'monaco'
-  const halfWidth = halfWidthAt(s)
-  const outer = street ? 5.36 : halfWidth + 1.08
-  if (d <= halfWidth || d >= outer || !hasKerb(s, Math.sign(x))) return 0
-  return Math.min(1, (d - halfWidth) / (street ? 0.12 : 0.22), (outer - d) / 0.13)
+  const d = Math.abs(x) - halfWidthAt(s)
+  if (d <= 0) return 0
+  const run = kerb(s, Math.sign(x))
+  if (!run) return 0
+  if (run === standardKerb) return Math.max(0, Math.min(1, d / 0.22, (run.width - d) / 0.13))
+  return (Math.abs(riseAt(run, d)) * kerbScale(run, wrap(s))) / Math.max(0.065, run.height)
 }
-export function wheelHeight(s, x, kerb = kerbContact(s, x)) {
+
+export function wheelHeight(s, x, contact = kerbContact(s, x)) {
+  if (circuit.gravel) return landHeight(s, x)
   const d = Math.abs(x)
   if (d < halfWidthAt(s)) return roadHeight(s, x)
-  if (kerb) {
-    const street = circuit.id === 'monaco'
-    const wave = Math.cos((2 * Math.PI * s) / (street ? 2 : 3))
-    return (street ? 0.048 : 0.062) * kerb * (0.93 + 0.07 * wave)
+  if (contact) {
+    const run = kerb(s, Math.sign(x))
+    const wave = Math.cos((2 * Math.PI * (s - run.from)) / run.stripe)
+    if (run === standardKerb) return 0.062 * contact * (0.93 + 0.07 * wave)
+    const direction = run.kind === 'recessed' ? -1 : 1
+    return direction * Math.max(0.065, run.height) * contact * (0.95 + 0.05 * wave)
   }
   if (circuit.id === 'monaco') return 0
   if (circuit.id === 'monza' || circuit.survey) return -0.005 + 0.012 * Math.sin(5.5 * s + 2 * x)

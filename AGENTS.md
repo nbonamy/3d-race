@@ -14,3 +14,7 @@ npm run dev
 - Check the active engine with `node -p "require.resolve('@nbonamy/3d')"`. In local mode the path ends in `/3d/engine/index.js` outside the game repository.
 - Running `npm ci` in the game restores the GitHub pin. Run `npm run engine:local` again to resume local development. Restart Vite after switching.
 - The override only changes `node_modules`. Keep `file:../3d` out of the saved dependency and lockfile.
+
+# Rally handling
+
+Use the [Toyota GR Yaris Rally1 setup](docs/rally.md#rally-handling-baseline) as the starting point for future rally cars. It already includes the approved 6–7% steering increase. Tune each new car separately and preserve the Yaris's steering, braking, grip and drift recovery.

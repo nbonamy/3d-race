@@ -1,1 +1,1 @@
-export { driveLap, inputStepMs } from '../tools/lap-driver.js'
+export { driveLap, inputStepMs, tyreMargin } from '../tools/lap-driver.js'

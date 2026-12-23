@@ -1,10 +1,11 @@
-import { roadHeight } from '../pavement.js'
+import { apronEdge, apronWidth, returnEdge, roadHeight } from '../pavement.js'
 import { masts } from './night.js'
 import { PlaneGeometry } from 'three'
-import { halfWidthAt, length, point, circuit, barrier } from '../track.js'
+import { halfWidthAt, length, point, circuit, barrier, escapeAt } from '../track.js'
 import { landscape } from './landscape.js'
 import {
   sides,
+  ribbon,
   steel,
   markers,
   panel,
@@ -24,6 +25,30 @@ export const scarlet = [0.73, 0.038, 0.015, 29]
 export const white = [0.86, 0.86, 0.81, 29]
 export const green = [0.016, 0.26, 0.092, 29]
 
+// A band follows the local edge, including the break in camber at the
+// kerb. Narrow it when the pit wall or a marshal opening leaves less room.
+export function edgeBands(b, from, to, side, colors, width, gap = 0, height = 0.02) {
+  const columns = circuit.banks ? Math.ceil(width / 0.6) : 1
+  for (const [i, color] of colors.entries()) {
+    b.patch(columns, Math.ceil((to - from) / 1.5), (u, v) => {
+      const s = from + (to - from) * v
+      const start = apronEdge(s, side) + gap
+      const span = Math.max(0, Math.min(colors.length * width, barrier(s, side) - 0.18 - start))
+      return point(s, side * (start + (i + u) * span / colors.length), height).toArray()
+    }, color)
+  }
+}
+
+// Alternating protective panels against the existing collision face.
+export function pads(b, start, end, side, colors, size = 6) {
+  const edge = (s) => side * barrier(s, side)
+  for (let a = start, i = 0; a < end; a += size, i++) {
+    const face = -0.15 * side
+    ribbon(b, [[face, 0.01], [face, 1.02], [0.39 * side, 1.02]],
+      colors[i % colors.length], a, Math.min(end, a + size), 1.4, edge)
+  }
+}
+
 // Leave a flat shoulder beyond the kerb, then follow the expanding barrier
 // with gravel or paved escape roads. End the shoulder in a cut into the DEM.
 function verges(b, spec) {
@@ -39,15 +64,22 @@ function verges(b, spec) {
         },
         material,
       )
+    // Bank fades over the first two metres. A single triangle from the
+    // white line to a distant wall would sit above the paint on the low
+    // side of the banking and bury it on the high side.
+    const surface = (a, end, inner, extra, y, material) => {
+      const banked = circuit.banks?.some(([start, , , finish]) => start < end && finish > a)
+      const columns = banked ? (extra > 0 ? 3 : 5) : 1
+      const transition = banked ? 2 * columns / (columns - 1) : 0
+      b.patch(columns, Math.ceil((end - a) / 1.5), (u, v) => {
+        const s = a + (end - a) * v
+        const from = inner(s), to = barrier(s, side) + extra
+        const x = u === 1 ? to : from + u * Math.min(to - from, transition)
+        return point(s, side * x, y).toArray()
+      }, material)
+    }
     const verge = spec.verge ?? [0.84, 0.85, 0.66, 21]
-    // Model the change of slope where banked kerbs meet flat runoffs.
-    if (circuit.banks) strip(0, length, (u, d, s) => [halfWidthAt(s) + (u ? 1 : -0.015), -0.005], verge)
-    strip(
-      0,
-      length,
-      (u, d, s) => [u ? d + 0.26 : halfWidthAt(s) + (circuit.banks ? 1 : -0.015), -0.005],
-      verge,
-    )
+    surface(0, length, (s) => halfWidthAt(s) - 0.015, 0.26, -0.005, verge)
     strip(
       0,
       length,
@@ -64,16 +96,40 @@ function verges(b, spec) {
         },
         spec.apron,
       )
+    const paving = [0.185, 0.18, 0.17, 0]
+    const gravel = [0.59, 0.48, 0.34, 0]
     for (const [sign, a, , , end, , kind] of circuit.runoffs) {
       if (sign !== side) continue
-      const surface = kind === 'gravel' ? [0.59, 0.48, 0.34, 0] : [0.185, 0.18, 0.17, 0]
-      strip(a, end, (u, d, s) => [u ? d : halfWidthAt(s) + 1.16, 0.004], surface)
-      strip(
-        a,
-        end,
-        (u, d, s) => [halfWidthAt(s) + 1.13 + u * Math.min(1.72, d - halfWidthAt(s) - 1.13), 0.01],
-        spec.paint ?? green,
-      )
+      const trap = kind?.startsWith('gravel')
+      surface(a, end, trap ? (s) => apronEdge(s, side) : halfWidthAt, 0, 0.004, trap ? gravel : paving)
+      if (kind === 'gravel-road') {
+        strip(a, end, (u, d, s) => [u ? d : returnEdge(s, side), 0.009], paving)
+        strip(a, end, (u, d, s) => [Math.min(d, returnEdge(s, side) + u * 0.15), 0.014], white)
+      } else if (kind !== 'gravel-edge') {
+        edgeBands(b, a, end, side, [spec.paint ?? green], apronWidth(a), 0, 0.012)
+      }
+    }
+    // At linked chicanes the escape extends past the first corner's
+    // normal runoff, all the way to the join on the next straight.
+    for (const [sign, a, , , end] of circuit.escapes ?? []) {
+      if (sign !== side) continue
+      const escape = escapeAt(a, side)
+      const extent = (u, d, s) => {
+        const start = apronEdge(s, side)
+        if (!escape.lane) return u ? d : start
+        const bounds = escape.lane(s, escape.edge(s), escape.across(s))
+        return Math.max(start, Math.min(d, bounds[u]))
+      }
+      if (escape.lane)
+        strip(a, end, (u, d, s) => [u ? d : apronEdge(s, side), 0.006], verge)
+      strip(a, end, (u, d, s) => [extent(u, d, s), 0.008], spec.escapeSurface ?? paving)
+      if (spec.escapeLine) {
+        strip(a, end, (u, d, s) => {
+          const outer = extent(1, d, s)
+          const line = Math.max(extent(0, d, s), outer - 5.2)
+          return [Math.min(outer, line + u * 0.19), 0.021]
+        }, spec.escapeLine)
+      }
     }
   }
 }
@@ -136,6 +192,7 @@ export function event(spec) {
             roof: covered ? ivory : null,
             trim: spec.trim ?? scarlet,
             bracing: spec.bracing,
+            ground: land.height,
           })
         else stand(b, ...row)
       }
@@ -159,10 +216,16 @@ export function terrace(
   end,
   side,
   offset,
-  { depth = 18, rise = 11, roof = ink, trim = ivory, base = 2.6, bracing = false } = {},
+  { depth = 18, rise = 11, roof = ink, trim = ivory, base = 2.6, bracing = false, ground } = {},
 ) {
   const n = Math.ceil((end - a) / 9)
-  const pt = (s, x, y) => point(s, side * (offset + x), y).toArray()
+  // Run the posts down to the actual terrain. At two-level crossings the
+  // seats can be a storey above the ground behind the stand.
+  const pt = (s, x, y) => {
+    const p = point(s, side * (offset + x), y)
+    if (ground && y <= -3) p.y = Math.min(p.y, ground(p.x, p.z) - 1.5)
+    return p.toArray()
+  }
   const edge = (x, y, x2, y2, mat) =>
     b.patch(1, n * 5, (u, v) => pt(a + v * (end - a), u ? x2 : x, u ? y2 : y), mat)
   const top = base + rise

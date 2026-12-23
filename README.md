@@ -1,14 +1,18 @@
 # Rainline
 
-Choose your car, circuit and weather, then select **Start race**. Solo races begin with an automatic rolling approach. Speed reflects the preceding corners, acceleration, weather and braking ahead; control and the lap clock start as you cross the line. Two-player races keep the standing start and lights. Press **T** or click the circuit name to set up a new time trial.
-Drive the **GT 27**, **Formula 53**, **Mercedes-AMG GT3**, **Porsche 911 GT3 RS** or **Toyota TR010 Hybrid**. Each has its own model, handling, braking guidance, ghosts and lap records. All five are available in multiplayer. See [car specifications and modelling notes](docs/cars.md).
+Choose your car, course and weather, then select **Start race**. On paved courses solo runs begin with an automatic rolling approach. Speed reflects the preceding corners, acceleration, weather and braking ahead. You take control as the clock starts at the line. Press **T** or click the course name to set up another run.
 
+Drive any of the six cars on any course. Switching between **F1**, **Others** and **Rally** keeps your selected car. Changing cars keeps your course. Each car has its own model, handling, braking guidance, ghosts and records. See [car specifications and modelling notes](docs/cars.md).
+
+On **F1** and **Rally** courses, the off-track warning waits until all four tyre treads clear the road and any kerb. You can use the runoff up to the visible barriers. On gravel, you can cross the ditch and steer back through open ground, with less grip on grass. Watch for trunks, rocks, logs and fences. **Others** keeps its original track limits.
+
+Try the Toyota GR Yaris Rally1 in [Finland](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris&weather=sunny) or [Sardinia](http://127.0.0.1:5187/?circuit=argentiera&car=yaris&weather=sunny). Rally stages start from rest after the three-second countdown. Press **N** to show or hide the on-screen pace notes. Read the arrows from left to right. A 1 is tight, a 6 is fast, and underlined numbers give distances in metres. The Yaris alone has a handbrake on every course. For a tight turn, brake before the junction, turn in, tap **Shift** to rotate, release and countersteer. On touchscreens use **Drift**. See [handling and the Finnish route](docs/rally.md) and [the Italian route](docs/rally-italy.md).
 
 For a two-player race, choose **Multiplayer** and **Create room**. Tap the room code to copy it. Your friend enters the six characters under **Join with a code**. Initials are optional.
 
-The host sets the car, course and weather for both drivers. Race one lap or the full downhill stage. The clock starts when the lights go out. Cars can pass through each other, and multiplayer times stay separate from solo records. Either driver can pause. The host can resume, start a rematch or change events in the same room.
+The host sets the car, course and weather for both drivers. Race one lap or the full downhill or gravel stage. Both drivers start from rest when the lights go out. Cars can pass through each other, and multiplayer times stay separate from solo records. Either driver can pause. The host can resume, start a rematch or change events in the same room.
 
-**Sunny** gives you a dry track with more grip and later braking points. Night races call this **Clear** and run under floodlights. **Rain** brings wet tarmac and tire spray. **Random** picks one when the race loads. Restarting keeps the same conditions. Your browser saves signed best times for each car, circuit and weather combination.
+**Sunny** is the default and gives you a dry track with more grip and later braking points. Night races call this **Clear** and run under floodlights. **Rain** brings wet tarmac and tire spray. **Random** picks one when the race loads. Restarting keeps the same conditions. Your browser saves signed best times for each car, circuit and weather combination.
 
 | Circuit | Length | Highlights |
 | --- | ---: | --- |
@@ -39,6 +43,14 @@ The host sets the car, course and weather for both drivers. Race one lap or the 
 | [Madrid](http://127.0.0.1:5187/?circuit=madrid) | 5.414 km | Climb Las Cárcavas, sweep around the banked Monumental and dive under the M-11 |
 | [Lusail](http://127.0.0.1:5187/?circuit=lusail) | 5.419 km | A long floodlit pit straight and three consecutive high-speed right-handers in the desert |
 | [Yas Marina](http://127.0.0.1:5187/?circuit=yas) | 5.281 km | A twilight sprint around the marina and under the luminous lattice of the hotel |
+| [Ruuhimäki](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris) | 7.760 km | Finnish gravel, square junctions, a sequence of crests and a jump over the finish |
+| [Sassari – Argentiera](http://127.0.0.1:5187/?circuit=argentiera&car=yaris) | 6.960 km | Sardinian gravel, linked hairpins, a sandy climb and a fast coastal finish |
+
+**Solo checkpoints.** Tap either **⌘ Command** key while driving to save a point on the current lap or stage. The game captures the moment you press it and confirms the save when you release it. Using Command for a shortcut leaves your existing checkpoint alone. Tap Command again to replace it. Press **R** to return as often as you like, with the same speed, steering, camera, time and splits. You can also tap the bookmark icon to save and the checkpoint time to return. **Shift+R** clears the point and restarts the entire run. Finishing a lap or stage clears it too.
+
+Saving a checkpoint keeps the lap eligible for records. Returning to it makes that lap a practice run. You still see your time and sector differences, but the result stays out of personal bests, saved ghosts and leaderboards. The next lap counts normally. Two-player races have no checkpoints.
+
+**Recover after a crash.** Press **Z** while driving to return to the centre of the road at your current distance, facing forward at 0 km/h. Press the accelerator again to drive away. Recovery works in both solo and two-player races. Your clock keeps running, and your splits, saved checkpoint and record eligibility stay as they were.
 
 **Lac des Cimes** is a point-to-point downhill time trial. The counter shows metres to the finish. Cross the chequered line to stop the clock, then press **R** for another run.
 
@@ -52,7 +64,7 @@ On a new personal best, enter three letters or digits and choose **Save record**
 
 Open **Records & ghosts** from pause or the finish screen. Select **Race ghost** on **Mine** or **All-time** to race a translucent copy of the same car along its recorded line. It fades as you pass through it. The cyan marker on the map tracks its progress. Restart to race it from the line. **Save runs** publishes future times and replays under your initials for the selected course, car and weather until you stop saving or reload the page. Local bests work offline.
 
-Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits. All five cars have separate paths and braking points in dry and wet conditions. The GT 27 and Formula 53 use [calibrated clean laps](docs/lap-calibration.md). The [AMG, Porsche and Toyota](docs/cars.md#guidance-and-validation) predict braking from their own grip, drag and cornering load. The guide never steers or brakes for you during a timed lap.
+Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits. Each car has its own path and weather-specific braking predictions. The GT 27 and Formula 53 use [calibrated clean laps](docs/lap-calibration.md). The [AMG, Porsche and TR010](docs/cars.md#guidance-and-validation) predict braking from their own grip, drag and cornering load. The Yaris guide also accounts for gravel grip and for time spent airborne. The guide never steers or brakes for you during a timed run.
 
 Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
 
@@ -69,24 +81,38 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 | Control | Action |
 | --- | --- |
 | Arrow keys or WASD | Accelerate, brake and steer |
+| Shift | Pull the Yaris handbrake. Release to regain rear grip |
+| Opposite steering key | In the Yaris, tap to countersteer with the original turn still held. Release to resume the turn |
+| N | Show or hide visual pace notes on rally stages |
 | Hold brake after stopping, with the throttle released | Reverse |
 | T | Set up a new game |
 | V | Switch cars on the grid |
 | C | Cycle chase, wide, hood and TV Pod views |
 | L | Toggle the racing line and braking points |
 | B | Open records and ghosts |
-| R | Restart at the grid |
+| Z | Recover on the centreline at 0 km/h |
+| ⌘ Command | Save or replace the current solo checkpoint |
+| R | Return to your checkpoint, or restart if none is set |
+| Shift+R | Clear the checkpoint and restart the entire run |
 | Esc | Pause or resume |
 | M | Toggle audio |
-| P | Freeze for a photo. Drag to orbit and scroll to zoom |
+| Shift+P | Freeze for a photo. Drag to orbit and scroll to zoom |
 
 Touch controls appear on small screens and touch devices.
 
-Choose **Graphics quality** in setup or while paused. **High** gives the most detail. **Medium** lowers resolution. **Low** keeps the same scenery, sky, textures, car materials, lights and weather, but renders at a lower resolution and disables cast/contact shadows, ambient occlusion, scene reflections and motion blur. You can switch mid-lap, and your browser remembers the setting for driving and photos. The linked engine supports the shadow and environment-reflection switches used by Low.
+Choose **Graphics quality** in setup or while paused. You can switch mid-lap and your browser remembers the setting.
+
+- **High** keeps the most detail and a fixed resolution for driving.
+- **Medium** lowers the resolution, skips distant small decorations and simplifies faraway rally terrain. It keeps shadows, reflections and motion blur.
+- **Low** also thins undergrowth, simplifies round scenery, freezes moving landmarks and uses fewer rain and spray particles. It keeps the sky, car materials and weather while disabling shadows, ambient occlusion, scene reflections and motion blur.
+
+On Medium and Low, the game can temporarily lower driving resolution during sustained frame drops. It brings the resolution back gradually when the frame rate stabilizes. The HUD stays sharp and photo mode uses the selected preset's normal resolution. Graphics settings leave the road shape, runoff, collisions and handling unchanged.
 
 ## Checks
 
-Run `npm test` for handling, timing and vehicle geometry checks. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive all five cars in the production build. The browser test includes six laps, a complete downhill run and acceleration and braking checks at Monza. Set `CIRCUIT=spa` to include a full lap of another circuit by its URL identifier. Set `SHOTS` to an existing directory to save screenshots.
+Run `npm test` for handling, timing and vehicle geometry checks. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive all five paved cars in the production build. The browser test includes six laps, a complete downhill run and acceleration and braking checks at Monza. Set `CIRCUIT=spa` to include a full lap of another circuit by its URL identifier. Set `SHOTS` to an existing directory to save screenshots.
+
+After building, run `node tests/rally-drive.js` to drive both stages in dry and wet conditions using keyboard inputs in Chromium. Add `ruuhimaki` or `argentiera` to run a single stage. Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. The test stubs the arcade API to keep automated results private.
 
 For multiplayer and shared records, run the sibling `3d-games-server` on port 8787. After building, run `npm run multiplayer:test` to race two browser players through a full lap, rematch and connection recovery. Add `-- --stage` for the wet downhill and host recovery. Run `node tests/arcade.js` to exercise the local records API with a test lap.
 
@@ -106,11 +132,13 @@ The handling model is tuned for time trials. Reference points include Brembo’s
 
 ## Circuit sources
 
+The [circuit survey](docs/circuit-survey.md) lists in-game road widths, left and right kerbs, race director notes and footage for all 25 real venues. At [Monaco](http://127.0.0.1:5187/?circuit=monaco&car=formula&weather=sunny), a missed braking point after the tunnel now takes you along the paved Nouvelle Chicane escape road. Slow down and steer back onto the harbour straight.
+
 The Formula 53 guide starts from visual reconstructions of Max Verstappen's qualifying onboards at 20 circuits, including the 2025 Abu Dhabi pole lap on the current Yas Marina layout. The [reference list and timestamped viewing notes](docs/racing-line-references.md) identify each lap, year and weather. These are corner-aligned approximations, not measured GPS traces: positions between sampled frames are inferred and kerb use is reduced to fit the game's road widths and wall clearance. Braking cues use the game's car, speed, gradient and available grip rather than the real lap's speed. The GT 27, fictional courses, Madrid and Las Vegas start from rubber-based paths. Each car and weather condition then gets its own line width, apex placement, corner speeds and braking calibration from clean simulation laps; the displayed line can therefore differ from the original onboard reconstruction.
 
-The Grand Prix tracks use smoothed outlines adapted from Tomislav Bacinger’s [F1 circuits dataset](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2) under the [MIT license](public/circuits-LICENSE.txt). Lap lengths follow the Formula 1 guides for [Monaco](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-circuit-de-monaco.vFsmfGHr6RWyLFtxi58wi) and [Monza](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-autodromo-nazionale-monza.51PKqBRlxNs0fzLWQzsnd0). The 2026 onboards, the [Monaco event map](https://api.fia.com/sites/default/files/dossier_media_2025_gb_-_bat2.pdf#page=9) and the [Monza grandstand map](https://www.monzanet.it/wp-content/uploads/2026/03/GP_F1_2026_LISTINO_PREZZI_3_2.pdf#page=1) guide the placement of landmarks, stands and runoff areas. Elevation, road widths and scenery are artistic approximations.
+The Grand Prix tracks use smoothed outlines adapted from Tomislav Bacinger’s [F1 circuits dataset](https://github.com/bacinger/f1-circuits/tree/fda4a2f74728fa033c81ba8d3b628966a4a095d2) under the [MIT license](public/circuits-LICENSE.txt). Lap lengths follow the Formula 1 guides for [Monaco](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-circuit-de-monaco.vFsmfGHr6RWyLFtxi58wi) and [Monza](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-autodromo-nazionale-monza.51PKqBRlxNs0fzLWQzsnd0). The 2026 onboards, the [Monaco event map](https://api.fia.com/sites/default/files/dossier_media_2025_gb_-_bat2.pdf#page=9) and the [Monza grandstand map](https://www.monzanet.it/wp-content/uploads/2026/03/GP_F1_2026_LISTINO_PREZZI_3_2.pdf#page=1) guide the placement of landmarks, stands and runoff areas. Road widths follow published dimensions where available, with estimated transitions between measured sections. Elevation, local geometry and scenery remain approximate.
 
-Chicago uses the [OpenStreetMap street course](https://www.openstreetmap.org/relation/16546690) scaled to [2.2 miles](https://www.nascarchicago.com/news/accordions/faqs-5/). The [map extract](public/maps/chicago.json) includes the centreline, shoreline, building bounds and landmark locations. Building profiles, road widths, elevation, racing lines and barriers are approximations guided by [onboard footage](https://www.nascar.com/videos/franchise/inside-the-race/take-a-lap-around-chicago-with-shane-van-gisbergen/). Rebuild the map with `python3 tools/import-chicago.py /path/to/cache`, the windows and signs with `node tools/chicago-art.js`, and the rubber deposits with `node tools/textures.js chicago`.
+Chicago uses the [OpenStreetMap street course](https://www.openstreetmap.org/relation/16546690) scaled to [2.2 miles](https://www.nascarchicago.com/news/accordions/faqs-5/). The [map extract](public/maps/chicago.json) includes the centreline, shoreline, building bounds and landmark locations. Road widths range from 27 to 70 feet using [reported NASCAR course dimensions](https://www.roadandtrack.com/news/a65079740/chicago-nascar-street-race-preparation/). Building profiles, elevation, racing lines and barriers are approximations guided by [onboard footage](https://www.nascar.com/videos/franchise/inside-the-race/take-a-lap-around-chicago-with-shane-van-gisbergen/). Rebuild the map with `python3 tools/import-chicago.py /path/to/cache`, the windows and signs with `node tools/chicago-art.js`, and the rubber deposits with `node tools/textures.js chicago`.
 
 The additional Grand Prix venues use [Copernicus DEM GLO-90](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) terrain via [Open-Meteo](https://open-meteo.com/en/docs/elevation-api) and [F1TrackViewer](https://github.com/Makakashan/F1TrackViewer/tree/10c0b6c5ac09cdbc2023c6485a4421d3c6e44af7), reprojected into local metres and shaped around the driving surface. See the [credits and licenses](public/circuits-LICENSE.txt). To rebuild Spa's source grids and rubber deposits, run `node tools/survey.js spa be-1925` and `node tools/textures.js spa`.
 

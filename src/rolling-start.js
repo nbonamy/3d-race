@@ -6,6 +6,24 @@ import { straightMode } from './tyres.js'
 import { getCar, wheelbase } from './vehicles.js'
 import { rsWing } from './dynamics.js'
 
+// The rally clock starts on GO even if the driver is slow to react.
+export function stageStart() {
+  return {
+    start: 0,
+    lineOffset: 0,
+    begin(race) { race.countdown = 3 },
+    advance(race, dt) {
+      const remaining = race.countdown - dt
+      race.countdown = remaining > 1e-9 ? remaining : 0
+      if (race.countdown) return 0
+      race.launch = null
+      race.rolling = false
+      race.started = true
+      return Math.max(0, -remaining)
+    },
+  }
+}
+
 // Only the untimed approach is automatic. This plan is discarded at the line.
 export function rollingStart(open, sunny, guide = createGuide(sunny)) {
   const position = (s) => point(s, guide.offset(s, open))
@@ -45,14 +63,20 @@ export function rollingStart(open, sunny, guide = createGuide(sunny)) {
       : Number(getCar(open).open && !race.braking && straightMode(next.speed ** 2, at(s).curve, at(s + 25).curve))
     race.steer = clamp(Math.atan(wheelbase(open) * race.turn / Math.max(1, next.speed)) / race.steeringLock, -1, 1)
     race.spin += next.speed * dt / 0.352
-    if (dt) race.ride.update(race, dt)
+    if (race.spec.rally) {
+      // Hand over the actual rally suspension, settled on the local slope.
+      race.rearSpin = race.spin
+      race.ride.sample(s, race.offset, race.heading, race.sunny)
+      race.ride.rates.height = next.speed * Math.sin(at(s).pitch)
+      for (const wheel of race.ride.wheels) wheel.speed = race.ride.rates.height
+    } else if (dt) race.ride.update(race, dt)
   }
   return {
     start,
     lineOffset: guide.offset(0, open),
     begin(race) {
       place(race, start)
-      race.ride = new Ride(open, start, race.offset, race.bodyHeading)
+      if (!race.spec.rally) race.ride = new Ride(open, start, race.offset, race.bodyHeading)
     },
     advance(race, dt) {
       const p = pose(race.s)

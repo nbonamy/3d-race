@@ -1,6 +1,6 @@
 import map from './barcelona.json' with { type: 'json' }
-import { event, scarlet, white, green, yellow, terrace, crane, videoWall } from '../gp.js'
-import { place, panel, ink, ivory, red, steel, ice, ribbon, sides } from '../raceway.js'
+import { edgeBands, event, scarlet, white, green, yellow, terrace, crane, videoWall } from '../gp.js'
+import { place, panel, ink, ivory, red, steel, ice, sides } from '../raceway.js'
 const cobalt = [0.016, 0.093, 0.43, 29],
   brick = [0.76, 0.054, 0.014, 8],
   emerald = [0.015, 0.181, 0.099, 8]
@@ -68,20 +68,7 @@ function landmarks(b) {
     [3176, 3304, 1],
     [4021, 4266, -1],
   ]) {
-    for (const [j, color] of [cobalt, scarlet, yellow, scarlet, yellow, scarlet, cobalt].entries()) {
-      const d = 9.91 + 0.45 * j
-      ribbon(
-        b,
-        [
-          [d * side, 0.019],
-          [(d + 0.45) * side, 0.019],
-        ],
-        color,
-        a,
-        end,
-        1.2,
-      )
-    }
+    edgeBands(b, a, end, side, [cobalt, scarlet, yellow, scarlet, yellow, scarlet, cobalt], 0.45, 1.65)
   }
   for (const [s, d] of [
     [309, -35],

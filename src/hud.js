@@ -1,7 +1,8 @@
+import { isOffTrack } from './track-limits.js'
 import { frameAt } from './records.js'
 import { brakeNow } from './guide.js'
 import { outline } from './selection.js'
-import { circuit, length, at, halfWidthAt } from './track.js'
+import { circuit, length, at, isOther, point } from './track.js'
 import { formatTime, gear, rpm } from './race.js'
 import { formatDelta } from './timing.js'
 
@@ -9,7 +10,9 @@ export const el = (id) => document.getElementById(id)
 let map
 export function setupMap() {
   el('map').setAttribute('viewBox', '0 0 680 795')
-  el('dot').setAttribute('r', circuit.stage ? 8 : 28)
+  el('dot').setAttribute('r', circuit.gravel ? 5 : circuit.stage ? 8 : 28)
+  el('ghostDot').setAttribute('r', circuit.gravel ? 4 : circuit.stage ? 7 : 24)
+  el('mapHeading').removeAttribute('transform')
   const result = outline(circuit)
   map = result.map
   const { path } = result
@@ -29,24 +32,29 @@ const ticks = Array.from({ length: 49 }, (_, i) => {
   el('ticks').append(bar)
   return bar
 })
-function label(id, value) {
-  if (el(id).textContent !== value) el(id).textContent = value
+let litTicks
+export function label(id, value) {
+  const node = el(id)
+  if (node.textContent !== value) node.textContent = value
 }
-function deltaTone(delta) {
-  return delta === null || Math.abs(delta) < 0.005 ? 'neutral' : delta < 0 ? 'ahead' : 'behind'
+function deltaTone(id, delta) {
+  const node = el(id)
+  const tone = delta === null || Math.abs(delta) < 0.005 ? 'neutral' : delta < 0 ? 'ahead' : 'behind'
+  if (node.dataset.tone !== tone) node.dataset.tone = tone
 }
-function timingHud(timing) {
-  el('lapTiming').hidden = !timing
+function timingHud(timing, practice) {
+  if (el('lapTiming').hidden !== !timing) el('lapTiming').hidden = !timing
   if (!timing) return
   label('liveDelta', formatDelta(timing.delta))
-  el('liveDelta').dataset.tone = deltaTone(timing.delta)
-  label('deltaLabel', timing.label)
-  label('sectorLabel', timing.lastLap ? 'Last lap sectors' : 'Sector splits')
+  deltaTone('liveDelta', timing.delta)
+  label('deltaLabel', circuit.gravel ? timing.label.replace('a lap', 'a stage').replace('best lap', 'best stage') : timing.label)
+  const previous = timing.completed?.practice ? 'Practice sectors' : circuit.gravel ? 'Stage sectors' : 'Last lap sectors'
+  label('sectorLabel', timing.lastLap ? previous : practice ? 'Practice · No records' : 'Sector splits')
   for (let i = 0; i < 3; i++) {
     const sector = timing.sectors[i]
     label('sectorTime' + i, sector ? formatTime(sector.time) : '—')
     label('sectorDelta' + i, sector ? formatDelta(sector.delta) : '—')
-    el('sector' + i).dataset.tone = deltaTone(sector?.delta ?? null)
+    deltaTone('sector' + i, sector?.delta ?? null)
     el('sector' + i).classList.toggle('active', timing.active === i)
   }
   if (timing.completed) {
@@ -56,13 +64,13 @@ function timingHud(timing) {
     ).join(' · '))
   } else label('finishSectors', '')
 }
-export function hud(race, brakeIn, frames, other, timing, throttle) {
-  timingHud(timing)
-  const ghost = other ? [other.s] : !race.rolling && frames && frameAt(frames, race.time * 1000)
-  el('ghostDot').setAttribute('visibility', ghost ? 'visible' : 'hidden')
+export function hud(race, brakeIn, frames, other, timing, throttle, driver = race) {
+  timingHud(timing, race.practice)
+  const ghost = other ? [other.s, other.offset] : !race.rolling && frames && frameAt(frames, race.time * 1000)
+  const visibility = ghost ? 'visible' : 'hidden'
+  if (el('ghostDot').getAttribute('visibility') !== visibility) el('ghostDot').setAttribute('visibility', visibility)
   if (ghost) {
-    const [x, y] = map(at(ghost[0]))
-    el('ghostDot').setAttribute('r', circuit.stage ? 7 : 24)
+    const [x, y] = map(isOther(circuit) ? at(ghost[0]) : point(ghost[0], ghost[1]))
     el('ghostDot').setAttribute('cx', x)
     el('ghostDot').setAttribute('cy', y)
   }
@@ -71,19 +79,28 @@ export function hud(race, brakeIn, frames, other, timing, throttle) {
   label('braking', !braking ? '' : now ? 'Brake' : 'Brake in ' + Math.ceil(brakeIn / 5) * 5 + ' m')
   el('braking').classList.toggle('now', now)
   const pos = at(race.s)
-  const [x, y] = map(pos)
-  if (circuit.stage) el('map').setAttribute('viewBox', [x - 95, y - 162, 190, 222].join(' '))
+  const [x, y] = map(isOther(circuit) ? pos : point(race.s, race.offset))
+  if (circuit.gravel) {
+    // Keep the road ahead in view as the stage winds east and west.
+    el('mapHeading').setAttribute('transform', 'rotate(' + (-pos.yaw * 180 / Math.PI) + ' ' + x + ' ' + y + ')')
+    el('map').setAttribute('viewBox', [x - 51, y - 86, 102, 119].join(' '))
+  } else if (circuit.stage) el('map').setAttribute('viewBox', [x - 95, y - 162, 190, 222].join(' '))
   el('dot').setAttribute('cx', x)
   el('dot').setAttribute('cy', y)
   el('done').setAttribute('stroke-dasharray', Math.max(0, race.s) + ' ' + length)
-  const n = Math.floor((rpm(race.speed, race.carId, throttle) * ticks.length) / race.spec.redline)
-  for (const [i, t] of ticks.entries()) {
-    const color = i > 40 ? '#ff5257' : i < n ? '#deff3d' : 'white'
-    if (t.getAttribute('stroke') !== color) t.setAttribute('stroke', color)
+  const n = Math.min(ticks.length, Math.max(0,
+    Math.floor((rpm(driver.speed, race.carId, throttle) * ticks.length) / race.spec.redline)))
+  // Only repaint bars that crossed the needle since the previous frame.
+  const start = litTicks === undefined ? 0 : Math.min(litTicks, n)
+  const end = litTicks === undefined ? ticks.length : Math.max(litTicks, n)
+  for (let i = start; i < end; i++) {
+    const t = ticks[i]
+    t.setAttribute('stroke', i > 40 ? '#ff5257' : i < n ? '#deff3d' : 'white')
     t.style.opacity = i < n ? 1 : 0.4
   }
-  label('speed', String(Math.round(Math.abs(race.speed) * 3.6)))
-  label('gear', String(gear(race.speed, race.carId)))
+  litTicks = n
+  label('speed', String(Math.round(Math.abs(driver.speed) * 3.6)))
+  label('gear', String(gear(driver.speed, race.carId)))
   label('time', formatTime(race.time))
   label('best', formatTime(race.best))
   if (circuit.stage) el('runProgress').value = race.s / length
@@ -93,14 +110,18 @@ export function hud(race, brakeIn, frames, other, timing, throttle) {
       circuit.stage ? Math.ceil(length - race.s) + ' M' : 'LAP ' + String(race.lap).padStart(2, '0'),
     )
   if (!other && (race.finished || race.newBest)) {
-    label('result', race.newBest ? 'New personal best' : 'Stage complete')
+    label('result', race.practice ? 'Practice complete' : race.newBest ? 'New personal best' : 'Stage complete')
     label('finishTime', formatTime(race.last))
     label('finishBest', race.newBest ? circuit.name : 'Best  ' + formatTime(race.best))
   }
   let notice = ''
-  if (race.last && !race.newBest && race.time < 4) notice = 'Lap  ' + formatTime(race.last)
+  if (race.last && !race.newBest && race.time < 4)
+    notice = (timing?.completed?.practice ? 'Practice  ' : 'Lap  ') + formatTime(race.last)
   else if (race.speed < -1) notice = 'Reverse'
-  else if (Math.abs(race.offset) > halfWidthAt(race.s) + 0.55) notice = 'Off track'
+  else if (isOffTrack(race)) notice = 'Off track'
+  const lever = driver.handbrake > 0.18
+  if (el('rallyStatus').hidden !== !lever) el('rallyStatus').hidden = !lever
+  if (lever) label('rallyStatus', 'Handbrake')
   label('notice', notice)
   document.body.classList.toggle('driving', race.started || race.rolling || !!other)
 }

@@ -1,11 +1,12 @@
-import { point } from '../../track.js'
+import { barrier, halfWidthAt, point } from '../../track.js'
 import { IcosahedronGeometry, EdgesGeometry } from 'three'
-import { event, scarlet, white, terrace, green, crane, videoWall } from '../gp.js'
+import { edgeBands, event, scarlet, white, terrace, green, crane, videoWall } from '../gp.js'
 import { place, sides, ink, steel, ivory, red, ribbon } from '../raceway.js'
 import { lakes, waterMaterials } from '../water.js'
 import map from './montreal.json' with { type: 'json' }
 
 const navy = [0.018, 0.09, 0.19, 8],
+  orange = [1, 0.245, 0.009, 29],
   concrete = [0.61, 0.62, 0.58, 0]
 function biosphere(b) {
   // Geodesic steel shell above Île Sainte-Hélène, across the channel.
@@ -37,6 +38,11 @@ function casino(b) {
 function landmarks(b) {
   biosphere(b)
   casino(b)
+  // Wide painted tarmac outside the hairpin, fading to the exit kerb.
+  edgeBands(b, 2840, 2960, -1, [[0.008, 0.314, 0.61, 29]], 10)
+  // The orange return line continues the outer row of the last apex
+  // kerb along the inside of the chicane bypass.
+  ribbon(b, [[-1.46, 0.018], [-1.25, 0.018]], orange, 4158, 4218, 1, (s) => -halfWidthAt(s))
   // The open bleachers almost encircle the hairpin.
   terrace(b, 2718, 2846, -1, 31, { roof: null, trim: red, rise: 11 })
   terrace(b, 2864, 2910, -1, 43, { roof: null, depth: 20, rise: 16, trim: navy })
@@ -55,21 +61,25 @@ function landmarks(b) {
     ribbon(
       b,
       [
-        [8.19, 0.03],
-        [8.19, 1.31],
-        [8.91, 1.31],
+        [-0.18, 0.03],
+        [-0.18, 1.31],
+        [0.54, 1.31],
       ],
       s % 12 === 8 ? ivory : red,
       s,
       s + 6,
       1,
+      (t) => barrier(t, 1),
     )
   }
   for (let a = 4136; a < 4232; a += 24) {
     b.patch(
       20,
       1,
-      (u, v) => point(a + 15 * (1 - u), 8.17, 0.06 + v * 1.192).toArray(),
+      (u, v) => {
+        const s = a + 15 * (1 - u)
+        return point(s, barrier(s, 1) - 0.2, 0.06 + v * 1.192).toArray()
+      },
       [1.65, 1.65, 1.65, 20],
     )
   }
@@ -99,6 +109,8 @@ export default event({
   colors: ['#df202b', '#ffffff', '#df202b'],
   kerbs: [scarlet, white],
   paint: green,
+  escapeSurface: [0.34, 0.135, 0.116, 0],
+  secondaryKerb: orange,
   verge: concrete,
   ...waterMaterials,
   water: (geo) => lakes(geo.water, -1.47, [0.115, 0.24, 0.257, 22]),

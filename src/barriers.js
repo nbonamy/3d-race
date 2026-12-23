@@ -1,10 +1,13 @@
-import { at, barrier, length, point, rail, narrowing } from './track.js'
+import { at, angle, barrier, length, point, verge, escapeAt } from './track.js'
 import { getCar } from './vehicles.js'
 
 // Work in metres along the current tangent and out towards the rail. The
 // nose, wings, mirrors and turned front tyres all extend beyond the axles.
 function footprint(open, yaw) {
   const car = getCar(open)
+  // The rally car can spin past 90°. Its rectangle is symmetric, so keep
+  // the tested edges ordered from the back of the road section to the front.
+  if (car.rally && Math.cos(yaw) < 0) yaw += Math.PI
   const front = car.performance ? car.length / 2 + 0.04 : car.open ? 2.8 : 2.34,
     rear = car.performance ? car.length / 2 + 0.04 : car.open ? 2.32 : 2.38,
     width = car.performance ? car.width / 2 + 0.12 : car.open ? 1.09 : 1.26
@@ -18,10 +21,11 @@ function footprint(open, yaw) {
     : [corner(-rear, -width), corner(-rear, width), corner(front, width)]
 }
 
-function contact(s, side, car) {
-  const p = at(s),
-    sin = Math.sin(p.yaw),
-    cos = Math.cos(p.yaw)
+function contact(s, side, car, escape) {
+  const edge = escape ? escape.edge(s) : 0
+  const p = edge ? point(s, side * edge) : at(s)
+  const axis = escape ? escape.direction(s) : p.yaw
+  const sin = Math.sin(axis), cos = Math.cos(axis)
   const step = length / Math.ceil(length / 1.5)
   const centre = Math.floor(s / step)
   function sample(i) {
@@ -65,22 +69,31 @@ function contact(s, side, car) {
       a = b
     }
   }
-  return { limit, yaw }
+  return { limit: limit + edge, yaw: yaw + (escape ? angle(axis - at(s).yaw) : 0) }
 }
 
 export function guardrail(race) {
   const side = Math.sign(race.offset),
     d = Math.abs(race.offset)
-  if (d < rail - narrowing(race.s) - 3.5) return
-  const bounds = () => contact(race.s, side, footprint(race.carId ?? race.open, side * race.bodyHeading))
+  if (d < verge(race.s) - 3.5) return
+  const lane = escapeAt(race.s, side)
+  const escape = lane && d > lane.edge(race.s) ? lane : null
+  const delta = escape ? angle(at(race.s).yaw - escape.direction(race.s)) : 0
+  const bounds = () =>
+    contact(race.s, side, footprint(race.carId ?? race.open, side * (race.bodyHeading + delta)), escape)
   const wall = bounds()
   if (d <= wall.limit) return
-  const into = side * race.speed * Math.sin(race.heading - wall.yaw)
+  const relative = race.heading - wall.yaw
+  const into = side * (race.speed * Math.sin(relative) + (race.sideSpeed ?? 0) * Math.cos(relative))
   if (into > 0) {
     const impulse = Math.min(1, into / 8)
     race.impact = Math.max(race.impact, impulse)
     race.speed *= 1 - 0.38 * impulse
     race.heading = wall.yaw - side * Math.sign(race.speed) * (0.04 + 0.08 * impulse)
+    if (race.spec?.rally) {
+      if (Math.cos(relative) < 0) race.heading = angle(2 * wall.yaw - race.heading + Math.PI)
+      race.sideSpeed = 0
+    }
     race.turn = 0
   }
   // Recheck after the nose turns away; the tail can swing into the rail.

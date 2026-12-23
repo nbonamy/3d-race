@@ -1,13 +1,15 @@
-import { circuits, circuit } from './track.js'
+import { circuits, circuit, isOther, rallyStages } from './track.js'
 import { formatTime } from './race.js'
-import { getCar, carId, vehicles } from './vehicles.js'
+import { getCar, carId, garage } from './vehicles.js'
 
 export const weatherName = (weather, track = circuit) =>
   track.night && weather === 'sunny' ? 'clear' : weather
 
+const weatherChoice = (value) => (value === 'rain' || value === 'random' ? value : 'sunny')
+
 export function resolveWeather(choice, draw = Math.random) {
   if (choice === 'random') return draw() < 0.5 ? 'sunny' : 'rain'
-  return choice === 'sunny' ? 'sunny' : 'rain'
+  return weatherChoice(choice)
 }
 export const recordKey = (id, open, weather = 'rain') =>
   weather === 'sunny'
@@ -63,21 +65,36 @@ export function updateCourse(weather) {
     '<i></i>' + circuit.name + '<span>' + km(circuit) + ' · ' + weatherName(weather) + '</span><b>⌄</b>'
 }
 
+// Sample the playable road, including the constructed finish ramp. Plot
+// relative relief, so this also works with a different stage elevation datum.
+function stageProfile(track) {
+  const heights = track.route.getSpacedPoints(240).map(p => p.y)
+  const low = Math.min(...heights), relief = Math.max(...heights) - low
+  const path = heights.map((h, i) => i + ',' + (35 - 33 * (h - low) / Math.max(1, relief)).toFixed(1)).join(' ')
+  return '<div class="stage-profile"><span>Elevation range</span><b>' + Math.round(relief) + ' m</b>' +
+    '<svg viewBox="0 0 240 39" preserveAspectRatio="none" aria-hidden="true">' +
+    '<polygon points="0,39 ' + path + ' 240,39"/><polyline points="' + path + '"/></svg></div>'
+}
+
 export function setupPicker(start, choose) {
   const dialog = document.querySelector('#picker')
   const form = document.querySelector('#setup')
   const back = document.querySelector('#cancelSetup')
   const carList = form.querySelector('#cars .options')
-  carList.replaceChildren(...vehicles.map((car) => {
+  carList.replaceChildren(...garage.map((car) => {
     const label = document.createElement('label')
     label.innerHTML = '<input type="radio" name="car" value="' + car.id + '"/><b>' + car.name + '</b><small>' + car.label + '</small>'
     return label
   }))
   const list = form.querySelector('#circuits .options')
   const maps = new Map()
+  const rally = { title: 'Rally', tracks: rallyStages }
+  const info = document.createElement('div')
+  info.id = 'rallyInfo'
   const groups = [
-    { title: 'F1', tracks: circuits.filter((c) => !['brume', 'alpine'].includes(c.id) && c.category !== 'other') },
-    { title: 'Others', tracks: circuits.filter((c) => ['brume', 'alpine'].includes(c.id) || c.category === 'other') },
+    { title: 'F1', tracks: circuits.filter((c) => !isOther(c)) },
+    { title: 'Others', tracks: circuits.filter(isOther) },
+    rally,
   ]
   const ordered = groups.flatMap((group) => group.tracks)
   const rows = new Map()
@@ -112,6 +129,7 @@ export function setupPicker(start, choose) {
     const tracks = document.createElement('div')
     tracks.className = 'circuit-tracks'
     section.append(tracks)
+    if (group === rally) section.append(info)
     list.append(section)
     for (const c of group.tracks) {
       const label = document.createElement('label')
@@ -143,7 +161,7 @@ export function setupPicker(start, choose) {
   }).observe(list)
   for (const arrow of form.querySelectorAll('[data-step]')) {
     arrow.onclick = () => {
-      const index = (selected() + Number(arrow.dataset.step) + circuits.length) % circuits.length
+      const index = (selected() + Number(arrow.dataset.step) + ordered.length) % ordered.length
       fields.circuit[index].click()
     }
   }
@@ -174,13 +192,30 @@ export function setupPicker(start, choose) {
       poster.style.backgroundImage = `url("./setup/${preview}.webp")`
       poster.classList.toggle('shuffle', value === 'random')
     }
-    form.querySelector('#attribution').hidden = !course.geography && !course.mapCredit
-    form.querySelector('#position').textContent = selected() + 1 + ' / ' + circuits.length
+    const credits = form.querySelector('#attribution')
+    const heightCredit = credits.querySelector('#heightCredit')
+    const osm = course.geography || course.mapCredit
+    credits.hidden = !osm && !course.heightCredit
+    credits.querySelector('a').hidden = !osm
+    heightCredit.hidden = !course.heightCredit
+    heightCredit.textContent = course.heightCredit ?? ''
+    form.querySelector('#position').textContent = selected() + 1 + ' / ' + ordered.length
+    if (course.gravel && info.dataset.stage !== track) {
+      info.dataset.stage = track
+      info.innerHTML = stageProfile(course) +
+        '<strong>' + course.country + ' · ' + course.surface + '</strong><span>Standing start · Pace notes</span>' +
+        '<span class="lever-tip"><kbd>Shift</kbd> Handbrake</span>'
+    }
+    if (course.gravel) info.querySelector('.lever-tip').hidden = !selectedCar.rally
+    if (carList.scrollHeight > carList.clientHeight) {
+      const row = carList.querySelector(':checked').parentElement
+      const top = row.getBoundingClientRect().top - carList.getBoundingClientRect().top
+      carList.scrollTop += Math.min(top, 0) + Math.max(0, top + row.offsetHeight - carList.clientHeight)
+    }
     if (dialog.open) reveal()
-    form.querySelector('#circuits h3').lastChild.textContent = course.stage
-      ? ' Downhill'
-      : ' Circuit'
-    form.querySelector('#circuits path').setAttribute('d', maps.get(track))
+    form.querySelector('#circuits h3').lastChild.textContent = course.gravel
+      ? ' Rally stage' : course.stage ? ' Downhill' : ' Circuit'
+    form.querySelector('#circuits .poster path').setAttribute('d', maps.get(track))
     const best =
       choice === 'random'
         ? Math.min(bestLap(track, selectedCar.id, 'sunny'), bestLap(track, selectedCar.id))
@@ -206,7 +241,7 @@ export function setupPicker(start, choose) {
     back.hidden = !cancel
     form.querySelector('#gameSelection').hidden = !!cancel || form.querySelector('#multiplayer').hidden
     fields.car.value = settings.car
-    fields.weather.value = ['sunny', 'rain', 'random'].includes(settings.weather) ? settings.weather : 'rain'
+    fields.weather.value = weatherChoice(settings.weather)
     fields.circuit.value = settings.circuit
     for (const field of form.querySelectorAll('fieldset')) field.disabled = spectating
     sync()

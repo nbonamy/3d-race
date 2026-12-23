@@ -1,5 +1,5 @@
 import { PlaneGeometry } from 'three'
-import { length, point, at, circuit, rail, barrier } from '../track.js'
+import { length, point, at, circuit, rail, barrier, escapeAt } from '../track.js'
 import { lettering, wrapLettering } from '../lettering.js'
 export const ink = [0.026, 0.036, 0.056, 8],
   steel = [0.28, 0.32, 0.37, 9],
@@ -126,7 +126,7 @@ export function markers(b) {
         place(
           b,
           s + 5 + k * 3,
-          side * (barrier(s + 5 + k * 3, side) + 0.04),
+          side * (barrier(s + 5 + k * 3, side) + (escapeAt(s + 6, side) ? 1.15 : 0.04)),
           () => {
             b.box(0, 1.48, 0, 0.86, 1.07, 0.08, ink)
             for (const sign of sides)

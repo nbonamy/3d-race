@@ -41,7 +41,7 @@ export class LapTiming {
     try {
       this.storage = storage ?? globalThis.localStorage
       const saved = JSON.parse(this.storage?.getItem(this.key) ?? 'null')
-      if (saved) this.setReference(checkedTrail(saved, saved.frames.at(-1)[0]))
+      if (saved) this.setReference(checkedTrail(saved, saved.frames.at(-1)[0], open))
     } catch { /* Missing, corrupt or unavailable storage starts without a reference. */ }
     this.reset()
   }

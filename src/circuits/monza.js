@@ -126,3 +126,31 @@ export default [
   [-34.02, 310.03],
   [-11.45, 92.73],
 ]
+
+// Start of flare, full width, end of trap, end of flare and wall offset.
+// The first part of the outside bed at Roggia is paved up to 1932 m.
+export const runoffs = [
+  [1, 649, 704, 748, 864, 24, 'gravel'],
+  [-1, 895, 1120, 1570, 1760, 26, 'gravel-edge'],
+  [-1, 1866, 1932, 1970, 2040, 23, 'gravel', 1932],
+  [-1, 2050, 2210, 2330, 2430, 35, 'gravel'],
+  [-1, 2440, 2570, 2650, 2790, 33, 'gravel'],
+  [1, 3550, 3635, 3650, 3700, 26, 'gravel'],
+  [-1, 3670, 3730, 3750, 3810, 24],
+  [1, 3790, 3880, 3980, 4130, 25, 'gravel'],
+  [-1, 4690, 4820, 5000, 5250, 40, 'gravel'],
+]
+
+// Limits of the two paved bypasses, measured on the same sections as the
+// barriers. The first rejoins the straight. The second curves back around
+// the gravel island, well before the outside wall converges at Lesmo.
+export function rettifilo(s, edge, across) {
+  return [Math.max(edge - 2, edge - across - 6), Math.max(edge, edge - across + 6)]
+}
+
+export function roggia(s, edge, across) {
+  const t = Math.max(0, Math.min(1, (s - 1874) / 42))
+  const turn = 1 - t * t * (3 - 2 * t)
+  const inner = Math.max(0, -across - 7) * turn
+  return [edge - 2 + inner, edge + inner + 8 + Math.min(5, inner)]
+}

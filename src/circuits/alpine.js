@@ -651,15 +651,20 @@ function slab(b, s, x, width, depth, height, y = 0) {
 }
 
 // Batch the verge as crossed cutouts from the lower right of the alpine atlas.
-export function vegetation(b, fir = false, tint = [0.64, 0.8, 0.82]) {
+export function vegetation(b, fir = false, tint = [0.64, 0.8, 0.82], broadleaf = false) {
+  let shrubs = 0
   const positions = [],
     indices = [],
     uv = []
   function plant(p, id, w, h) {
     const angle = b.random() * Math.PI
-    const left = fir ? cols[id] : 1544 + (id % 3) * 512
-    const top = fir ? 4 : id < 3 ? 216 : 500
-    const width = fir ? cols[id + 1] - left : 496
+    // Thin the undergrowth on Low. Consume the same random sample so all
+    // trees, rocks and subsequent scenery keep their original positions.
+    if (b.reduced && !fir && h < 1.6 && ++shrubs % 3 === 0) return
+    const left = broadleaf ? 3 + (id % 8) * 384 : fir ? cols[id] : 1544 + (id % 3) * 512
+    const top = broadleaf ? 3 + Math.floor(id / 8) * 384 : fir ? 4 : id < 3 ? 216 : 500
+    const width = broadleaf ? 378 : fir ? cols[id + 1] - left : 496
+    const height = broadleaf ? 378 : fir ? 760 : 260
     for (const a of [angle, angle + 1.57]) {
       const dx = Math.cos(a) * w * 0.5,
         dz = Math.sin(a) * w * 0.5
@@ -667,7 +672,7 @@ export function vegetation(b, fir = false, tint = [0.64, 0.8, 0.82]) {
       for (const side of sides) {
         for (const y of [0, 1]) {
           positions.push(p.x + side * dx, p.y + h * (y - 0.13), p.z + side * dz)
-          uv.push((left + ((side + 1) * width) / 2) / 3072, 1 - (top + (fir ? 760 : 260) * (1 - y)) / 1024)
+          uv.push((left + ((side + 1) * width) / 2) / 3072, 1 - (top + height * (1 - y)) / 1024)
         }
       }
       indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3)

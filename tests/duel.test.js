@@ -37,6 +37,31 @@ test('both lanes start together, including reaction time, and face the same way 
   assert.ok(Math.abs(host.me.time - 2) < 1e-8)
 })
 
+test('a steering tap between frames is replayed on the same ticks by both drivers', () => {
+  selectCircuit('monza')
+  const host = new Heat(true, 'amg-gt3', true)
+  const guest = new Heat(false, 'amg-gt3', true)
+  const reference = new Heat(false, 'amg-gt3', true)
+  // A 100 ms frame contains a 50 ms right tap, then a short left correction.
+  guest.step(12, 1, {
+    now: 1100, current: 0,
+    changes: [
+      { time: 1016, before: 0 },
+      { time: 1066, before: 1 },
+      { time: 1084, before: -1 },
+    ],
+  })
+  reference.step(2, 1, 0)
+  reference.step(8, 1, 1)
+  reference.step(10, 1, -1)
+  reference.step(12, 1, 0)
+  assert.deepEqual(guest.inputs(), reference.inputs())
+  host.step(12, 1, 0)
+  host.accept(guest.inputs())
+  assert.equal(host.other.turn, reference.me.turn)
+  assert.equal(host.other.offset, reference.me.offset)
+})
+
 test('the host consumes only valid, contiguous driver inputs once and never drives into the future', () => {
   selectCircuit('brume')
   const host = new Heat(true, false, false)

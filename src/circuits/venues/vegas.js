@@ -32,6 +32,7 @@ function sphere(b, rotors) {
   rotors.push(screen)
   b.cyl(x, 0.4, z, 66, 8.8, ink, 66, null, 80)
   for (const y of [1, 3]) b.cyl(x, y, z, 66.1, 0.38, violet, 66.1, null, 80)
+  b = b.motion ?? b
   b.movable(screen, () =>
     b.patch(
       120,
@@ -93,6 +94,7 @@ function ironwork(b, x, z) {
 }
 
 function fountains(b, water, rotors) {
+  b = b.motion ?? b
   // Water plumes anchored to the Bellagio lake, each pump with its own phase.
   for (let i = 0; i < 36; i++) {
     const x = -1127 + Math.sin(0.36 * i) * 12,
@@ -330,6 +332,7 @@ export default event({
   surfaces: [...waterMaterials.surfaces, { id: 23, texture: 'marquee', emission: 2.36 }],
   water: (geo) => lakes(geo.water, 8.65, [0.043, 0.193, 0.275, 22]),
   relief: 0.18,
+  meadow: false,
   ground: [0.083, 0.076, 0.109, 8],
   verge: [0.175, 0.155, 0.184, 8],
   apron: [0.119, 0.116, 0.14, 8],

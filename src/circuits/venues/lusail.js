@@ -2,7 +2,8 @@ import map from './lusail.json' with { type: 'json' }
 import { event, white, terrace, crane, videoWall } from '../gp.js'
 import { place, panel, ink, ivory, steel, ice, red, warm, sides, ribbon } from '../raceway.js'
 import { palm } from '../harbour.js'
-import { point, barrier, halfWidth, circuit } from '../../track.js'
+import { point, barrier, circuit } from '../../track.js'
+import { apronEdge } from '../../pavement.js'
 
 const wine = [0.27, 0.006, 0.052, 8],
   turquoise = [0.024, 0.51, 0.51, 29],
@@ -143,10 +144,11 @@ function runoffs(b) {
         n * 4,
         (u, v) => {
           const s = a + (end - a) * v
-          const width = Math.max(0, Math.min(11, barrier(s, side) - halfWidth - 1.42))
+          const edge = apronEdge(s, side)
+          const width = Math.max(0, Math.min(11, barrier(s, side) - edge - 0.3))
           const offset = u ? hi : lo
           const serration = offset === 0.69 ? 0.105 * Math.abs(2 * ((v * n) % 1) - 1) : 0
-          return point(s, side * (halfWidth + 1.123 + width * (offset - serration)), 0.018).toArray()
+          return point(s, side * (edge + width * (offset - serration)), 0.018).toArray()
         },
         mat,
       )
@@ -258,6 +260,7 @@ export default event({
   paint: turquoise,
   apron: turquoise,
   relief: 0.32,
+  meadow: false,
   ground: [0.412, 0.275, 0.178, 8],
   verge: [0.218, 0.17, 0.121, 8],
   stands: [

@@ -144,6 +144,9 @@ function buckingham(b, [x, z, width], rotors) {
         b.oval(0, 0.81, 33, 0.6, 0.3, 0.6, warm, null, 8)
       })
     }
+  })
+  b = b.motion ?? b
+  b.group(x, 0, z, 0, () => {
     for (let k = 0; k < 3; k++) {
       const jets = {
         position(time, mat) {
@@ -153,6 +156,8 @@ function buckingham(b, [x, z, width], rotors) {
       }
       rotors.push(jets)
       b.movable(jets, () => {
+        // Keep the central jet solid even when the spray drifts to either side.
+        if (k === 0) b.rod([0, 8, 0], [0, 46, 0], 0.39, water, 0.18, 8)
         for (let i = 0; i < 14; i++) {
           const a = b.random() * Math.PI * 2, h = 37 - k * 9 + b.random() * 2.8
           const endX = Math.cos(a) * (1.66 + k), endZ = Math.sin(a) * (1.66 + k)
@@ -312,6 +317,8 @@ export default event({
   forest(s, side, room, x, z) {
     if (x < -288 || x > 357 || z > 938 || z < -900) return 0
     if (Math.abs(z) < 78 || Math.abs(z - 300) < 21 || Math.abs(z + 290) < 16) return 0
+    // Keep the open view west along Balbo towards the Hilton.
+    if (x < -93 && Math.abs(z - 304) < 32) return 0
     if (Math.hypot(x - 143, z) < 117) return 0
     if (x > 198 && z > 811 && z < 925) return 0
     if (x > 306 && z > 315 && z < 775) return 0.017

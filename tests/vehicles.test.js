@@ -29,15 +29,37 @@ test('sports brake calipers follow steering and suspension without rotating with
     }
     race.steer=.3
     const steering=poses()
-    for(const w of car.wheels){
-      if(w.z<0)assert.notDeepEqual(steering.get(w.caliper).elements,spinning.get(w.caliper).elements)
-      else assert.deepEqual(steering.get(w.caliper).elements,spinning.get(w.caliper).elements)
+    for (const w of car.wheels) {
+      const turned = steering.get(w.caliper).elements, straight = spinning.get(w.caliper).elements
+      if (w.z < 0 || spec.id === 'gt3-rs') assert.notDeepEqual(turned, straight)
+      else assert.deepEqual(turned, straight)
     }
     const hidden=new Map()
     park({model:{updateTransform:(part,matrix)=>hidden.set(part,matrix.clone())}},car)
     for(const w of car.wheels)assert.equal(hidden.get(w.caliper).elements[13],-100)
   }
 })
+
+test('RS rear wheels and calipers steer opposite at low speed and together at high speed', () => {
+  selectCircuit('monza')
+  const car = vehicle('gt3-rs'), race = new Race(Infinity, car.carId, true)
+  race.steeringLock = 0.48
+  for (const steer of [-1, 1]) for (const kph of [40, 100]) {
+    race.steer = steer
+    race.speed = kph / 3.6
+    const poses = new Map(ghostParts(car, race).map(({ item, matrix }) => [item, matrix]))
+    const inverse = poses.get(car.body).clone().invert()
+    for (const w of car.wheels.filter((w) => w.z > 0)) {
+      for (const part of [w, w.caliper]) {
+        const m = inverse.clone().multiply(poses.get(part)).elements
+        const angle = Math.atan2(m[2], m[0]) * 180 / Math.PI
+        assert.equal(Math.sign(angle), kph < 50 ? -steer : steer)
+        assert.ok(Math.abs(angle) <= 2.001)
+      }
+    }
+  }
+})
+
 test('all five cars keep separate records and legacy saves remain compatible', () => {
   assert.equal(vehicles.length, 5)
   assert.equal(getCar(false).id, 'gt')

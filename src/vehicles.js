@@ -14,8 +14,10 @@ export const vehicles = [
       shifts: gearbox(7500, 0.349, 3.1, [36/12, 34/16, 30/18, 29/21, 29/24, 26/24]),
       torque: [[3600, 565], [4900, 633], [5400, 650], [6100, 630], [6850, 563], [7500, 498]],
       idle: 1450, launch: 4300, efficiency: 0.904, dragArea: 1.02,
-      traction: 9.42, grip: 15.4, brakes: 15.5, downforce: 425, wet: 0.24,
-      response: 10.5, yawResponse: 12.5, lineWidth: 0.98, spring: 18, roll: 0.00143, dive: 0.00156,
+      traction: 9.42, grip: 16, cornerDrag: 0.025, brakes: 15.5, downforce: 425, wet: 0.24,
+      frontLock: 29 * Math.PI / 180,
+      response: 14.5, yawResponse: 16, unwind: 7.5, steeringGain: [1.75, 1.4],
+      lineWidth: 0.98, spring: 18, roll: 0.00143, dive: 0.00156,
     },
   },
   {
@@ -28,8 +30,14 @@ export const vehicles = [
       shifts: gearbox(9000, 0.357, 4.27, [3.75, 2.38, 1.72, 1.34, 1.11, 0.96, 0.84]),
       torque: [[4000, 380], [5400, 432], [6300, 465], [7700, 450], [8500, 434], [9000, 389]],
       idle: 950, launch: 5100, efficiency: 0.812, dragArea: 0.88,
-      traction: 9.79, grip: 10.96, brakes: 11.23, downforce: 409, wet: 0.31,
-      response: 12, yawResponse: 13.5, lineWidth: 0.92, spring: 16.5, roll: 0.00192, dive: 0.00182,
+      // More mechanical grip in slow corners. A lower gain from downforce
+      // keeps the road tyres below the AMG's slicks in fast sweepers.
+      traction: 9.79, grip: 14.65, aeroGrip: 0.64, cornerDrag: 0.052,
+      brakes: 13.45, maxDecel: 2 * 9.81, downforce: 409,
+      wet: 0.31, wetBrakes: 0.525,
+      frontLock: 28.2 * Math.PI / 180,
+      response: 18.5, yawResponse: 20, unwind: 10.5, steeringGain: [1.7, 1.35],
+      lineWidth: 0.98, spring: 16.5, roll: 0.00192, dive: 0.00182,
     },
   },
   {
@@ -44,7 +52,9 @@ export const vehicles = [
       torque: [[3400, 644], [4800, 782], [6300, 787], [7350, 674], [8200, 600], [8500, 548]],
       idle: 2050, launch: 4150, efficiency: 0.933, dragArea: 0.87,
       traction: 11.68, grip: 16.18, brakes: 17.5, maxDecel: 3 * 9.81, downforce: 677, wet: 0.225,
-      response: 14, yawResponse: 15, lineWidth: 1.03, spring: 21, roll: 0.00094, dive: 0.00111,
+      frontLock: 30 * Math.PI / 180,
+      response: 15.5, yawResponse: 18, unwind: 7.5, steeringGain: [1.65, 1.2],
+      lineWidth: 1.03, spring: 21, roll: 0.00094, dive: 0.00111,
     },
   },
 ]
@@ -54,7 +64,25 @@ function gearbox(rpm, rollingRadius, finalDrive, ratios) {
   return [0, ...ratios.map((ratio) => shaftSpeed / ratio)]
 }
 
-const byId = new Map(vehicles.map((car) => [car.id, car]))
+// Gravel setup. Toyota publishes the minimum mass, power/torque floors,
+// wheelbase, damper travel and fifth-gear limit. Ratios and curve estimated
+// from the Finnish onboard. Include the crew in the FIA running weight.
+export const yaris = {
+  id: 'yaris', name: 'Toyota GR Yaris Rally1', label: 'Rally1 · AWD', open: false, rally: true,
+  axles: [-1.22, 1.41], tracks: [0.81, 0.81], radii: [0.326, 0.326], tyres: [0.215, 0.215],
+  length: 4.225, width: 1.875, height: 1.5, redline: 7800,
+  headlight: [0.623, 0.675, -1.84], tailLight: [0.675, 0.881, 1.83],
+  performance: {
+    mass: 1180, crew: 170, power: 280, top: 201 / 3.6, cylinders: 4, travel: 0.27,
+    shifts: [0, 76, 101, 128, 161, 201].map(kph => kph / 3.6),
+    torque: [[2400, 305], [3600, 428], [5100, 440], [6000, 435], [6850, 386], [7800, 319]],
+    idle: 1700, launch: 4200, efficiency: 0.882, dragArea: 1.11, downforce: 235, traction: 11.6,
+    grip: 10.1, brakes: 11.1, wet: 0.18, lineWidth: 0.84,
+  },
+}
+
+export const garage = [...vehicles, yaris]
+const byId = new Map(garage.map((car) => [car.id, car]))
 export function getCar(value = false) {
   const id = typeof value === 'string' ? value : typeof value === 'object' && value ? value.carId ?? value.id : value ? 'formula' : 'gt'
   return byId.get(id) ?? vehicles[0]

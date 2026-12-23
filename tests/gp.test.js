@@ -2,7 +2,7 @@ import { lakes } from '../src/circuits/water.js'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { circuits, selectCircuit, at, angle, barrier, halfWidthAt, length, point } from '../src/track.js'
+import { circuits, selectCircuit, at, angle, barrier, escapeAt, halfWidthAt, length, point } from '../src/track.js'
 import { outline } from '../src/selection.js'
 
 test('Spa climbs from Eau Rouge over the blind Raidillon crest before Kemmel', () => {
@@ -35,9 +35,9 @@ test('Red Bull Ring gains 65 metres including a 12 percent ramp to turn three', 
 test('Suzuka crosses the Degner exit on the back straight before 130R', () => {
   selectCircuit('suzuka')
   assert.equal(length, 5807)
-  let lower = point(2322),
+  const lower = point(2317),
     upper = point(4692)
-  assert.ok(Math.hypot(lower.x - upper.x, lower.z - upper.z) < 4)
+  assert.ok(Math.hypot(lower.x - upper.x, lower.z - upper.z) < 1)
   assert.ok(upper.y - lower.y > 8 && upper.y - lower.y < 12)
   assert.ok(at(2678).curve < -0.035 && at(4744).curve < -0.008)
 })
@@ -45,8 +45,11 @@ test('Suzuka crosses the Degner exit on the back straight before 130R', () => {
 test('Albert Park sweeps along the lake to the left-right at Turns 9 and 10', () => {
   selectCircuit('melbourne')
   assert.equal(length, 5278)
-  assert.ok(at(3307).curve < -0.009 && at(3413).curve > 0.01)
-  assert.ok(at(4098).curve > 0.04 && at(4617).curve < -0.04)
+  // The old Lakeside Drive chicane is gone. Keep this gentle sweep
+  // separate from the much tighter left-right further around the lake.
+  for (let s = 2510; s <= 2760; s++) assert.ok(Math.abs(at(s).curve) < 0.005)
+  assert.ok(at(3283).curve < -0.018 && at(3406).curve > 0.019)
+  assert.ok(at(4110).curve > 0.04 && at(4617).curve < -0.04)
 })
 
 test('Montréal pairs a 180 degree hairpin with the narrow Wall of Champions exit', () => {
@@ -154,6 +157,11 @@ test('Singapore runs anticlockwise from the pits, across Anderson Bridge to the 
     [-1, 1, -1, 1, -1, 1, -1, -1, 1, -1, 1, 1, -1],
   )
   assert.ok(at(2800).y > at(2917).y + 1 && at(3136).y > at(3496).y + 3)
+  // The northbound leg stays west of the Esplanade Bridge divider.
+  // It crosses towards the other carriageway before the right at Turn 14.
+  assert.ok(at(3150).x < -1114)
+  assert.ok(at(3370).yaw - at(3150).yaw > 0.12)
+  assert.ok(at(3465).curve > 0.041)
   assert.ok(Math.cos(at(3800).yaw - at(4115).yaw) > 0.996)
 })
 
@@ -275,8 +283,19 @@ for (const track of circuits.filter((c) => c.load)) {
       for (const sign of [-1, 1]) {
         const wall = barrier(s, sign)
         assert.ok(wall >= halfWidthAt(s) + 0.63, 'no verge at ' + s)
-        assert.ok(Math.abs(wall - barrier(s - 1, sign)) < 0.75, 'wall jumps at ' + s)
-        assert.ok(Math.max(sign * p.curve, sign * angle(q.yaw - p.yaw)) * wall < 0.91, 'wall folds at ' + s)
+        const lane = escapeAt(s, sign)
+        if (lane) {
+          // The escape runs on a different bearing. Measure the actual
+          // wall in that frame, and the kerb in the corner's own frame.
+          const step = point(s, sign * wall).sub(point(s - 1, sign * barrier(s - 1, sign)))
+          const yaw = lane.direction(s)
+          assert.ok(step.length() < 2.3, 'escape wall jumps at ' + s)
+          assert.ok(step.x * Math.sin(yaw) - step.z * Math.cos(yaw) > 0.1, 'escape folds at ' + s)
+        } else {
+          assert.ok(Math.abs(wall - barrier(s - 1, sign)) < 0.75, 'wall jumps at ' + s)
+        }
+        const normal = lane ? Math.min(wall, lane.edge(s)) : wall
+        assert.ok(Math.max(sign * p.curve, sign * angle(q.yaw - p.yaw)) * normal < 0.91, 'wall folds at ' + s)
       }
     }
   })

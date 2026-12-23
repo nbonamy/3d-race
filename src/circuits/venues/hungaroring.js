@@ -1,6 +1,6 @@
 import map from './hungaroring.json' with { type: 'json' }
-import { event, scarlet, white, green, terrace, crane, videoWall } from '../gp.js'
-import { place, panel, ink, ivory, red, steel, ice, ribbon } from '../raceway.js'
+import { edgeBands, event, scarlet, white, green, terrace, crane, videoWall } from '../gp.js'
+import { place, panel, ink, ivory, red, steel, ice } from '../raceway.js'
 
 const emerald = [0.012, 0.179, 0.096, 8],
   graphite = [0.057, 0.069, 0.081, 8]
@@ -46,20 +46,7 @@ function landmarks(b) {
     [3187, 3310, -1],
     [3659, 3859, -1],
   ]) {
-    for (const [n, c] of [scarlet, white, green].entries()) {
-      const d = 9.14 + n * 0.94
-      ribbon(
-        b,
-        [
-          [d * side, 0.019],
-          [(d + 0.94) * side, 0.019],
-        ],
-        c,
-        a,
-        end,
-        1.5,
-      )
-    }
+    edgeBands(b, a, end, side, [scarlet, white, green], 0.94, 1.72)
   }
   for (const [s, d] of [
     [170, -65],

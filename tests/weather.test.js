@@ -6,6 +6,11 @@ import { world } from '../src/world.js'
 import { createGuide } from '../src/guide.js'
 import { selectCircuit } from '../src/track.js'
 
+test('new races default to sunny for missing or unknown weather', () => {
+  for (const choice of [undefined, null, '', 'unknown'])
+    assert.equal(resolveWeather(choice, () => assert.fail()), 'sunny')
+})
+
 test('random draws once and explicit weather is deterministic', () => {
   assert.equal(
     resolveWeather('random', () => 0),

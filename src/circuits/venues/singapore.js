@@ -5,7 +5,7 @@ import { lakes, waterMaterials } from '../water.js'
 import { tower, skyline } from '../city.js'
 import { palm } from '../harbour.js'
 import { observationWheel } from '../wheel.js'
-import { point } from '../../track.js'
+import { barrier, point } from '../../track.js'
 
 const teal = [0.006, 0.225, 0.161, 8],
   indigo = [0.041, 0.039, 0.181, 8],
@@ -71,8 +71,8 @@ const bay = [
 function anderson(b) {
   const begin = 2756,
     end = 2826
-  // Three steel trusses carry two parallel lanes. The race uses the western one.
-  for (const x of [-21.8, -7.8, 7.8]) {
+  // Three steel trusses carry two parallel lanes. Since 2015 the race uses the left span.
+  for (const x of [-7.8, 7.8, 21.8]) {
     const arch = (t) => 5.96 + 7.5 * Math.sin(Math.PI * t)
     const pt = (t, h) => point(begin + (end - begin) * t, x, h).toArray()
     for (let i = 0; i < 20; i++) {
@@ -101,7 +101,7 @@ function anderson(b) {
   for (const s of [begin, end]) {
     for (const [cx, r] of [
       [0, 7.84],
-      [-14.8, 7.1],
+      [14.8, 7.1],
     ])
       place(b, s, cx, () => {
         b.box(0, 7.12, 0, r * 2, 0.68, 1.96, stone)
@@ -122,17 +122,17 @@ function anderson(b) {
   for (let s = 2764; s < 2826; s += 9) {
     const y = 5.8 + 7.4 * Math.sin((Math.PI * (s - begin)) / (end - begin))
     place(b, s, 0, () => {
-      b.box(-7, y, 0, 29.3, 0.24, 0.31, ivory)
+      b.box(7, y, 0, 29.3, 0.24, 0.31, ivory)
       b.box(0, y - 0.18, 0, 6.6, 0.15, 0.38, warm)
     })
   }
   ribbon(
     b,
     [
-      [-22, -0.1],
-      [8, -0.1],
-      [8, -1.34],
-      [-22, -1.34],
+      [-8, -0.1],
+      [22, -0.1],
+      [22, -1.34],
+      [-8, -1.34],
     ],
     ink,
     2751,
@@ -216,13 +216,14 @@ function sands(b) {
 }
 
 function lightTruss(b, start, end, side) {
-  const pt = (s, y) => point(s, side * 6.79, y).toArray()
+  const offset = (s) => side * (barrier(s, side) - 0.34)
+  const pt = (s, y) => point(s, offset(s), y).toArray()
   for (let s = start; s < end; s += 4) {
     const d = Math.min(end, s + 4)
     for (const h of [9.44, 10]) b.rod(pt(s, h), pt(d, h), 0.062, ivory, 0.062, 5)
     b.rod(pt(s, 9.44), pt((s + d) / 2, 10), 0.046, steel, 0.046, 4)
     b.rod(pt((s + d) / 2, 10), pt(d, 9.44), 0.046, steel, 0.046, 4)
-    place(b, s, side * 6.79, () => {
+    place(b, s, offset(s), () => {
       b.box(0, 9.27, 0, 0.68, 0.32, 1.42, ink)
       b.box(-side * 0.076, 9.09, 0, 0.64, 0.12, 1.33, [3.2, 3.55, 3.73, 5], 0, [0, 0, -0.55 * side])
       if ((s - start) % 20 === 0) {
@@ -238,7 +239,8 @@ function landmarks(b, land, sunny, rotors, water, geo) {
     [-86, 182, 1],
     [917, 1565, -1],
     [2146, 2450, 1],
-    [3007, 3375, -1],
+    [2960, 3240, -1],
+    [3241, 3436, 1],
     [3736, 4116, 1],
     [4335, 4503, -1],
   ])
@@ -355,7 +357,6 @@ function landmarks(b, land, sunny, rotors, water, geo) {
     [398, 39, -0.6],
     [1593, -19, 0.71],
     [2325, 27, -0.67],
-    [3198, -29, 0.72],
     [4109, 25, -0.68],
     [4529, 37, -0.7],
   ])
@@ -371,10 +372,13 @@ export default event({
   colors: ['#dc204a', '#ffffff', '#e50d36'],
   kerbs: [scarlet, white],
   paint: blue,
+  secondaryKerb: [1, 0.245, 0.009, 29],
+  escapeLine: [1, 0.245, 0.009, 29],
   ...waterMaterials,
   water: () => lakes([{ points: bay }], -3.23, [0.021, 0.123, 0.208, 22]),
   sun: () => [-0.43, 0.93, -0.28],
   relief: 0.02,
+  meadow: false,
   ground: [0.116, 0.135, 0.151, 8],
   verge: [0.195, 0.191, 0.197, 8],
   apron: [0.14, 0.143, 0.152, 8],
@@ -398,7 +402,6 @@ export default event({
     [2151, -1, 8, false, 15],
     [2310, -1, 10, false, 16],
     [2586, 1, 6, false, 18],
-    [3173, -1, 12, false, 13],
     [4304, 1, 7, false, 24],
     [4418, 1, 9, false, 19],
     [4649, 1, 8, false, 28],
@@ -414,8 +417,6 @@ export default event({
     [2049],
     [2291],
     [2596],
-    [3051],
-    [3362],
     [3640],
     [4059],
     [4521],
@@ -426,7 +427,6 @@ export default event({
     [1410, 'RAINLINE'],
     [1931, 'KESTREL'],
     [2453, 'RAINLINE'],
-    [3274, 'KESTREL'],
     [3833, 'RAINLINE'],
     [4385, 'KESTREL'],
   ],
@@ -447,10 +447,9 @@ export default event({
     [2156, 2407, -1, teal],
     [2243, 2418, 1, ink, 'KESTREL'],
     [2482, 2676, 1, red],
-    [2844, 3010, 1, indigo],
-    [3070, 3339, -1, teal],
-    [3119, 3294, 1, red],
-    [3393, 3589, -1, ink, 'KESTREL'],
+    [2872, 3242, 1, teal],
+    [3210, 3452, -1, [0.026, 0.4, 0.64, 8]],
+    [3462, 3700, -1, red, 'KESTREL'],
     [3654, 3911, 1, indigo],
     [3815, 4077, -1, teal],
     [4118, 4241, -1, red],

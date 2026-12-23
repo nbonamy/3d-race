@@ -1,5 +1,6 @@
+import { barrier } from '../../track.js'
 import map from './interlagos.json' with { type: 'json' }
-import { event, terrace, green, white, yellow, crane, videoWall } from '../gp.js'
+import { edgeBands, event, terrace, green, white, yellow, crane, videoWall } from '../gp.js'
 import { place, panel, ink, ivory, steel, ice, ribbon } from '../raceway.js'
 import { lakes, waterMaterials } from '../water.js'
 import { towers } from '../city.js'
@@ -56,17 +57,18 @@ function landmarks(b, land) {
   ribbon(
     b,
     [
-      [-12.6, 0.02],
-      [-13.65, 0.02],
-      [-13.65, -22],
+      [0.4, 0.02],
+      [-0.65, 0.02],
+      [-0.65, -22],
     ],
     [0.36, 0.354, 0.31, 0],
     3570,
     4018,
     1.64,
+    (s) => -barrier(s, -1),
   )
   for (let s = 3571; s < 4018; s += 7)
-    place(b, s, -13.68, () => {
+    place(b, s, -barrier(s, -1) - 0.68, () => {
       b.box(0, -10.28, 0, 0.51, 20.52, 0.42, steel)
     })
   // Adjacent coloured bands make the downhill entry legible in the rain.
@@ -79,20 +81,7 @@ function landmarks(b, land) {
     [2626, 2762, -1],
     [3177, 3356, 1],
   ]) {
-    for (const [n, c] of [green, yellow, white, green].entries()) {
-      const d = 9.94 + n * 0.62
-      ribbon(
-        b,
-        [
-          [d * side, 0.02],
-          [(d + 0.62) * side, 0.02],
-        ],
-        c,
-        a,
-        end,
-        1.5,
-      )
-    }
+    edgeBands(b, a, end, side, [green, yellow, white, green], 0.62, 1.72)
   }
   // The urban fringe is dense beyond the grandstands. Preserve the open bowl.
   towers(b, land, -257, -208, 156, 1172, 43, 78)
@@ -128,7 +117,7 @@ export default event({
   colors: ['#12904d', '#ffdc25', '#18379e'],
   relief: 0.88,
   ground: [0.96, 0.965, 0.58, 21],
-  kerbs: [green, yellow, white],
+  kerbs: [green, yellow, [0.025, 0.097, 0.46, 29], yellow],
   paint: green,
   ...waterMaterials,
   water: (geo) => lakes(geo.water, -44.1, [0.13, 0.28, 0.26, 22]),

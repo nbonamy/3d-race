@@ -1,4 +1,4 @@
-import { shelter } from './track.js'
+import { circuit, shelter } from './track.js'
 import { rpm } from './race.js'
 import { motorEngaged } from './dynamics.js'
 
@@ -12,6 +12,13 @@ export function engineNote(race, throttle) {
     return { frequencies: [hz, hz * 2.01, hz * 3, hz * 6.03], gains: [0.36, 0.18, 0.17, 0.045], cutoff: 990 }
   }
   const fire = (revs * setup.cylinders) / 120
+  if (race.spec.rally) {
+    return {
+      frequencies: [fire / 2, fire, fire * 2.013, fire * 4],
+      gains: [.261, .397, .116, throttle > 0 ? .074 : .035],
+      cutoff: 710 + revs * .205,
+    }
+  }
   if (setup.cylinders === 8) {
     return {
       frequencies: [fire * 0.375, fire * 0.625, fire, fire * 2],
@@ -67,6 +74,43 @@ export function createKerbSound(ctx, output) {
   }
 }
 
+// Gravel strikes under the floor and a separate, low landing thump.
+// Keep the engine audible during flight while tyre noise drops away.
+function gravelAudio(ctx, output) {
+  const grit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+  const data = grit.getChannelData(0)
+  for (let k = 0; k < 136; k++) {
+    const start = Math.floor(Math.random() * (data.length - 360))
+    const f = .039 + Math.random() * .176
+    const a = Math.random() ** 2 * .362
+    for (let j = 0; j < 360; j++) data[start + j] += a * Math.sin(j * f) * Math.exp(-j * .013)
+  }
+  const source = ctx.createBufferSource(), gain = ctx.createGain()
+  source.buffer = grit
+  source.loop = true
+  gain.gain.value = 0
+  source.connect(gain).connect(output)
+  source.start()
+  let previous = 0
+  return (race, speed) => {
+    const amount = circuit.gravel && !race.ride.airborne ? Math.min(1, speed / 14) * (.59 + (race.skid ?? 0)) : 0
+    source.playbackRate.setTargetAtTime(.62 + speed * .023, ctx.currentTime, .052)
+    gain.gain.setTargetAtTime(amount, ctx.currentTime, .024)
+    const impact = circuit.gravel ? race.ride.landing ?? 0 : 0
+    if (impact > previous + .11) {
+      const knock = ctx.createOscillator(), envelope = ctx.createGain(), now = ctx.currentTime
+      knock.frequency.setValueAtTime(116, now)
+      knock.frequency.exponentialRampToValueAtTime(37, now + .16)
+      envelope.gain.setValueAtTime(impact * .66, now)
+      envelope.gain.exponentialRampToValueAtTime(.001, now + .221)
+      knock.connect(envelope).connect(output)
+      knock.start()
+      knock.stop(now + .226)
+    }
+    previous = impact
+  }
+}
+
 // Cross-fade firing harmonics, intake growl and filtered tyre noise.
 export function createSound() {
   const ctx = new AudioContext()
@@ -101,7 +145,7 @@ export function createSound() {
   road.connect(filter).connect(hiss).connect(master)
   road.start()
   const kerbs = createKerbSound(ctx, master)
-  let rival
+  let rival, gravel
   return (race, gas, enabled, other) => {
     const set = (p, v) => p.setTargetAtTime(v, ctx.currentTime, 0.045)
     const cover = shelter(race.s)
@@ -138,6 +182,15 @@ export function createSound() {
     }
     const speed = Math.abs(race.speed)
     kerbs(speed, race.ride.kerbs)
+    if (circuit.gravel) gravel ??= gravelAudio(ctx, master)
+    gravel?.(race, speed)
+    if (circuit.gravel) {
+      const skid = race.skid ?? 0
+      set(filter.frequency, 410 + speed * 29 + skid * 1250)
+      const gravelHiss = Math.min(1, speed / 9) * (.041 + speed * .0019 + .144 * skid)
+      set(hiss.gain, (race.ride.airborne ? 0 : gravelHiss) + race.impact * .63)
+      return
+    }
     set(filter.frequency, 900 + speed * 24)
     set(
       hiss.gain,

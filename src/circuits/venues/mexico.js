@@ -1,7 +1,7 @@
 import { PlaneGeometry } from 'three'
 import map from './mexico.json' with { type: 'json' }
-import { event, scarlet, green, white, terrace, crane, videoWall } from '../gp.js'
-import { place, panel, ink, ivory, red, steel, ice, ribbon } from '../raceway.js'
+import { edgeBands, event, scarlet, green, white, yellow, terrace, crane, videoWall } from '../gp.js'
+import { place, panel, ink, ivory, red, steel, ice } from '../raceway.js'
 import { towers } from '../city.js'
 const verde = [0.009, 0.187, 0.134, 8],
   copper = [0.58, 0.116, 0.018, 8]
@@ -86,6 +86,7 @@ function bowl(b, p) {
 }
 
 function landmarks(b, land, sunny, rotors, water, geography) {
+  edgeBands(b, 2756, 2791, -1, [[1, 0.66, 0.018, 29]], 0.19)
   for (const { points } of geography.buildings) bowl(b, points)
   // The podium and screen occupy the former stage end, beside the inlet.
   place(b, 3716, 27, () => {
@@ -95,7 +96,7 @@ function landmarks(b, land, sunny, rotors, water, geography) {
     for (let i = -3; i <= 3; i++) b.box(-5.68, 4, i * 8, 0.58, 9, 0.46, steel)
   })
   videoWall(b, 3716, 19, -Math.PI / 2)
-  videoWall(b, 3743, 16, -0.52)
+  videoWall(b, 3743, 18.5, -0.52)
   for (const [s, d] of [
     [1177, -48],
     [1586, 52],
@@ -119,19 +120,7 @@ function landmarks(b, land, sunny, rotors, water, geography) {
     [3509, 3626, -1],
     [4004, 4122, -1],
   ]) {
-    for (const [j, m] of [green, white, scarlet].entries()) {
-      const x = 9.14 + j * 0.96
-      ribbon(
-        b,
-        [
-          [x * side, 0.02],
-          [(x + 0.96) * side, 0.02],
-        ],
-        m,
-        a,
-        end,
-      )
-    }
+    edgeBands(b, a, end, side, [green, white, scarlet], 0.96, 1.72)
   }
 }
 
@@ -143,6 +132,7 @@ export default event({
   colors: ['#006845', '#fff', '#cd1831'],
   kerbs: [scarlet, white],
   paint: green,
+  escapeLine: yellow,
   ground: [1.32, 0.94, 0.46, 21],
   relief: 0.04,
   sky: 'brume',

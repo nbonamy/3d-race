@@ -1,8 +1,8 @@
-import { at, angle, bankAssist, circuit, halfWidthAt, length, point } from './track.js'
-import { carGrip, carBrakes, carThrust, carResistance, rsWing } from './dynamics.js'
+import { at, angle, bankForces, circuit, halfWidthAt, length, point } from './track.js'
+import { carGrip, carBrakes, carThrust, carResistance, cornerDrag, rsWing } from './dynamics.js'
 import { film, brakingTurnShare } from './tyres.js'
 
-function racingPath(car, baseline, wrap) {
+export function racingPath(car, baseline, wrap) {
   const edge = Float32Array.from(baseline, (_, i) =>
     Math.max(0, (halfWidthAt(i) - car.width / 2 - 0.86) * car.performance.lineWidth))
   const path = Float32Array.from(baseline, (x, i) => Math.max(-edge[i], Math.min(edge[i], x)))
@@ -14,7 +14,9 @@ function racingPath(car, baseline, wrap) {
   const nz = Float64Array.from(road, (p) => Math.sin(p.yaw))
   const x = Float64Array.from(path, (d, i) => road[i].x + d * nx[i])
   const z = Float64Array.from(path, (d, i) => road[i].z + d * nz[i])
-  for (const step of [28, 14, 7, 3, 1]) {
+  // Give the RS a longer run into the apex so it can turn in on one arc.
+  const steps = car.id === 'gt3-rs' ? [42, 21, 11, 6, 3, 1] : [28, 14, 7, 3, 1]
+  for (const step of steps) {
     // Alternate sweep direction to avoid favouring corner entry or exit.
     for (let pass = 0; pass < 6; pass++) {
       for (let n = 0; n < length; n++) {
@@ -42,22 +44,34 @@ export function createCarGuide(car, sunny, baseline) {
   }
   const points = Array.from(path, (x, i) => point(i, x))
   const distances = Float32Array.from(points, (p, i) => Math.max(0.1, p.distanceTo(points[wrap(i + 1)])))
+  // The RS can change direction quickly. Average out short kinks in its
+  // path and leave less unused grip at low-speed apexes.
+  const rs = car.id === 'gt3-rs'
+  const span = rs ? 14 : 6
+  const tightTurnReserve = rs ? 0.06 : 0.18
   const curves = Float32Array.from(points, (p, i) => {
-    const span = 6
     const a = points[wrap(i - span)], b = points[wrap(i + span)]
     const incoming = Math.atan2(p.x - a.x, a.z - p.z)
     const outgoing = Math.atan2(b.x - p.x, p.z - b.z)
-    return 2 * Math.abs(angle(outgoing - incoming)) / Math.max(0.1, p.distanceTo(a) + p.distanceTo(b))
+    return 2 * angle(outgoing - incoming) / Math.max(0.1, p.distanceTo(a) + p.distanceTo(b))
   })
+  // Use the direction of the driven line, which can differ from the
+  // centreline as the car crosses the banking on entry and exit.
+  const banks = circuit.banks && Array.from(path, (x, i) => bankForces(i, x))
+  function tyreDemand(i, lateral) {
+    const bank = banks?.[i]
+    return Math.abs(bank ? lateral * bank.projection - bank.gravity : lateral)
+  }
   const grade = Float32Array.from({ length }, (_, i) => 9.81 * Math.sin(at(i).pitch))
   const water = Float32Array.from(path, (x, i) => sunny ? 0 : film(i, x, car.tracks[0]))
-  const active = car.id === 'gt3-rs'
   const maxTurnShare = brakingTurnShare(car.open)
   function braking(v2, i) {
-    const wing = active ? rsWing(Math.sqrt(v2), -1, 0) : 0
+    const wing = rs ? rsWing(Math.sqrt(v2), -1, 0) : 0
     // Turning consumes tyre grip, while drag still acts at full lock.
-    const load = Math.min(maxTurnShare, curves[i] * v2 / carGrip(car, v2, water[i], wing))
-    return carBrakes(car, v2, water[i], wing) * Math.sqrt(1 - load ** 2) + carResistance(car, v2, wing, water[i])
+    const grip = carGrip(car, v2, water[i], wing)
+    const load = Math.min(maxTurnShare, tyreDemand(i, curves[i] * v2) / grip)
+    const brakes = carBrakes(car, v2, water[i], wing) * Math.sqrt(1 - load ** 2)
+    return cornerDrag(car, grip, load) + brakes + carResistance(car, v2, wing, water[i])
   }
   // Back-propagate the speed permitted at the apex. Downforce depends on
   // speed, so solve for the intersection of lateral demand and available grip.
@@ -66,13 +80,18 @@ export function createCarGuide(car, sunny, baseline) {
   for (let s = circuit.stage ? length - 1 : length + 500; s >= 0; s--) {
     const i = s % length
     let k = 0
-    for (let j = 0; j < 8; j++) k = Math.max(k, curves[wrap(i + j)])
-    const assist = bankAssist(i, path[i], at(i).curve)
-    const reserve = 0.935 - 0.18 * Math.min(1, k * 52)
+    for (let j = 0; j < 8; j++) {
+      const curve = curves[wrap(i + j)]
+      if (Math.abs(curve) > Math.abs(k)) k = curve
+    }
+    const bank = banks?.[i]
+    const assist = bank ? bank.gravity * Math.sign(k) : 0
+    const reserve = 0.935 - tightTurnReserve * Math.min(1, Math.abs(k) * 52)
+    const demand = Math.abs(k) * (bank?.projection ?? 1)
     let lo = 0, hi = max
     for (let j = 0; j < 13; j++) {
       const v2 = (lo + hi) / 2
-      if (k * v2 > reserve * (carGrip(car, v2, water[i]) + assist)) hi = v2
+      if (demand * v2 > reserve * (carGrip(car, v2, water[i]) + assist)) hi = v2
       else lo = v2
     }
     const decel = braking(next, i) * 0.92
@@ -82,10 +101,11 @@ export function createCarGuide(car, sunny, baseline) {
   const speeds = new Float32Array(length), runup = new Float32Array(49)
   function accelerate(v2, i, ds) {
     const v = Math.sqrt(v2), demand = curves[i] * v2
-    const wing = active ? rsWing(v, 1, demand) : 0
-    const grip = carGrip(car, v2, water[i], wing), load = Math.min(1, demand / grip)
+    const wing = rs ? rsWing(v, 1, demand) : 0
+    const grip = carGrip(car, v2, water[i], wing), load = Math.min(1, tyreDemand(i, demand) / grip)
     const power = Math.min(carThrust(car, v, water[i]), grip * Math.sqrt(1 - load ** 2))
-    return Math.max(0, v2 + 2 * ds * (power - carResistance(car, v2, wing, water[i]) - grade[i]))
+    const drive = power - cornerDrag(car, grip, load)
+    return Math.max(0, v2 + 2 * ds * (drive - carResistance(car, v2, wing, water[i]) - grade[i]))
   }
   let start = 0
   for (let i = 1; i < length; i++) if (limit[i] < limit[start]) start = i

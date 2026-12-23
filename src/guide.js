@@ -6,6 +6,7 @@ import { racingLine, roadHeight } from './pavement.js'
 import { lateralGrip, brakingGrip, straightMode, film } from './tyres.js'
 import { gtBrakes, thrust, topSpeed, gripFactor, resistance } from './race.js'
 import { getCar } from './vehicles.js'
+import { stageGuide } from './rally/guide.js'
 import { createCarGuide } from './car-guide.js'
 
 export const cue = { go: 0, prepare: 1, brake: 2 }
@@ -13,6 +14,26 @@ const horizon = 160
 export const brakeNow = (speed, distance) => speed > 4 && distance <= speed * 0.24
 
 export function createGuide(sunny = false, overrides) {
+  if (!circuit.gravel) return roadGuide(sunny, overrides)
+  // The rally profile models Rally1's loose-surface tyre forces. Other
+  // cars keep the same guide inputs as their own driving model.
+  let rally, road, current
+  const profile = car => car === undefined || getCar(car).rally
+    ? rally ??= stageGuide(sunny, cue, horizon)
+    : road ??= roadGuide(sunny, overrides)
+  return {
+    offset: (s, car) => profile(car).offset(s, car),
+    speed: (s, car) => profile(car).speed(s, car),
+    target: (s) => profile().target(s),
+    predict(s, v, car, brakeEntry = 0) {
+      current = profile(car)
+      return current.predict(s, v, car, brakeEntry)
+    },
+    state: (d) => (current ?? profile()).state(d),
+  }
+}
+
+function roadGuide(sunny, overrides) {
   const tuning = overrides ?? lapTuning[circuit.id]?.[sunny ? 'dry' : 'wet'] ?? []
   const wrap = (s) =>
     circuit.stage ? Math.min(length - 1, Math.max(0, s)) : ((s % length) + length) % length

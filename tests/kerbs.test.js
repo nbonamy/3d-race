@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { selectCircuit, halfWidth } from '../src/track.js'
+import { selectCircuit, halfWidthAt } from '../src/track.js'
 import { Ride } from '../src/ride.js'
 import { kerbContact } from '../src/pavement.js'
 
@@ -11,6 +11,7 @@ for (const [id, s, side] of [
 ]) {
   test(id + ' rumble follows the wheels on the striped side only', () => {
     selectCircuit(id)
+    const halfWidth = halfWidthAt(s)
     for (const open of [false, true]) {
       const ride = new Ride(open)
       const left = side < 0 ? 0 : 2

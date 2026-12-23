@@ -2,8 +2,23 @@ import { brakeNow } from '../src/guide.js'
 import { Race } from '../src/race.js'
 import { rollingStart } from '../src/rolling-start.js'
 import { at, angle, point, halfWidthAt, length } from '../src/track.js'
-import { axleZ, halfTrack } from '../src/ride.js'
 import { getCar } from '../src/vehicles.js'
+
+// Measure to the outside of each tread using the same chassis yaw and
+// axle positions as Ride. Negative local Z points forward.
+export function tyreMargin(race) {
+  const { spec } = race
+  const sn = Math.sin(race.bodyHeading), cs = Math.cos(race.bodyHeading)
+  let margin = Infinity
+  for (let j = 0; j < 2; j++) for (const side of [-1, 1]) {
+    const z = spec.axles[j]
+    const x = side * (spec.tracks[j] + (spec.open || spec.performance ? spec.tyres[j] / 2 : 0.15))
+    const s = race.s - x * sn - z * cs
+    const offset = race.offset + x * cs - z * sn
+    margin = Math.min(margin, halfWidthAt(s) - Math.abs(offset))
+  }
+  return margin
+}
 
 // Short keyboard taps and explicit countersteering without automatic road following.
 export const inputStepMs = 50
@@ -19,7 +34,6 @@ export function driveLap(open = false, guide = null, sunny = false, flying = fal
     maxImpact = 0
   const brakes = [], trace = []
   let brakeZone, lastSample = -Infinity
-  const axles = axleZ(open)
   // Long endurance circuits need more than the original five-minute budget.
   const maxInputs = Math.max(6000, Math.ceil(length / 15 / (inputStepMs / 1000)))
   for (let i = 0; i < maxInputs && !race.finished && race.lap === 1; i++) {
@@ -71,15 +85,7 @@ export function driveLap(open = false, guide = null, sunny = false, flying = fal
       minClearance = Math.min(minClearance, halfWidthAt(race.s) - Math.abs(race.offset))
       if (audit) {
         maxImpact = Math.max(maxImpact, race.impact)
-        // Use the rendered chassis yaw, including slip. Negative local Z
-        // points forward, exactly as it does when Ride samples the wheel.
-        const sn = Math.sin(race.bodyHeading), cs = Math.cos(race.bodyHeading)
-        for (const z of axles) for (const side of [-1, 1]) {
-          const x = side * (halfTrack(open, z < 0) + (spec.open || spec.performance ? spec.tyres[z < 0 ? 0 : 1] / 2 : 0.15))
-          const s = race.s - x * sn - z * cs
-          const offset = race.offset + x * cs - z * sn
-          minTyreMargin = Math.min(minTyreMargin, halfWidthAt(s) - Math.abs(offset))
-        }
+        minTyreMargin = Math.min(minTyreMargin, tyreMargin(race))
       }
       if (race.finished || race.lap !== 1) break
     }

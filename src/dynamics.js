@@ -39,6 +39,48 @@ export function rsWing(speed, throttle, lateral) {
   return throttle > 0.95 && Math.abs(lateral) < 2.4 ? 1 : 0
 }
 
+// Approximate the GT3's rear steering map. Opposite lock helps rotate the
+// car in a hairpin, then the wheels steer together for stability above 80 km/h.
+const rearLock = 2 * Math.PI / 180
+export function rsRearSteer(speed, frontAngle) {
+  const t = Math.max(0, Math.min(1, (Math.abs(speed) * 3.6 - 50) / 30))
+  const ratio = -0.10 + 0.14 * t * t * (3 - 2 * t)
+  return Math.max(-rearLock, Math.min(rearLock, frontAngle * ratio))
+}
+
+// Wheelbase times curvature at low speed. Preserve the range for a tap,
+// then use the car's full steering travel over the last fifth of the rack.
+export function steeringSlope(car, speed, steer) {
+  const normal = 0.47
+  const t = Math.max(0, 5 * Math.abs(steer) - 4)
+  if (!t) return normal
+  const front = car.performance.frontLock
+  const rear = car.id === 'gt3-rs' ? rsRearSteer(speed, front) : 0
+  const full = Math.tan(front) - Math.tan(rear)
+  return normal + (full - normal) * t * t * (3 - 2 * t)
+}
+
+// Keyboard and touch use full left/right. Ease out of a loaded turn, then
+// finish centring promptly so little corrections don't linger. Rates in 1/s.
+export function steeringRate(setup, steer, input) {
+  if (!input) return setup.unwind + 2 * setup.response * (1 - Math.abs(steer)) ** 2
+  // Going straight from one lock to the other doubles the input step.
+  return setup.response * (1 - 0.15 * Math.max(0, -input * steer))
+}
+
+// Fraction of available yaw rate. Interpolate the sensitivity at centre
+// between 90 and 216 km/h. The cubic has that slope at centre and rolls
+// smoothly into the grip limit with zero slope at full lock.
+export function steeringDemand(setup, speed, steer, rear) {
+  const [slow, fast] = setup.steeringGain
+  const blend = Math.max(0, Math.min(1, (Math.abs(speed) - 25) / 35))
+  const gain = slow + (fast - slow) * blend
+  // Rear steering affects turn-in, fading as both axles reach the grip limit.
+  const angle = steer - rear * (1 - steer * steer)
+  const remaining = 1 - Math.abs(angle)
+  return angle * (1 + remaining + (gain - 2) * remaining ** 2)
+}
+
 export function downforce(car, v2, aero = 0) {
   const p = car.performance, ratio = v2 / v200
   if (car.id !== 'gt3-rs') return p.downforce * ratio
@@ -48,14 +90,20 @@ export function downforce(car, v2, aero = 0) {
   return load * ratio * (1 - 0.34 * aero)
 }
 
-function contact(p, water, v2) {
-  return 1 - Math.min(1, water) * p.wet * (0.74 + 0.53 * v2 / (v2 + 2200))
+function contact(wet, water, v2) {
+  return 1 - Math.min(1, water) * wet * (0.74 + 0.53 * v2 / (v2 + 2200))
 }
 
 export function carGrip(car, v2, water, aero = 0) {
   const p = car.performance
   const load = downforce(car, v2, aero) / (p.mass + driver)
-  return p.grip * Math.min(2.22, 1 + 0.9 * load) * contact(p, water, v2)
+  return p.grip * Math.min(2.22, 1 + (p.aeroGrip ?? 0.9) * load) * contact(p.wet, water, v2)
+}
+
+// Tyre slip dissipates speed in a sustained turn. Both lateral force and
+// slip angle grow with tyre load, so small corrections cost very little.
+export function cornerDrag(car, grip, load) {
+  return (car.performance.cornerDrag ?? 0) * Math.min(1, load * load) * grip
 }
 
 export function carBrakes(car, v2, water, aero = 0) {
@@ -64,9 +112,10 @@ export function carBrakes(car, v2, water, aero = 0) {
   // Braking transfers load off the rear axle, especially on the prototype.
   const balance = p.hybrid ? 0.44 : 0.93
   const brakes = p.brakes * (1 + balance * load)
-  // The Hypercar's peak includes drag, which the race adds separately.
+  // Peak deceleration includes drag, which the race adds separately.
   const limit = p.maxDecel ? p.maxDecel - carResistance(car, v2, aero, water) : Infinity
-  return Math.min(brakes, limit) * contact(p, water, v2)
+  // The RS has a measured wet stop. Apply that loss to braking alone.
+  return Math.min(brakes, limit) * contact(p.wetBrakes ?? p.wet, water, v2)
 }
 
 export function carThrust(car, speed, water = 0) {
@@ -81,8 +130,8 @@ export function carThrust(car, speed, water = 0) {
   const front = motorEngaged(car, v) ? p.hybrid : 0
   const power = Math.min(p.power * 1000, torque * omega + front * 1000)
   const force = p.efficiency * power / omega * ratio
-  const traction = (p.traction + 0.00073 * v2) * contact(p, water, v2)
-  return Math.min(traction, force / (p.mass + driver))
+  const traction = (p.traction + 0.00073 * v2) * contact(p.wet, water, v2)
+  return Math.min(traction, force / (p.mass + (p.crew ?? driver)))
 }
 
 export function carResistance(car, v2, aero = 0, water = 0) {

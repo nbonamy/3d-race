@@ -1,5 +1,5 @@
 import map from './spa.json' with { type: 'json' }
-import { event, terrace, yellow, scarlet } from '../gp.js'
+import { edgeBands, event, terrace, yellow, scarlet } from '../gp.js'
 import { place, panel, ink, ivory, red, steel, warm } from '../raceway.js'
 
 const slate = [0.073, 0.087, 0.104, 8],
@@ -37,6 +37,7 @@ function chalet(b, s, x, y, yaw) {
 // The old endurance pits step downhill towards the stream. At the top of
 // the climb a deeper tier of seats sits beneath the cantilevered canopy.
 function landmarks(b) {
+  edgeBands(b, 2255, 2310, 1, [[0.135, 0.13, 0.122, 0]], 2.3)
   chalet(b, 1088, -33, 6, 0.47)
   chalet(b, 179, -46, 4, 1.09)
   for (let i = 0; i < 24; i++)

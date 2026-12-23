@@ -41,7 +41,10 @@ test('Le Mans preserves both Mulsanne chicanes and the slow Mulsanne and Arnage 
     for (const sign of signs) assert.ok(bends.some(k => k * sign > 0.015))
   }
   for (const s of [7628, 10048]) assert.ok(at(s).curve > 0.035)
-  assert.ok(halfWidthAt(0) > halfWidthAt(6500) + 2)
+  // The pit lane and signalling strip are not part of the 12 m start line.
+  assert.equal(halfWidthAt(0) * 2, 12)
+  assert.ok(halfWidthAt(6500) > halfWidthAt(0))
+  assert.ok(halfWidthAt(9250) < halfWidthAt(0) - 2)
 })
 
 test('Nordschleife includes T13, the deep valley, the long straight and both concrete banks', () => {

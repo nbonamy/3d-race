@@ -8,6 +8,7 @@ import { createServer } from 'vite'
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 } })
 await server.listen()
 const browser = await chromium.launch({
+  channel: process.env.PLAYWRIGHT_CHANNEL,
   args:
     process.platform === 'darwin'
       ? ['--use-gl=angle', '--use-angle=metal', '--enable-gpu']
@@ -31,13 +32,14 @@ try {
         const { createEngine } = await import(engineUrl)
         const { world } = await import('/src/world.js')
         const { positionCar, positionRival, vehicle } = await import('/src/car.js')
-        const { point } = await import('/src/track.js')
+        const track = await import('/src/track.js')
+        const { point } = track
         const { racingGuide } = await import('/src/guide.js')
         const { Heat } = await import('/src/multiplayer/heat.js')
         const canvas = document.querySelector('canvas')
         const engine = createEngine(canvas, { mode: mode === 'hdr' ? 'auto' : mode })
         const reports = []
-        for (const open of [false, true, 'amg-gt3', 'gt3-rs', 'tr010']) {
+        for (const open of [false, true, 'amg-gt3', 'gt3-rs', 'tr010', 'yaris']) {
           const { me, other } = new Heat(true, open, false)
           const car = vehicle(open),
             peer = vehicle(open, { remote: true, alternate: true })
@@ -106,6 +108,21 @@ try {
           const ahead = contacts()
           const result = { mode: scene.mode, open, left, right, here, ahead, error: gl.getError() }
           reports.push(result)
+        }
+        // The Yaris wrap and city textures can exceed the 16 fragment
+        // samplers available on some laptops. Exercise the full HDR shader.
+        if (mode === 'hdr') {
+          const { loadVenue } = await import('/src/circuits/calendar.js')
+          for (const id of ['vegas', 'baku', 'chicago']) {
+            track.selectCircuit(id)
+            const venue = await loadVenue(track.circuit)
+            const course = world([vehicle('yaris')], [], racingGuide(), false, venue)
+            const scene = await engine.load(course)
+            scene.resize(864, 480, 1)
+            scene.render(1)
+            if (scene.mode !== 'hdr' || scene.renderer.getContext().getError())
+              throw Error('Yaris HDR rendering failed at ' + id)
+          }
         }
         engine.dispose()
         return reports

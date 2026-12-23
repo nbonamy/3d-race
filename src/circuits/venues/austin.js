@@ -1,6 +1,6 @@
 import map from './austin.json' with { type: 'json' }
-import { event, scarlet, white, terrace, crane, videoWall } from '../gp.js'
-import { place, panel, ink, ivory, red, steel, ribbon, sides } from '../raceway.js'
+import { edgeBands, event, scarlet, white, terrace, crane, videoWall } from '../gp.js'
+import { place, panel, ink, ivory, red, steel, sides } from '../raceway.js'
 
 const navy = [0.014, 0.055, 0.23, 8],
   cobalt = [0.016, 0.054, 0.36, 29],
@@ -104,20 +104,7 @@ function landmarks(b, land) {
     [4706, 4807, 1],
     [5002, 5113, 1],
   ]) {
-    for (const [i, mat] of [scarlet, white, cobalt, white, scarlet].entries()) {
-      const d = 10.14 + i * 1.32
-      ribbon(
-        b,
-        [
-          [d * side, 0.026],
-          [(d + 1.32) * side, 0.026],
-        ],
-        mat,
-        a,
-        end,
-        1.5,
-      )
-    }
+    edgeBands(b, a, end, side, [scarlet, white, cobalt, white, scarlet], 1.32, 1.72, 0.026)
   }
   for (const [s, d] of [
     [206, 83],

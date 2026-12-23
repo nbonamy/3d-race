@@ -2,7 +2,7 @@ import { racingLine } from '../src/pavement.js'
 import test from 'node:test'
 import { driveLap } from './lap.js'
 import assert from 'node:assert/strict'
-import { circuit, selectCircuit, length, halfWidth, halfWidthAt, circuits } from '../src/track.js'
+import { circuit, selectCircuit, length, halfWidthAt, circuits } from '../src/track.js'
 import { poleLine, poleReferences } from '../src/circuits/pole-lines.js'
 import { createModelBuilder } from '@nbonamy/3d'
 import { createGuide, cue, racingGuide } from '../src/guide.js'
@@ -75,8 +75,10 @@ test('Formula stays flat through the Monaco tunnel bend before braking for Nouve
   selectCircuit('monaco')
   for (const sunny of [true, false]) {
     const guide = createGuide(sunny)
-    const distance = guide.predict(1700, 80, true)
-    assert.ok(distance > 100, 'stay flat through the tunnel: ' + distance)
+    for (const [s, speed] of [[1615, 73], [1640, 75], [1700, 80]]) {
+      const distance = guide.predict(s, speed, true)
+      assert.ok(distance > 100, 'stay flat through the tunnel at ' + s + ' m')
+    }
     assert.ok(guide.predict(1850, 86, true) < 20)
   }
 })
@@ -160,6 +162,7 @@ test('Formula follows the reviewed Verstappen approaches, apexes and exits at Mo
       [1330, -2.4],
       [1370, 2.4],
       [1450, -2.5],
+      [1665, 2.3],
       [1810, -2.4],
       [1900, -2.2],
       [1986, 2.7],
@@ -181,11 +184,13 @@ test('Formula follows the reviewed Verstappen approaches, apexes and exits at Mo
     const guide = createGuide(false, [])
     for (const [s, expected] of stations) {
       const offset = guide.offset(s, true)
-      assert.ok(offset * Math.sign(expected) >= Math.abs(expected), id + ' at ' + s + ' m, offset ' + offset)
+      // Preserve the reviewed side and proximity to the local painted edge.
+      const reach = Math.min(Math.abs(expected), halfWidthAt(s) - 1.601)
+      assert.ok(offset * Math.sign(expected) >= reach, id + ' at ' + s + ' m, offset ' + offset)
     }
     for (let i = 0; i < length; i++) {
       const x = guide.offset(i, true)
-      assert.ok(Math.abs(x) < halfWidth - 1.1)
+      assert.ok(Math.abs(x) < halfWidthAt(i) - 1.1)
       assert.ok(Math.abs(x - guide.offset(i - 1, true)) < 0.42)
     }
     assert.equal(guide.offset(-1, true), guide.offset(length - 1, true))

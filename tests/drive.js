@@ -9,12 +9,15 @@ import { createKerbSound } from '../src/sound.js'
 import { driveLap, inputStepMs } from './lap.js'
 import { formatTime } from '../src/race.js'
 
-const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const server = await preview({
+  build: { outDir: process.env.DRIVE_BUILD_DIR ?? 'dist' },
+  preview: { host: '127.0.0.1', port: 0 },
+})
 const args =
   process.platform === 'darwin'
     ? ['--use-gl=angle', '--use-angle=metal', '--enable-gpu']
     : ['--enable-unsafe-swiftshader']
-const browser = await chromium.launch({ args })
+const browser = await chromium.launch({ args, channel: process.env.PLAYWRIGHT_CHANNEL })
 try {
   const page = await browser.newPage({ viewport: { width: 1140, height: 680 } })
   // Keep the smoke suite independent of the optional local arcade server.
@@ -116,18 +119,19 @@ try {
     await waitForGrid()
     assert.equal(await page.textContent('#car'), name)
   }
-  const load = async () => {
+  const load = async (config = {}) => {
     await page.goto(server.resolvedUrls.local[0])
     await page.waitForFunction(() => document.querySelector('#picker').open, null, { polling: 20 })
     assert.equal(await page.locator('#setup input:checked').count(), 3)
+    assert.equal(await page.inputValue('#weather input:checked'), 'sunny')
     const games = page.getByRole('link', { name: 'Game selection' })
     assert.ok(await games.isVisible())
     assert.equal(await games.getAttribute('href'), await page.getAttribute('#selection', 'href'))
     assert.ok(await page.getByRole('tab', { name: /^Others\b/ }).isVisible())
     assert.ok(await page.locator('#start').evaluate(button => button.getBoundingClientRect().bottom <= innerHeight))
     await shot('setup-' + page.viewportSize().width)
-    await start()
-    assert.equal(await page.getAttribute('body', 'data-weather'), 'rain')
+    await start(config)
+    assert.equal(await page.getAttribute('body', 'data-weather'), config.weather ?? 'sunny')
   }
   const shot = async (label) => {
     if (process.env.SHOTS)
@@ -158,22 +162,77 @@ try {
       }
     })
   }
-  await load()
+  await load({ weather: 'rain' })
   await shot('grid')
   assert.ok((await page.getAttribute('#view', 'title')).endsWith('TV Pod'))
   // The rolling approach is untimed. Wait for the crossing before testing a paused lap.
   assert.equal(await page.textContent('#time'), '0:00.000')
   assert.match(await page.textContent('#signalText'), /Rolling start/)
+  await page.keyboard.press('MetaLeft')
+  assert.ok(await page.isHidden('#checkpoint'))
   await page.keyboard.down('w')
   await page.evaluate(() => {
     for (let i = 0; i < 40 && document.querySelector('#time').textContent === '0:00.000'; i++) window.tick()
   })
   await page.keyboard.up('w')
+  await page.evaluate(() => { for (let i = 0; i < 12; i++) window.tick() })
+  await page.keyboard.press('c')
+  await page.keyboard.press('p')
+  assert.ok(await page.isHidden('#checkpoint'))
+  const saved = await page.textContent('#time')
+  const speed = await page.textContent('#speed')
+  await page.keyboard.down('MetaLeft')
+  await page.evaluate(() => window.tick())
+  assert.ok(await page.isHidden('#checkpoint'))
+  await page.keyboard.up('MetaLeft')
+  assert.equal(await page.textContent('#checkpointTime'), saved)
+  assert.equal(await page.textContent('#checkpointLabel'), 'Checkpoint')
+  assert.ok(await page.isVisible('#checkpoint'))
+  await page.keyboard.press('Meta+c')
+  assert.equal(await page.textContent('#checkpointTime'), saved)
+  assert.match(await page.getAttribute('#view', 'title'), /Chase$/)
+  await page.keyboard.press('c')
+  await page.keyboard.down('a')
+  await page.evaluate(() => { for (let i = 0; i < 24; i++) window.tick() })
+  const progress = await page.getAttribute('#done', 'stroke-dasharray')
+  const recoveringAt = await page.textContent('#time')
+  await page.keyboard.down('ArrowDown')
+  await page.keyboard.press('z')
+  await page.evaluate(() => { for (let i = 0; i < 8; i++) window.tick() })
+  assert.equal(await page.textContent('#speed'), '0')
+  assert.equal(await page.getAttribute('#done', 'stroke-dasharray'), progress)
+  assert.notEqual(await page.textContent('#time'), recoveringAt)
+  assert.equal(await page.textContent('#checkpointTime'), saved)
+  assert.equal(await page.textContent('#checkpointLabel'), 'Checkpoint')
+  assert.match(await page.getAttribute('#view', 'title'), /Wide$/)
+  await page.keyboard.up('ArrowDown')
+  await page.keyboard.up('a')
+  assert.notEqual(await page.textContent('#time'), saved)
+  for (const attempt of [1, 2]) {
+    await page.keyboard.press('r')
+    await page.evaluate(() => window.tick())
+    assert.equal(await page.textContent('#time'), saved)
+    assert.equal(await page.textContent('#speed'), speed)
+    assert.ok((await page.getAttribute('#view', 'title')).endsWith('Chase'))
+    assert.equal(await page.textContent('#checkpointLabel'), 'Practice')
+    assert.ok(await page.isHidden('#signal'))
+    await page.evaluate(() => window.tick())
+    assert.notEqual(await page.textContent('#time'), saved, 'resume driving on retry ' + attempt)
+  }
+  await page.click('#savePoint')
+  const replacement = await page.textContent('#time')
+  assert.equal(await page.textContent('#checkpointTime'), replacement)
+  await page.evaluate(() => window.tick())
+  await page.click('#checkpoint')
+  await page.evaluate(() => window.tick())
+  assert.equal(await page.textContent('#time'), replacement)
   await page.keyboard.press('Escape')
   const lapTime = await page.textContent('#time')
   assert.notEqual(lapTime, '0:00.000')
   const high = await frameDraws()
   assert.ok(high > 1)
+  await page.evaluate(() => { for (let i = 0; i < 20; i++) window.tick() })
+  assert.equal(await frameDraws(), 0, 'a settled paused scene must stop drawing')
   await page.selectOption('#pauseQuality', 'low')
   const low = await frameDraws()
   assert.ok(low > 0 && low < high, `expected fewer draws at Low (${low}) than High (${high})`)
@@ -184,12 +243,20 @@ try {
   await page.selectOption('#pauseQuality', 'low')
   assert.equal(await frameDraws(), low)
   assert.equal(await page.textContent('#time'), lapTime)
+  await page.click('#restart')
+  await page.evaluate(() => window.tick())
+  assert.equal(await page.textContent('#time'), replacement)
+  await page.keyboard.press('Shift+r')
+  await page.evaluate(() => window.tick())
+  assert.equal(await page.textContent('#time'), '0:00.000')
+  assert.ok(await page.isHidden('#checkpoint'))
+  assert.match(await page.textContent('#signalText'), /Rolling start/)
   console.log('Paused lap preserved. WebGL draws per rainy frame', { high, low })
   await page.reload()
   assert.equal(await page.inputValue('#setupQuality'), 'low')
   await page.selectOption('#setupQuality', 'high')
   assert.equal(await page.inputValue('#pauseQuality'), 'high')
-  await start()
+  await start({ weather: 'rain' })
   assert.equal(await page.locator('canvas').evaluate((c) => c.width), 1140)
   const guideOn = async () => (await page.getAttribute('#guide', 'aria-pressed')) === 'true'
   assert.equal(await guideOn(), false)
@@ -206,6 +273,12 @@ try {
     await shot(view.toLowerCase().replace(' ', '-'))
   }
   const records = []
+  async function saveRecord() {
+    // The local arcade module loads asynchronously on the first finish.
+    // Submitting an empty required field would move keyboard focus to it.
+    await page.waitForFunction(() => document.querySelector('#signature').value === 'ACE', null, { polling: 20 })
+    await page.evaluate(() => document.querySelector('#victory').requestSubmit())
+  }
   async function lap(open, id = 'brume', sunny = false) {
     selectCircuit(id)
     const prefix = (sunny ? 'sunny-' : '') + (id === 'brume' ? '' : id + '-')
@@ -239,6 +312,10 @@ try {
         window.tick(ms)
         return document.querySelector('#braking').textContent
       }, inputStepMs)
+      if (i === Math.floor(inputs.length / 2)) {
+        await page.keyboard.press('MetaRight')
+        assert.ok(await page.isVisible('#checkpoint'))
+      }
       if (sunny && id === 'monaco' && distances[i] > tunnel[0] && distances[i] < tunnel[1]) {
         const speed = Number(await page.textContent('#speed'))
         if (speed > 300 && peak <= 300) await shot('sunny-tunnel')
@@ -257,6 +334,7 @@ try {
     // Node and Chromium can round a sub-millisecond physics difference to
     // adjacent clock ticks. Check the replay against the reference, then
     // require every in-game display to agree with the browser's exact time.
+    assert.equal(await page.locator('#checkpoint').evaluate((button) => button.hidden), true)
     const best = await page.textContent('#best')
     const [minutes, seconds] = best.split(':').map(Number)
     assert.ok(Math.abs(minutes * 60 + seconds - race.best) < 0.001, id + ': ' + best + ' vs ' + race.best)
@@ -267,9 +345,8 @@ try {
       assert.equal(await page.locator('#runProgress').evaluate((p) => p.value), 1)
       assert.ok(await page.isVisible('#finish'))
       assert.ok(await page.isVisible('#signature'))
-      assert.equal(await page.inputValue('#signature'), 'ACE')
       await shot('downhill-finish')
-      await page.evaluate(() => document.querySelector('#victory').requestSubmit())
+      await saveRecord()
       for (const key of held) await page.keyboard.up(key)
       await page.keyboard.press('Escape')
       await page.evaluate(() => window.tick())
@@ -287,7 +364,7 @@ try {
     await shot(prefix + (open ? 'finish-formula' : 'finish'))
     for (const key of held) await page.keyboard.up(key)
     await page.keyboard.press('Escape')
-    await page.evaluate(() => document.querySelector('#victory').requestSubmit())
+    await saveRecord()
     const time = await page.textContent('#time')
     await page.evaluate(() => document.querySelector('#guideOption').click())
     assert.equal(await guideOn(), false)
@@ -309,7 +386,7 @@ try {
     }
     await lap(open)
   }
-  await page.keyboard.press('p')
+  await page.keyboard.press('Shift+p')
   await page.mouse.move(550, 340)
   await page.mouse.down()
   await page.mouse.move(838, 330, { steps: 10 })
@@ -326,7 +403,7 @@ try {
   assert.deepEqual([width, height], [2280, 1360])
   assert.ok(new Set(data).size > 80, 'the saved canvas contains a rendered photo')
   if (process.env.SHOTS) await photo.saveAs(process.env.SHOTS + '/Rainline.png')
-  await page.keyboard.press('p')
+  await page.keyboard.press('Shift+p')
   await page.evaluate(() => window.tick())
   assert.equal(await page.locator('canvas').evaluate((c) => c.width), 1140)
   for (const id of ['monaco', 'monza']) {
@@ -357,6 +434,10 @@ try {
   await lap(true, 'monza')
   await page.keyboard.press('t')
   await start({ car: 'formula', circuit: 'monaco', weather: 'sunny' })
+  await page.keyboard.press('n')
+  await page.evaluate(() => window.tick())
+  assert.ok(await page.isHidden('#pace'))
+  assert.equal(await page.evaluate(() => localStorage.getItem('rainline:pace')), null)
   assert.equal(await page.getAttribute('body', 'data-weather'), 'sunny')
   assert.equal(await page.textContent('#best'), formatTime(Infinity))
   await lap(true, 'monaco', true)
@@ -435,7 +516,7 @@ try {
     console.log(id, 'Formula 53 lap', records.at(-1))
   }
   await page.setViewportSize({ width: 390, height: 844 })
-  await load()
+  await load({ weather: 'rain' })
   assert.equal(await page.textContent('#best'), records[0])
   await shot('mobile')
   const toggle = await page.locator('#guide').boundingBox()

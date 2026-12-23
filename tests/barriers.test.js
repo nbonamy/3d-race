@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createModelBuilder } from '@nbonamy/3d'
 import { buildCar, vehicle, positionCar } from '../src/car.js'
 import { Race } from '../src/race.js'
-import { at, point, barrier, length, selectCircuit } from '../src/track.js'
+import { at, point, barrier, escapeAt, length, selectCircuit } from '../src/track.js'
 
 // Check the rendered tyre, wing and body vertices against the road-facing
 // guardrail in the world. The camera can hide a clipped wing in chase view.
@@ -15,13 +15,14 @@ function verifyBody(open) {
   return (race) => {
     positionCar({ model, uniforms: { ledIntensity: {} } }, car, race)
     const side = Math.sign(race.offset),
-      { yaw } = at(race.s)
+      yaw = escapeAt(race.s, side)?.direction(race.s) ?? at(race.s).yaw
     const { position: p } = model.geometry.attributes
     const forward = (x, z) => Math.sin(yaw) * x - Math.cos(yaw) * z
     const step = length / Math.ceil(length / 1.5)
     const edge = (s) => point(s, side * (barrier(s, side) - 0.088))
     let worst = Infinity
-    for (let i = Math.floor(race.s / step) - 7; i < Math.ceil(race.s / step) + 7; i++) {
+    const reach = escapeAt(race.s, side) ? 18 : 7
+    for (let i = Math.floor(race.s / step) - reach; i < Math.ceil(race.s / step) + reach; i++) {
       const a = edge(i * step),
         b = edge((i + 1) * step)
       const start = forward(a.x, a.z),
@@ -52,6 +53,8 @@ for (const open of [true, false])
         ['baku', 2622, 1, 0.41, 13],
         ['interlagos', 1547, 1, 0.41, 28],
         ['monza', 635, -1, 0, 45],
+        ['monza', 1960, 1, 0, 43],
+        ['monaco', 2057, 1, 1.15, 64],
         ['monaco', 1193, -1, 0.43, -8],
         ['miami', 3331, 1, 0.74, 15],
         ['monza', -0.05, 1, 0.62, 69],
@@ -72,7 +75,8 @@ test('a closing runoff returns a parallel car to the track with a single impact'
   selectCircuit('monza')
   const r = new Race(Infinity, true, true)
   r.speed = 38
-  r.s = 634
+  // The Rettifilo escape now stays open. Use the closing apron at Ascari.
+  r.s = 3768
   r.offset = -barrier(r.s, -1) + 1.85
   r.step(1 / 120, 1, 0)
   assert.ok(r.impact > 0.2)

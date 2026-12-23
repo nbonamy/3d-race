@@ -8,7 +8,7 @@ import { createServer } from 'vite'
 const shots = [
   {
     id: 'lemans', sunny: false,
-    eye: [790, -3, 1.65], target: [850, 0, 7.6], fov: 39, car: [809, -1.35],
+    eye: [866, -3, 1.65], target: [926, 0, 6.6], fov: 38, car: [885, -1.35],
     light: { sun: [0.91, 0.135, -0.41], sunlight: [0.45, 0.29, 0.21], ambient: 0.55, exposure: 0.98 },
   },
   {

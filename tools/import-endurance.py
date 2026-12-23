@@ -180,8 +180,21 @@ def nordschleife():
     stations = distances(metres(coords, first))
     sections = [dict(name=label, s=round(stations[j]/stations[-1]*20832, 2)) for j, label in enumerate(labels)
                 if label and (j==0 or label != labels[j-1])]
+    # The way tags assign a single width to long sections (almost 7 km at
+    # Hatzenbach). Check them against the separately traced asphalt edges.
+    asphalt = load('nordschleife-asphalt.json', 'https://api.openstreetmap.org/api/0.6/relation/19275020/full.json')
+    vertices = {e['id']: (e['lon'], e['lat']) for e in asphalt['elements'] if e['type']=='node'}
+    edges = [metres([vertices[n] for n in e['nodes']], first) for e in asphalt['elements'] if e['type']=='way']
+    assert len(edges) == 2 and all(edge[0] == edge[-1] for edge in edges)
+
     def width_at(p, s):
-        return widths[min(len(widths)-1, max(0, bisect.bisect_right(stations, s)-1))]
+        tagged = widths[min(len(widths)-1, max(0, bisect.bisect_right(stations, s)-1))]
+        measured = sum(nearest_distance(p, edge) for edge in edges)
+        # Reject cuts across inside bends and paved side roads. Treat the
+        # remaining two estimates equally before the 20 m smoothing pass.
+        if not 7 <= measured <= 12.5 or abs(measured-tagged) > 2:
+            return tagged
+        return (tagged+measured)/2
     build('nordschleife', coords, 20832, width_at, sections, 'https://www.openstreetmap.org/relation/38566')
 
 

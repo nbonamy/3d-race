@@ -1,7 +1,7 @@
 import { point } from '../../track.js'
 import map from './melbourne.json' with { type: 'json' }
-import { event, terrace, green, yellow, crane, videoWall } from '../gp.js'
-import { place, ink, ivory, steel, red, ribbon, sides } from '../raceway.js'
+import { edgeBands, event, terrace, green, yellow, scarlet, crane, videoWall } from '../gp.js'
+import { place, ink, ivory, steel, red, sides } from '../raceway.js'
 import { lakes, waterMaterials, dinghy } from '../water.js'
 import { towers } from '../city.js'
 const emerald = [0.014, 0.247, 0.145, 8]
@@ -73,24 +73,16 @@ function landmarks(b, land, sunny, rotors, water) {
   for (const [a, end, side] of [
     [337, 479, -1],
     [1126, 1245, 1],
-    [1770, 1905, -1],
-    [3327, 3427, -1],
+    [1770, 1878, -1],
+    [3327, 3432, -1],
     [4125, 4214, -1],
     [4653, 4770, 1],
   ]) {
-    for (let i = 0; i < 3; i++)
-      ribbon(
-        b,
-        [
-          [side * (7.4 + i * 0.52), 0.021],
-          [side * (7.92 + i * 0.52), 0.021],
-        ],
-        i === 1 ? yellow : green,
-        a,
-        end,
-        1.2,
-      )
+    edgeBands(b, a, end, side, [green, yellow, green], 0.52)
   }
+  // Narrow grass and turf strips replace the aprons at the two fast exits.
+  for (const [a, end] of [[1878, 1947], [3432, 3527]])
+    edgeBands(b, a, end, -1, [[0.38, 0.58, 0.19, 21]], 2.5)
 }
 export default event({
   map,
@@ -99,6 +91,7 @@ export default event({
   trim: emerald,
   colors: ['#006239', '#ffd830', '#006239'],
   kerbs: [green, yellow],
+  secondaryKerb: scarlet,
   paint: green,
   ground: [0.92, 0.845, 0.6, 21],
   ...waterMaterials,

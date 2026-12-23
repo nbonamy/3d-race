@@ -1,6 +1,7 @@
 import map from './spielberg.json' with { type: 'json' }
-import { event, scarlet, terrace, crane, videoWall, white } from '../gp.js'
-import { place, panel, ink, ivory, red, steel, ice, sides, ribbon } from '../raceway.js'
+import { circuit } from '../../track.js'
+import { edgeBands, event, green, scarlet, terrace, crane, videoWall, white, yellow } from '../gp.js'
+import { place, panel, ink, ivory, red, steel, ice, sides } from '../raceway.js'
 
 const navy = [0.018, 0.032, 0.17, 8],
   copper = [0.36, 0.129, 0.054, 9]
@@ -75,25 +76,19 @@ function landmarks(b, land) {
     b.box(1.56, 24.2, 0, 3, 1.74, 0.07, red)
     b.box(1.56, 24.2, 0, 3, 0.6, 0.095, ivory)
   })
-  for (const [a, end, side] of [
-    [349, 635, 1],
-    [1285, 1526, 1],
-    [2570, 2800, 1],
-    [3530, 3750, -1],
-    [3890, 3990, -1],
-  ]) {
-    for (let i = 0; i < 3; i++)
-      ribbon(
-        b,
-        [
-          [side * (7.95 + i * 0.91), 0.018],
-          [side * (8.86 + i * 0.91), 0.018],
-        ],
-        i === 1 ? white : scarlet,
-        a,
-        end,
-        1,
-      )
+  // The final two turns have narrow gravel strips, then painted tarmac.
+  // Leave the gravel beds at turns 4 and 6 open beyond the blue shoulder.
+  const gravel = [0.59, 0.48, 0.34, 0]
+  edgeBands(b, 223, 349, -1, [scarlet, white, scarlet], 0.91)
+  edgeBands(b, 352, 491, -1, [navy, green], 0.75)
+  edgeBands(b, 1134, 1291, -1, [navy, yellow, scarlet], 1.1)
+  edgeBands(b, 1291, 1450, -1, [navy, yellow, scarlet], 0.52)
+  edgeBands(b, 1949, 2060, -1, [navy, scarlet], 1.18)
+  edgeBands(b, 2122, 2247, -1, [navy], 0.43)
+  edgeBands(b, 2662, 2826, 1, [navy], 0.43)
+  for (const [side, a, end, width] of circuit.gravelStrips) {
+    edgeBands(b, a, end, side, [gravel], width)
+    edgeBands(b, a, end, side, [scarlet, white, scarlet], 0.91, width)
   }
   for (const [s, d] of [
     [561, 63],

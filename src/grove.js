@@ -2,7 +2,7 @@ import { BufferGeometry, Float32BufferAttribute, PlaneGeometry } from 'three'
 import { length, point } from './track.js'
 
 // Open tapered limbs share rings at the elbows.
-function limb(b, path) {
+export function limb(b, path) {
   const pos = [],
     idx = []
   for (const [x, y, z, r] of path) {
@@ -18,7 +18,9 @@ function limb(b, path) {
   const geo = new BufferGeometry()
   geo.setAttribute('position', new Float32BufferAttribute(pos, 3))
   geo.setIndex(idx)
-  b.emit(geo, [0.087, 0.059, 0.041, 8])
+  const emit = () => b.emit(geo, [0.087, 0.059, 0.041, 8])
+  if (path[0][3] < .16 && b.section) b.section(1, emit)
+  else emit()
 }
 
 export function fan(b, id, x, y, z, w, h, rot, pitch, shade) {

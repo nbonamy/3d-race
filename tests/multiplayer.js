@@ -144,6 +144,13 @@ try {
   await gas(true)
   await green()
   await both((p) => p.waitForFunction(() => Number(document.querySelector('#speed').textContent) > 65))
+  await both(async (p) => {
+    await p.keyboard.press('MetaLeft')
+    await p.keyboard.press('MetaRight')
+    assert.ok(await p.isHidden('#savePoint'))
+    assert.ok(await p.isHidden('#checkpoint'))
+    assert.ok(await p.isHidden('#studio'))
+  })
   await host.keyboard.up('w')
   await host.keyboard.down('s')
   await host.waitForFunction(() => document.querySelector('#interval').textContent.includes('ahead'))

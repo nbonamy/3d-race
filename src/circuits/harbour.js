@@ -1,4 +1,4 @@
-import { tunnels, at, point, rail, length, tunnel, shelter } from '../track.js'
+import { tunnels, at, point, barrier, halfWidthAt, length, tunnel, shelter } from '../track.js'
 import { fan } from '../grove.js'
 import { lettering } from '../lettering.js'
 import {
@@ -149,7 +149,8 @@ function city(b) {
   const samples = Array.from({ length: Math.ceil(length / 4) }, (_, i) => at(i * 4))
   function row(start, end, side, offset, height, id, step = 22) {
     for (let s = start; s < end; s += step) {
-      const { x, y, z } = point(s, side * offset)
+      const setback = Math.max(offset, barrier(s, side) + 13)
+      const { x, y, z } = point(s, side * setback)
       const w = step * (0.84 + 0.13 * b.random()),
         d = 16
       const yaw = -at(s).yaw - (side * Math.PI) / 2
@@ -181,7 +182,8 @@ function city(b) {
   row(-277, 137, -1, 18, 6)
   row(175, 600, -1, 22, 7, 0, 25)
   row(363, 610, -1, 53, 12, 2, 34)
-  row(862, 1055, -1, 25, 6, 1)
+  row(862, 1026, -1, 25, 6, 1)
+  row(1038, 1055, -1, 34, 6, 1)
   row(896, 1020, 1, 21, 5, 1)
   row(1380, 1455, -1, 28, 8, 2)
   row(1060, 1166, -1, 22, 10, 0)
@@ -576,26 +578,35 @@ function port(b) {
 }
 function promenade(b) {
   for (const side of sides) {
-    // Raised pavements and the seaward retaining wall, with a narrow section
-    // where Beau Rivage and the run out of the chicane pass one another.
+    // The tarmac goes all the way to the barrier, including the escape
+    // road. Start the raised pavement behind the Armco, never across it.
+    b.patch(
+      1, length,
+      (u, v) => {
+        const s = v * length
+        const x = u ? barrier(s, side) + 0.06 : halfWidthAt(s) - 0.012
+        return point(s, side * x, -0.003).toArray()
+      },
+      [0.104, 0.103, 0.106, 26],
+    )
     for (const [start, end, width] of [
-      [0, 1086, 8.15],
-      [1086, 1318, 6.12],
-      [1318, length, 8.15],
+      [0, 1086, 2.67],
+      [1086, 1318, 0.64],
+      [1318, length, 2.67],
     ]) {
       ribbon(
         b,
         [
-          [side * 4.68, -0.02],
-          [side * rail, 0.005],
-          [side * rail, 0.17],
+          [0, -0.02],
+          [0, 0.17],
           [side * width, 0.17],
           [side * width, -47],
         ],
         stone,
         start,
         end,
-        1.5,
+        1,
+        (s) => side * barrier(s, side),
       )
     }
     for (const [a, z] of [
@@ -609,7 +620,7 @@ function promenade(b) {
       fence(b, a, z, side)
     for (let s = 0; s < length; s += 66) {
       if (shelter(s) || (s > 1160 && s < 1240)) continue
-      place(b, s, side * (rail + 0.91), () => {
+      place(b, s, side * (barrier(s, side) + 0.91), () => {
         b.cyl(0, 3.83, 0, 0.109, 7.89, slate, 0.056, null, 7)
         b.rod([0, 7.73, 0], [-side * 1.55, 8.06, 0], 0.065, steel)
         b.box(-side * 1.67, 8.05, 0, 0.88, 0.17, 0.4, slate)
@@ -639,8 +650,31 @@ function promenade(b) {
     ],
     stone,
     1906,
-    2017,
+    2006,
+    1,
+    (s) => barrier(s, 1) - 5.48,
   )
+  // Keep the straight escape visibly separate from the left-right racing
+  // surface. Diagonal hatching stops short of the through lane.
+  const white = [0.74, 0.75, 0.72, 29]
+  for (let s = 2045; s <= 2120; s += 4) {
+    b.patch(1, 4, (u, v) => {
+      const t = s + 0.36 * u - 2.4 * v
+      const inner = halfWidthAt(t) + 1.2
+      const outer = barrier(t, 1) - 9.5
+      return point(t, inner + v * (outer - inner), 0.012).toArray()
+    }, white)
+  }
+  ribbon(b, [[-9.62, 0.014], [-9.44, 0.014]], white, 2042, 2125, 1, (s) => barrier(s, 1))
+  // Paint wraps the inside of the second apex and ends against the hatch.
+  ribbon(b, [[1.7, 0.009], [3.65, 0.009]], [0.02, 0.25, 0.13, 29], 2044, 2066, 1, halfWidthAt)
+  // A marshal light marks the rejoin, clear of the straight-through lane.
+  place(b, 2119, barrier(2119, 1) + 0.21, () => {
+    b.cyl(0, 1.65, 0, 0.07, 3.3, steel, 0.07, null, 8)
+    b.box(-0.15, 2.92, 0, 0.53, 1.03, 0.29, ink)
+    b.cyl(-0.15, 3.14, 0.16, 0.16, 0.06, [0.18, 0.012, 0.009, 8], 0.16, [Math.PI / 2, 0, 0], 10)
+    b.cyl(-0.15, 2.7, 0.16, 0.16, 0.06, [0.04, 1.25, 0.38, 5], 0.16, [Math.PI / 2, 0, 0], 10)
+  })
   // Dashes, zebra crossings and pale street markings.
   for (let s = 19; s < length - 21; s += 10)
     ribbon(
@@ -654,7 +688,7 @@ function promenade(b) {
       s + 2.84,
       1,
     )
-  for (const s of [117, 541, 858, 1027, 1355, 3033])
+  for (const s of [117, 541, 858, 1027, 1355, 2002, 3033])
     for (let i = -4; i <= 4; i++)
       ribbon(
         b,
@@ -694,12 +728,21 @@ function promenade(b) {
     [3030, 3172, navy, 'KESTREL'],
   ])
     for (const side of sides) boards(b, a, z, side, color, text, color === gold ? red : ivory)
+  // The chevrons on the narrowing right wall point back to the racing lane.
+  ribbon(b, [[-0.205, 0], [-0.205, 1.07]], red, 2130, 2172, 0.5, (s) => barrier(s, 1))
+  for (let s = 2130; s < 2172; s += 3) {
+    for (const sign of sides) b.patch(1, 4, (u, v) => {
+      const t = s + 1.2 * u + (1 - v) * 1.48
+      return point(t, barrier(t, 1) - 0.216, 0.53 + sign * v * 0.51).toArray()
+    }, white)
+  }
   // Two lane approach, crossings and the continuous line in the gallery.
   for (const [a, z] of [
     [190, 536],
     [906, 1035],
     [1330, 1364],
     [1480, 1930],
+    [1948, 2028],
   ])
     ribbon(
       b,
@@ -772,7 +815,7 @@ export function monaco(b) {
   gallery(b)
   headland(b)
   pits(b, -202, 19, 1)
-  stand(b, 54, 1, 5, false)
+  stand(b, 54, 1, 5, false, 8.5)
   stand(b, 149, 1, 4, false, 8)
   stand(b, 839, -1, 4, false, 10)
   stand(b, 2280, 1, 3, false, 8)
@@ -814,7 +857,7 @@ function gardens(b) {
     [3150, 3330, -1, 8, 0, 12, 10],
   ]) {
     for (let s = a; s < z; s += step + b.random() * 3) {
-      const p = point(s, side * setback, base)
+      const p = point(s, side * Math.max(setback, barrier(s, side) + 3.8), base)
       const height = h * (0.89 + 0.4 * b.random())
       const trunk = height * 0.55,
         reach = height * 0.69

@@ -1,18 +1,19 @@
 # Rainline cars
 
-Every car has separate times and ghosts for each course and weather condition. Solo runs start with a rolling approach. Multiplayer races start from rest.
+Every car has separate times and ghosts for each course and weather condition. Solo paved runs start with a rolling approach. Rally stages and multiplayer races start from rest.
 
 ## Choosing a car
 
 - **GT 27** is a forgiving coupé with a wide margin for braking and steering together.
 - **Formula 53** has the shortest braking zones and the most downforce at speed. See the [Formula handling guide](../README.md#formula-53).
-- **Mercedes-AMG GT3** has a long bonnet, a rearward driving position and a naturally aspirated V8. The six-speed gearbox holds first gear just past 100 km/h. Feed in power as the steering unwinds.
-- **Porsche 911 GT3 RS** is the road car on staggered 20 and 21-inch wheels. Allow more room to brake, especially in the wet. Its rear wing flattens under full throttle on fast straights and pitches up under heavy braking.
-- **Toyota TR010 Hybrid** is the fastest closed-cockpit car down the straights. High-speed grip falls away on the approach to a slow turn. Brake hardest on the straight and ease off as you turn in.
+- **Mercedes-AMG GT3** takes a light initial input and builds into a steady arc. The six-speed gearbox holds first gear just past 100 km/h. Feed in power as the steering unwinds.
+- **Porsche 911 GT3 RS** turns in quickly on warm track tyres. A short steering tap is enough for a correction. Give it more braking room than the AMG, especially in standing water. Its rear wing flattens under full throttle on fast straights and pitches up under heavy braking.
+- **Toyota TR010 Hybrid** changes direction quickly through chicanes and softens small steering corrections at high speed. High-speed grip falls away on the approach to a slow turn. Brake hardest on the straight and ease off as you turn in.
+- **Toyota GR Yaris Rally1** has a handbrake on every course. A short pull rotates the rear into tight junctions. Straighten the car before takeoff and let the suspension settle after landing. See [Rally Finland](rally.md) for the crew mass, gravel setup and stage guide.
 
 ## Dimensions and performance
 
-Dimensions are nominal body measurements in metres. The driving model adds a 75 kg driver to the listed mass. The last two columns are measurements from a standing start on level, dry tarmac in Rainline, with no rollout or slipstream.
+Dimensions are nominal body measurements in metres. For the three paved cars below, the driving model adds a 75 kg driver to the listed mass. The last two columns are measurements from a standing start on level, dry tarmac in Rainline, with no rollout or slipstream.
 
 | Car | Length × width × height | Mass | Power | 0–100 km/h | Peak |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -26,7 +27,13 @@ Dimensions are nominal body measurements in metres. The driving model adds a 75 
 
 ### Porsche 911 GT3 RS
 
-The [technical data](https://newsroom.porsche.com/dam/jcr%3A1d390f77-93c3-49c0-89c7-634f5f02b26a/S22_3515_en.pdf) give the 2.457 m wheelbase, tyre dimensions, seven PDK ratios and acceleration targets. In its high-downforce configuration the model matches [Porsche's aerodynamic loads](https://newsroom.porsche.com/en/2022/products/porsche-911-gt3-rs-world-premiere-29177.html) of 409 kg at 200 km/h and 860 kg at 285 km/h. [Car and Driver's instrumented test](https://www.caranddriver.com/reviews/a44903120/2023-porsche-911-gt3-rs-test/) supplies skidpad and stopping-distance targets. In Rainline, 0–200 km/h takes 10.63 seconds and a stop from 70 mph takes 40.6 metres.
+The [technical data](https://newsroom.porsche.com/dam/jcr%3A1d390f77-93c3-49c0-89c7-634f5f02b26a/S22_3515_en.pdf) give the 2.457 m wheelbase, tyre dimensions, seven PDK ratios and acceleration targets. In its high-downforce configuration the model matches [Porsche's aerodynamic loads](https://newsroom.porsche.com/en/2022/products/porsche-911-gt3-rs-world-premiere-29177.html) of 409 kg at 200 km/h and 860 kg at 285 km/h. In Rainline, 0–200 km/h takes 10.63 seconds.
+
+The RS starts on warm Michelin Pilot Sport Cup 2 R tyres. On level ground, the game reproduces the [Auto Bild tyre comparison](https://www.tyrereviews.com/Tyre-Tests/the-best-track-day-tyres-for-2024.htm) to the nearest tenth of a metre. A stop from 100 km/h takes 27.2 m in the dry. From 80 km/h on fully soaked tarmac it takes 29.8 m. The dry 200–0 km/h stop takes 95.9 m, close to the [reported Sport Auto result of 97 m](https://www.germancarforum.com/threads/the-official-car-lap-times-thread-supertest-results-acceleration-track-battles-etc.67571/page-26). The game caps straight-line deceleration at [about 2 g](https://www.carexpert.com.au/car-reviews/2023-porsche-911-gt3-rs-review) including drag.
+
+The rear wheels turn opposite the fronts up to 50 km/h and in the same direction above 80 km/h. The transition and 2° limit follow [Porsche's GT3 chassis description](https://newsroom.porsche.com/dam/jcr%3Afe2fb6d3-d0e3-44d8-8f2d-d82a66674718/PAG-911-GT3-RS-EN.pdf#page=16). The precise angles and response rates are game estimates. Rear steering changes how quickly the car rotates within the available grip.
+
+The keyboard setup favours tighter turns. It lets the RS sustain loads closer to the peaks in [MotorTrend's Road America telemetry](https://www.motortrend.com/reviews/2023-porsche-911-gt3-rs-vs-gt3-cup-race-car-comparison-test) than to the corner averages. On flat, dry tarmac the game sustains 1.54 g at 82 km/h and 1.75 g at 200 km/h. These are game settings and can exceed the loads measured in individual corners.
 
 ### Toyota TR010 Hybrid
 
@@ -40,21 +47,53 @@ The in-game models are built from original geometry. Engine notes are synthesise
 
 ## Braking and steering
 
-The Formula 53, AMG, Porsche and Toyota each have their own steering response. A key press builds steering angle progressively, then the chassis changes direction. The response rates are gameplay settings. During braking the tyres share grip between slowing and turning. Formula 53 keeps its extra low-speed steering grip when braking. The other three cars account for banking and the water under their front tyres.
+The AMG, Porsche and Toyota use the full range of the steering input. A held key builds steering angle, and the rate of rotation eases into the available tyre grip. On release the wheels unwind gently from a large angle and settle quickly near centre. Only the driver chooses the direction. Each car has its own sensitivity to small inputs, which decreases progressively between 90 and 216 km/h.
 
-| Car | Dry 200–80 km/h | Steering reversal at 160 km/h |
-| --- | ---: | ---: |
-| Formula 53 | 55.7 m | 92 ms |
-| Mercedes-AMG GT3 | 68.1 m | 133 ms |
-| Porsche 911 GT3 RS | 92.6 m | 117 ms |
-| Toyota TR010 Hybrid | 61.3 m | 108 ms |
+At a crawl, the last fifth of steering travel gives each car its full turning range. The game interprets [Porsche's 10.5 m turning circle](https://newsroom.porsche.com/dam/jcr%3A1d390f77-93c3-49c0-89c7-634f5f02b26a/S22_3515_en.pdf#page=2) as the diameter traced by the [outside front wheel](https://ansyshelp.ansys.com/public/Views/Secured/corp/v271/en/motion_pre/motion-pre-car-outside-turn-diameter.html). That includes the effect of the rear wheels steering in the opposite direction. The AMG and Toyota turning circles are game estimates.
 
-These are game measurements on the Monza straight at 120 Hz. The distance uses full braking with straight wheels and an interpolated final step. Reversal measures the delay until the car starts turning left after holding right for 200 ms, then immediately pressing left. The GT 27 retains its original handling.
+| Car | Front steering limit in the game | Outside wheel diameter at 10 km/h | Car centre radius at 25 km/h |
+| --- | ---: | ---: | ---: |
+| Mercedes-AMG GT3 | 29° | 11.5 m | 4.74 m |
+| Porsche 911 GT3 RS | 28.2° | 10.5 m | 4.30 m |
+| Toyota TR010 Hybrid | 30° | 12.8 m | 5.44 m |
+
+These are steady turns on flat, dry tarmac. If you accelerate while turning in, the game reserves some grip for the steering angle until the chassis catches up. The reserve tapers from 65 to 108 km/h and releases as you unwind the steering. It only applies under power.
+
+The game records when you press and release a steering key or touch button on these three cars. Even if a tap begins and ends between two rendered frames, solo and head-to-head races sample it in physics steps of at most 1/120 second.
+
+The [AMG at Spa](https://www.youtube.com/watch?v=29E4fHZRpbA&t=8s) and its [track test](https://www.pistonheads.com/news/ph-driven/2020-mercedes-amg-gt3--track-review/41172) informed the light initial response. The Porsche has the quickest direction changes of these three cars, with [variable-ratio and rear-axle steering](https://newsroom.porsche.com/dam/jcr%3A1d390f77-93c3-49c0-89c7-634f5f02b26a/S22_3515_en.pdf#page=2) and the [Nordschleife onboard](https://www.youtube.com/watch?v=vpEjrjLaTxE&t=10s) as references. The Toyota has the gentlest small corrections at high speed, informed by [the Imola qualifying onboard](https://www.youtube.com/watch?v=PnxPbcO0IXs&t=539s) and [Ryo Hirakawa's feedback](https://sportscar365.com/lemans/wec/hirakawa-toyota-has-made-tr010-more-predictable/). The keyboard and touch response rates are game estimates. The videos show steering movements but do not measure steering effort or the cars' response times.
+
+During braking the tyres share grip between slowing and turning. Formula 53 keeps its extra low-speed steering grip when braking. The other three cars account for banking and the water under their front tyres.
+
+| Car | Dry 200–80 km/h | Steering reversal at 160 km/h | Turn rate after 50 ms | Settling time |
+| --- | ---: | ---: | ---: | ---: |
+| Formula 53 | 55.7 m | 92 ms | 14.6°/s | 175 ms |
+| Mercedes-AMG GT3 | 68.1 m | 100 ms | 10.5°/s | 258 ms |
+| Porsche 911 GT3 RS | 78.2 m | 83 ms | 12.1°/s | 200 ms |
+| Toyota TR010 Hybrid | 61.3 m | 100 ms | 12.4°/s | 233 ms |
+
+The first two measurements use the Monza straight at 120 Hz. The distance uses full braking with straight wheels and an interpolated final step. Reversal measures the delay until the car starts turning left after holding right for 200 ms, then immediately pressing left.
+
+The last two measurements use a 100 ms steering tap at a constant 100 km/h on level, dry tarmac. Turn rate measures how fast the car changes direction halfway through the tap. Settling time measures how long the turn rate takes to fall to 10% of its value at release. The GT 27 retains its original handling.
+
+The Porsche and AMG lose a little speed to tyre scrub under sustained steering. The brake cues account for that loss. Starting at 100 km/h on level, dry tarmac, a one-second steering hold gives the Porsche a 46.7 m radius while coasting and 53.3 m under power. The AMG turns on a 42.5 m radius while coasting and 50.7 m under power.
 
 - The [Formula 53 calibration](#formula-53-braking) uses qualifying speed traces for hard braking and separate reference runs with a lighter pedal.
 - The [AMG GT3](https://www.mercedes-amg.com/en/mercedes-amg-gt3) has race ABS in real life. The game approximates its braking with a strong mechanical component and a smaller speed-dependent component.
-- The Porsche uses the road car’s measured stopping distances and models the change in drag and downforce when its [active airbrake](https://newsroom.porsche.com/en/2022/products/porsche-911-gt3-rs-world-premiere-29177.html) deploys.
+- The Porsche's braking cues account for the [active airbrake](https://newsroom.porsche.com/en/2022/products/porsche-911-gt3-rs-world-premiere-29177.html), water on the line and how much grip is already in use for turning.
 - The Toyota uses [Brembo’s Le Mans Hypercar peak of 3 g](https://www.brembo.com/en/motorsport/wec/le-mans-2025) including drag on level ground. This is a class reference. The game's full-pedal straight-line test from 331 to 114 km/h takes about 145 m, well short of the published 301 m for the full Daytona Chicane braking zone. The model does not reproduce Toyota team telemetry or a driver’s exact pedal trace.
+
+### Karussell exit
+
+The banking supports part of the turn, then flattens out on exit. The AMG, RS and TR010 compare the component of cornering acceleration along the road surface with the grip available after accounting for gravity. The brake cues use the same calculation along each car's racing line. The banking never selects a steering direction.
+
+[Porsche's account of the Karussell](https://newsroom.porsche.com/en/2020/motorsports/porsche-nuerburgring-nordschleife-caracciola-karussell-22455.html) describes why the transition matters. The following speeds are **game test conditions**. The [keyboard test](../tests/handling.test.js) starts 12,145 m into the lap with the car already turning left and moving slightly towards the outside. It holds the accelerator, releases the left key after the time shown and measures the smallest gap between any tyre and the edge of the road through 12,222 m.
+
+| Car | Dry starting speed | Left key held | Minimum tyre clearance |
+| --- | ---: | ---: | ---: |
+| Mercedes-AMG GT3 | 90 km/h | 1.60 s | 1.54 m |
+| Porsche 911 GT3 RS | 88 km/h | 1.70 s | 1.52 m |
+| Toyota TR010 Hybrid | 92 km/h | 1.55 s | 1.41 m |
 
 ### Formula 53 braking
 

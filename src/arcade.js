@@ -48,7 +48,7 @@ export function scoreboards() {
       initials.value = ''
     }
     if (!sessions.has(event.board))
-      sessions.set(event.board, { ...event, key: recordKey(circuit.id, open, weather), queue: [], name: '' })
+      sessions.set(event.board, { ...event, car: open, key: recordKey(circuit.id, open, weather), queue: [], name: '' })
     active = sessions.get(event.board)
     el('eventName').textContent = [circuit.name, getCar(open).name, weatherName(weather)].join(
       ' · ',
@@ -199,7 +199,7 @@ export function scoreboards() {
         try {
           const result = await (await connect()).ghost(score.id)
           if (token !== request) return
-          ghost = { id: score.id, frames: checkedTrail(result.ghost, score.value) }
+          ghost = { id: score.id, frames: checkedTrail(result.ghost, score.value, active.car) }
           refresh()
         } catch {
           if (token === request) {

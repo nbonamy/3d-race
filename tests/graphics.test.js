@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { graphicsRatio, graphicsPreset, graphicsWorld } from '../src/graphics.js'
+import { adaptiveResolution, graphicsRatio, graphicsPreset, graphicsWorld } from '../src/graphics.js'
 import { world } from '../src/world.js'
 import { selectCircuit } from '../src/track.js'
 import { vehicle } from '../src/car.js'
@@ -59,4 +59,47 @@ test('high quality preserves the original race and photo resolution limits', () 
   assert.equal(graphicsRatio('high', width, height, density, true), Math.sqrt(6_100_000 / (width * height)))
   assert.equal(graphicsPreset('toString'), graphicsPreset('high'))
   assert.equal(graphicsRatio('low', 800, 600, 0.5), 0.5)
+})
+
+test('resolution changes only under sustained pressure and returns one step at a time', () => {
+  const control = adaptiveResolution()
+  function run(fps, n) {
+    let changes = 0
+    for (let i = 0; i < n; i++) if (control.update(1 / fps)) changes++
+    return changes
+  }
+  assert.equal(control.update(.15), false)
+  assert.equal(run(60, 120), 0)
+  assert.equal(control.scale, 1)
+  // Pausing partway through a slow window must clear the samples.
+  control.update(0)
+  assert.equal(run(45, 50), 0)
+  control.update(0)
+  assert.equal(run(45, 50), 0)
+  assert.equal(run(45, 20), 1)
+  assert.equal(control.scale, .87)
+  assert.equal(run(30, 180), 1)
+  assert.equal(control.scale, .76)
+  assert.equal(run(60, 720), 0)
+  assert.equal(run(60, 360), 1)
+  assert.equal(control.scale, .87)
+  assert.equal(run(60, 1080), 1)
+  assert.equal(control.scale, 1)
+  control.update(0)
+  assert.equal(run(30, 48), 1)
+  assert.equal(control.scale, .76)
+})
+
+test('adaptive scaling respects small displays, minimum pixel counts and fixed photo and High quality', () => {
+  for (const [q, min] of [['low', 420000], ['medium', 640000]]) {
+    for (const [w, h] of [[320, 480], [1512, 880], [2560, 1440]]) {
+      const base = graphicsRatio(q, w, h, 2)
+      const current = graphicsRatio(q, w, h, 2, false, .76)
+      assert.ok(current <= base)
+      assert.ok(current >= Math.min(base, Math.sqrt(min / (w * h))))
+      assert.equal(graphicsRatio(q, w, h, 2, true, .76), base)
+    }
+  }
+  for (const photo of [true, false])
+    assert.equal(graphicsRatio('high', 1512, 880, 2, photo, .76), graphicsRatio('high', 1512, 880, 2, photo))
 })

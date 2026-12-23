@@ -4,6 +4,8 @@ import { Race, gear, rpm, topSpeed } from '../src/race.js'
 import { at, selectCircuit } from '../src/track.js'
 import { ghostParts, vehicle } from '../src/car.js'
 import { downforce } from '../src/dynamics.js'
+import { steeringAt } from '../src/steering-input.js'
+import { film } from '../src/tyres.js'
 import { engineNote } from '../src/sound.js'
 
 // Run the actual game step on one level, unbanked tangent. No grade,
@@ -11,9 +13,10 @@ import { engineNote } from '../src/sound.js'
 selectCircuit('chicago')
 const dt = 1 / 120, straight = 3506
 assert.equal(at(straight).pitch, 0)
-function step(race, throttle, steer = 0) {
-  race.s = straight
-  race.heading = race.offset = 0
+function step(race, throttle, steer = 0, { s = straight, offset = 0 } = {}) {
+  race.s = s
+  race.offset = offset
+  race.heading = 0
   const v = race.speed
   race.step(dt, throttle, steer)
   return dt * (v + race.speed) * 0.5
@@ -30,11 +33,11 @@ function acceleration(id, sunny = true) {
   return { time, peak: race.speed * 3.6 }
 }
 
-function stop(id, mph, sunny = true) {
+function stop(id, kph, sunny = true, surface) {
   const race = new Race(Infinity, id, sunny)
-  race.speed = mph * 0.44704
+  race.speed = kph / 3.6
   let distance = 0
-  for (let i = 0; i < 10 / dt && race.speed > 0; i++) distance += step(race, -1)
+  for (let i = 0; i < 10 / dt && race.speed > 0; i++) distance += step(race, -1, 0, surface)
   assert.equal(race.speed, 0)
   return distance
 }
@@ -56,17 +59,177 @@ test('911 GT3 RS standing start, PDK and maximum speed match the factory data', 
   near(rpm(100 / 3.6, id) / rpm(140 / 3.6, id), 100 * 2.38 / (140 * 1.72), 0.0001)
 })
 
-test('GT3 RS ceramics and steady-state grip are close to the instrumented road test', () => {
-  near(stop('gt3-rs', 70), 133 * 0.3048, 1.3)
-  near(stop('gt3-rs', 100), 251 * 0.3048, 2.2)
+test('GT3 RS matches warm Cup 2 R stops and limits peak braking with the wing deployed', () => {
+  // Tyre Reviews and Sport Auto dry track results, in metres.
+  near(stop('gt3-rs', 100), 27.2, 0.6)
+  near(stop('gt3-rs', 200), 97, 2)
   const race = new Race(Infinity, 'gt3-rs', true)
-  race.started = true
-  const speed = Math.sqrt(1.16 * 9.81 * 150 * 0.3048)
-  for (let i = 0; i < 180; i++) {
-    race.speed = speed
-    step(race, 0, 1)
+  // Use a saturated patch off the drained line for the wet 80–0 test.
+  const soaked = { s: 3478, offset: 2 }
+  assert.equal(at(soaked.s).pitch, 0)
+  assert.ok(film(soaked.s, soaked.offset, race.spec.tracks[0]) >= 1)
+  near(stop('gt3-rs', 80, false, soaked), 29.8, 0.6)
+  race.speed = 280 / 3.6
+  race.aero = 1
+  let peak = 0
+  for (let i = 0; i < 120; i++) {
+    const v = race.speed
+    step(race, -1)
+    peak = Math.max(peak, (v - race.speed) / dt / 9.81)
   }
-  near(race.turn * speed / 9.81, 1.16, 0.04)
+  near(peak, 2, 0.05)
+})
+
+// Hold speed constant to isolate steering from the speed lost to tyre scrub.
+function steeringTrace(id, kph, input, ticks = 120) {
+  const race = new Race(Infinity, id, true)
+  race.started = true
+  const rates = []
+  for (let i = 0; i < ticks; i++) {
+    race.speed = kph / 3.6
+    step(race, 0, input(i))
+    rates.push(race.turn)
+  }
+  return rates
+}
+
+test('all three sports cars use the last third of steering travel and soften small inputs at speed', () => {
+  for (const id of ['amg-gt3', 'gt3-rs', 'tr010']) {
+    function share(kph, lock) {
+      const steady = (input) => steeringTrace(id, kph, () => input).at(-1)
+      return steady(lock) / steady(1)
+    }
+    for (const kph of [45, 100, 220]) {
+      const mid = share(kph, 0.7), late = share(kph, 0.85)
+      assert.ok(mid > 0.8 && mid < late && late < 1, id)
+      assert.ok(late - mid > 1 - late, id + ' should ease into full grip')
+      near(share(kph, -0.7), -mid, 1e-8)
+      assert.equal(share(kph, 0), 0)
+    }
+    assert.ok(share(220, 0.1) < share(100, 0.1), id)
+  }
+})
+
+test('a quick tap turns in promptly, settles without countersteer and can be repeated smoothly', () => {
+  // Fraction of full yaw after 50 ms, time to settle after a 100 ms tap,
+  // and maximum yaw variation during repeated 100 ms on/off corrections.
+  for (const [id, bite, releaseMs, variation] of [
+    ['amg-gt3', 0.30, 258, 0.28],
+    ['gt3-rs', 0.39, 200, 0.44],
+    ['tr010', 0.33, 233, 0.32],
+  ]) {
+    const full = steeringTrace(id, 100, () => 1).at(-1)
+    const tap = steeringTrace(id, 100, (tick) => tick < 12 ? 1 : 0)
+    near(tap[5] / full, bite, 0.02)
+    const tail = tap.slice(12)
+    assert.ok(tail.every((rate) => rate >= 0) && tail.at(-1) < 0.0001)
+    near((tail.findIndex((rate) => rate < tap[11] * 0.1) + 1) * dt * 1000, releaseMs, 10)
+    const wave = steeringTrace(id, 100, (tick) => tick % 24 < 12 ? 1 : 0).slice(-24)
+    assert.ok((Math.max(...wave) - Math.min(...wave)) / full < variation, id)
+    assert.ok(wave.reduce((sum, rate) => sum + rate, 0) / wave.length > 0.6 * full, id)
+  }
+})
+
+test('a 75 ms steering tap produces the same turn from 10 to 120 FPS', () => {
+  const changes = [{ time: 10, before: 0 }, { time: 85, before: 1 }]
+  const expected = steeringTrace('amg-gt3', 100, (tick) => tick >= 1 && tick < 10 ? 1 : 0)
+  for (const fps of [10, 20, 30, 60, 120]) {
+    const ticks = 120 / fps
+    const trace = steeringTrace('amg-gt3', 100, (tick) => {
+      const start = Math.floor(tick / ticks) * ticks * dt * 1000
+      const now = start + ticks * dt * 1000
+      const events = changes.filter(({ time }) => time > start && time <= now)
+      const current = Number(now >= 10 && now < 85)
+      const input = events.length ? { now, current, changes: events } : current
+      return steeringAt(input, (ticks - tick % ticks - 0.5) * dt)
+    })
+    assert.deepEqual(trace, expected, fps + ' FPS')
+  }
+})
+
+test('turning circles follow the outside front wheel in both directions', () => {
+  for (const [id, diameter] of [['gt3-rs', 10.5], ['amg-gt3', 11.5], ['tr010', 12.8]]) {
+    for (const side of [-1, 1]) {
+      const race = new Race(Infinity, id, true)
+      race.started = true
+      const speed = 10 / 3.6
+      for (let i = 0; i < 120; i++) {
+        race.speed = speed
+        step(race, 0, side)
+      }
+      // Express the instantaneous turn centre in the chassis frame.
+      // The outside front wheel is half a track farther out and ahead.
+      const radius = side * speed / race.turn
+      const yaw = side * (race.bodyHeading - race.heading)
+      const across = radius * Math.cos(yaw) + race.spec.tracks[0]
+      const along = radius * Math.sin(yaw) + race.spec.axles[0]
+      near(2 * Math.hypot(across, along), diameter, 0.1)
+    }
+  }
+})
+
+test('slow full-lock turns tighten without amplifying a 100 ms tap or stalling under power', () => {
+  for (const [id, radius, tapDegrees] of [
+    ['amg-gt3', 4.74, 9.55],
+    ['gt3-rs', 4.30, 10.27],
+    ['tr010', 5.44, 7.97],
+  ]) {
+    const tap = steeringTrace(id, 25, tick => Number(tick < 12))
+    near(tap.reduce((sum, rate) => sum + rate * dt, 0) * 180 / Math.PI, tapDegrees, 0.15)
+    const steady = steeringTrace(id, 25, () => 1).at(-1)
+    near(25 / 3.6 / steady, radius, 0.08)
+    const race = new Race(Infinity, id, true)
+    race.started = true
+    race.speed = 35 / 3.6
+    for (let i = 0; i < 120; i++) step(race, 1, 1)
+    assert.ok(race.speed / race.turn < 7.65, id)
+    assert.ok(race.speed * 3.6 > 36, id)
+  }
+})
+
+test('throttle during turn-in leaves enough grip to tighten a 65 km/h bend', () => {
+  for (const [id, radius] of [['amg-gt3', 22.1], ['gt3-rs', 23.0], ['tr010', 21.9]]) {
+    for (const side of [-1, 1]) {
+      const race = new Race(Infinity, id, true)
+      race.speed = 65 / 3.6
+      for (let i = 0; i < 120; i++) step(race, 1, side)
+      near(side * race.speed / race.turn, radius, 0.35)
+      assert.ok(race.speed * 3.6 > 66, id)
+    }
+  }
+})
+
+test('GT3 RS gains lateral grip with speed', () => {
+  function steadyG(kph, steer) {
+    return steeringTrace('gt3-rs', kph, () => steer).at(-1) * (kph / 3.6) / 9.81
+  }
+  // The keyboard setup uses the upper end of measured track grip. Check
+  // the high-speed limit separately from the extra low-speed bite.
+  near(steadyG(82, 1), 1.54, 0.04)
+  near(steadyG(200, 1), 1.75, 0.05)
+  near(steadyG(285, 1), 2, 0.06)
+  // At partial lock rear steering helps rotate the car in a hairpin,
+  // then damps the same correction at speed without changing full-lock grip.
+  const share = (kph) => steadyG(kph, 0.4) / steadyG(kph, 1)
+  assert.ok(share(45) > share(65) && share(65) > share(90))
+})
+
+test('the Porsche and AMG hold a tight arc after turn-in, coasting or on power', () => {
+  // A fast steering tap alone can hide a wide turning circle. Check the
+  // radius after a full second and guard against gaining it by slowing down.
+  for (const [id, coasting, onPower] of [
+    ['gt3-rs', 46.7, 53.3],
+    ['amg-gt3', 42.5, 50.7],
+  ]) {
+    for (const direction of [-1, 1]) for (const gas of [0, 1]) {
+      const race = new Race(Infinity, id, true)
+      race.started = true
+      race.speed = 100 / 3.6
+      for (let i = 0; i < 120; i++) step(race, gas, direction)
+      near(direction * race.speed / race.turn, gas ? onPower : coasting, 1.2)
+      assert.ok(race.speed * 3.6 > (gas ? 100 : 95), id)
+    }
+  }
 })
 
 test('RS rear wing changes angle under load, then becomes an airbrake', () => {
@@ -144,7 +307,7 @@ for (const id of ['gt3-rs', 'amg-gt3', 'tr010']) {
   test(id + ' has reduced wet traction on launch and under braking', () => {
     const dry = acceleration(id), wet = acceleration(id, false)
     assert.ok(wet.time[100] > dry.time[100] + 0.12)
-    assert.ok(stop(id, 70, false) > stop(id, 70) * 1.05)
+    assert.ok(stop(id, 100, false) > stop(id, 100) * 1.05)
     assert.ok(gear(topSpeed(id), id) > 1)
     assert.equal(gear(-4, id), 'R')
   })

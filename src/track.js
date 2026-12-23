@@ -2,8 +2,13 @@ import { CatmullRomCurve3, Vector3 } from 'three'
 
 import { calendar } from './circuits/calendar.js'
 import descent from './circuits/descent.js'
+import ruuhimaki from './circuits/ruuhimaki.js'
+import argentiera from './circuits/argentiera.js'
+import { terrainLimit } from './rally/limits.js'
 import monaco from './circuits/monaco.js'
-import monza from './circuits/monza.js'
+import monza, { rettifilo, roggia, runoffs } from './circuits/monza.js'
+import { roadWidths } from './circuits/widths.js'
+import { createEscape } from './circuits/escape.js'
 
 // Survey stations in metres, clockwise from the start lights.
 const path = new CatmullRomCurve3(
@@ -93,6 +98,17 @@ export const circuits = [
     tunnel,
     length: 3337,
     halfWidth: 4.7,
+    widths: roadWidths.monaco,
+    pavedVerge: true,
+    // Sainte Dévote and Mirabeau have paved pockets outside the right turns.
+    runoffs: [
+      [-1, 107, 138, 146, 184, 18],
+      [-1, 1019, 1054, 1064, 1097, 20],
+      [-1, 2013, 2027, 2045, 2067, 7.65],
+    ],
+    // Side, incoming tangent, open section, end of lane, merge, kerb
+    // allowance and outer wall measured from the incoming centreline.
+    escapes: [[1, 2006, 2022, 2129, 2223, 1.75, 7.25]],
     rail: 5.48,
     stops: [138, 675, 844, 1053, 1186, 1276, 1371, 2015, 2300, 2450, 2620, 2835, 2942],
     route: survey(
@@ -130,6 +146,12 @@ export const circuits = [
     country: 'Italy',
     length: 5793,
     halfWidth: 6.6,
+    widths: roadWidths.monza,
+    runoffs,
+    escapes: [
+      [-1, 540, 614, 760, 864, 2, 14.8, rettifilo],
+      [1, 1740, 1820, 1870, 2020, 2, 17.5, roggia],
+    ],
     rail: 10.5,
     stops: [617, 1823, 2186, 2542, 3624, 4815],
     route: survey(
@@ -156,17 +178,23 @@ export const circuits = [
     let route
     return {
       ...event,
+      widths: roadWidths[event.id] ?? event.widths,
       get route() {
         return (route ??= survey(event.survey.points, event.length, event.levels, event.smoothing ?? 8))
       },
     }
   }),
 ]
+// The closed-course tuning tools use the paved calendar. Rally stages
+// have their own surface, vehicle class and standing starts.
+export const rallyStages = [ruuhimaki, argentiera]
+export const courses = [...circuits, ...rallyStages]
+export const isOther = (track) => track.id === 'brume' || track.id === 'alpine' || track.category === 'other'
 export let circuit, length, halfWidth, rail, tunnels
-let stations
+let stations, escapes
 const wrap = (s) => (circuit.stage ? Math.max(0, Math.min(length, s)) : ((s % length) + length) % length)
 export function selectCircuit(id) {
-  circuit = circuits.find((c) => c.id === id) ?? circuits[0]
+  circuit = courses.find((c) => c.id === id) ?? circuits[0]
   ;({ length, halfWidth, rail } = circuit)
   tunnels = circuit.tunnels ?? (circuit.tunnel ? [circuit.tunnel] : [])
   const { route } = circuit
@@ -185,6 +213,7 @@ export function selectCircuit(id) {
   for (let i = 0; i < stations.length; i++) {
     stations[i].curve = angle(stations[wrap(i + 3)].yaw - stations[wrap(i - 3)].yaw) / 6
   }
+  escapes = circuit.escapes?.map((e) => createEscape(e, at, halfWidthAt, angle))
 }
 selectCircuit(new URLSearchParams(globalThis.location?.search).get('circuit'))
 export function shelter(s) {
@@ -200,6 +229,7 @@ export function at(s) {
     const end = wrap(s),
       p = stations[end],
       delta = s - end
+    if (delta > 0 && circuit.runout) return circuit.runout(p, delta)
     const run = delta * Math.cos(p.pitch)
     return {
       ...p,
@@ -248,31 +278,57 @@ export function bank(s, offset = 0) {
   return null
 }
 
-export function bankAssist(s, x, turn) {
+// Resolve horizontal acceleration into the road surface before comparing
+// it with tyre grip. Gravity already acts down the slope in that plane.
+export function bankForces(s, x) {
   const camber = bank(s, x)
-  return camber ? -9.81 * Math.sin(camber.roll) * Math.sign(turn) : 0
+  if (!camber) return null
+  return { gravity: -9.81 * Math.sin(camber.roll), projection: Math.cos(camber.roll) }
+}
+
+export function bankAssist(s, x, turn) {
+  const forces = bankForces(s, x)
+  return forces ? forces.gravity * Math.sign(turn) : 0
+}
+
+export function escapeAt(s, side) {
+  if (!escapes) return null
+  for (const e of escapes) {
+    if (side === e.side && s >= e.start && s <= e.merge) return e
+  }
+  return null
 }
 
 export function point(s, offset = 0, height = 0) {
   const { x, y, z, yaw } = at(s)
   const rise = bank(s, offset)?.rise ?? 0
+  const d = escapes && wrap(s)
+  const escape = escapes && escapeAt(d, Math.sign(offset))
+  if (escape && Math.abs(offset) > escape.edge(d)) {
+    const edge = escape.side * escape.edge(d), a = escape.direction(d)
+    return new Vector3(
+      x + edge * Math.cos(yaw) + (offset - edge) * Math.cos(a),
+      y + height + rise,
+      z + edge * Math.sin(yaw) + (offset - edge) * Math.sin(a),
+    )
+  }
   return new Vector3(x + offset * Math.cos(yaw), y + height + rise, z + offset * Math.sin(yaw))
 }
-// Outside runoffs at Monza. Each trap is defined by the start of the flare,
-// full width, end of the trap and return to the standard verge, in metres.
-export const runoffs = [
-  [-1, 540, 620, 626, 653, 20],
-  [1, 649, 704, 748, 864, 24],
-  [-1, 895, 1120, 1570, 1760, 26],
-  [1, 1740, 1825, 1837, 1867, 21],
-  [-1, 1866, 1932, 1970, 2040, 23],
-  [-1, 2050, 2210, 2330, 2430, 35],
-  [-1, 2440, 2570, 2650, 2790, 33],
-  [1, 3550, 3635, 3650, 3700, 26],
-  [-1, 3670, 3730, 3750, 3810, 24],
-  [1, 3790, 3880, 3980, 4130, 25],
-  [-1, 4690, 4820, 5000, 5250, 40],
-]
+
+// Project a nearby world position onto the current stretch of road. The
+// station scale changes on the inside and outside of a bend. Stay local so
+// a wheel beside a hairpin cannot jump to the opposite leg of the route.
+export function project(s, x, z) {
+  for (let i = 0; ; i++) {
+    const p = at(s), sn = Math.sin(p.yaw), cs = Math.cos(p.yaw)
+    const dx = x - p.x, dz = z - p.z
+    const offset = dx * cs + dz * sn
+    const along = dx * sn - dz * cs
+    if (i === 3 || Math.abs(along) < 0.0001) return { s, offset }
+    s += Math.max(-4, Math.min(4, along / Math.max(0.35, Math.cos(p.pitch) - p.curve * offset)))
+  }
+}
+
 // Bring the painted edge and guardrail in together through a street pinch.
 // The width in the survey is the gap between the two exposed wall faces.
 export function narrowing(s) {
@@ -286,22 +342,31 @@ export function narrowing(s) {
 export function halfWidthAt(s) {
   if (!circuit.widths) return halfWidth - narrowing(s)
   const d = wrap(s), i = Math.floor(d), f = d - i
-  return stations[i].width * (1 - f) + (stations[i + 1] ?? stations[0]).width * f
+  return stations[i].width * (1 - f) + (stations[i + 1] ?? stations[0]).width * f - narrowing(s)
+}
+
+// The walls at street circuits follow the local edge. On permanent circuits
+// the grass strip can change width independently of the crash barrier.
+export function verge(s) {
+  if (!circuit.widths) return rail - narrowing(s)
+  const width = halfWidthAt(s)
+  return circuit.id === 'monza' ? rail : width + (rail - halfWidth)
 }
 
 export function barrier(s, side) {
-  const base = rail + (circuit.widths ? halfWidthAt(s) - halfWidth : 0)
-  const verges = circuit.id === 'monza' ? runoffs : circuit.runoffs
-  if (circuit.narrow) {
-    const offset = narrowing(s)
-    if (offset) return rail - offset
-  }
-  if (!verges) return base
+  if (circuit.gravel) return terrainLimit(circuit, at, s, side)
+  const base = verge(s)
+  const verges = circuit.runoffs
+  if (circuit.narrow && narrowing(s)) return base
+  if (!verges && !escapes) return base
   const d = wrap(s)
-  for (const [sign, a, b, c, e, width] of verges) {
+  let distance = base
+  for (const [sign, a, b, c, e, width] of verges ?? []) {
     if (side !== sign || d <= a || d >= e) continue
     const t = Math.min(1, (d - a) / (b - a), (e - d) / (e - c))
-    return base + (width - base) * t * t * (3 - 2 * t)
+    distance += (width - base) * t * t * (3 - 2 * t)
+    break
   }
-  return base
+  const escape = escapeAt(d, side)
+  return escape ? escape.wall(d, distance) : distance
 }

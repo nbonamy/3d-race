@@ -1,5 +1,5 @@
 import map from './zandvoort.json' with { type: 'json' }
-import { event, scarlet, white, terrace, green, crane, videoWall } from '../gp.js'
+import { event, white, terrace, green, crane, videoWall } from '../gp.js'
 import { place, panel, ink, ivory, steel } from '../raceway.js'
 import { tower } from '../city.js'
 import { point, barrier } from '../../track.js'
@@ -95,7 +95,7 @@ export default event({
   bracing: true,
   trim: orange,
   colors: ['#fc6923', '#fff', '#18649a'],
-  kerbs: [scarlet, white],
+  kerbs: [[1, 0.189, 0.009, 29], white],
   paint: green,
   ground: grass,
   verge: [1.15, 0.88, 0.62, 21],

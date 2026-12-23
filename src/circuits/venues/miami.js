@@ -1,6 +1,6 @@
 import map from './miami.json' with { type: 'json' }
-import { event, scarlet, white, terrace, crane, videoWall, flyover } from '../gp.js'
-import { place, panel, ink, ivory, steel, ice, ribbon, sides } from '../raceway.js'
+import { edgeBands, event, white, terrace, crane, videoWall, flyover } from '../gp.js'
+import { place, panel, ink, ivory, steel, ice, sides } from '../raceway.js'
 import { palm } from '../harbour.js'
 import { waterMaterials } from '../water.js'
 import { point } from '../../track.js'
@@ -243,19 +243,7 @@ function landmarks(b, land) {
     [4646, 4790, 1],
     [4890, 4953, 1],
   ]) {
-    for (const [j, m] of [cyan, white, pink, cyan].entries()) {
-      const x = 9.16 + j * 1.03
-      ribbon(
-        b,
-        [
-          [side * x, 0.023],
-          [side * (x + 1.05), 0.023],
-        ],
-        m,
-        a,
-        end,
-      )
-    }
+    edgeBands(b, a, end, side, [cyan, white, pink, cyan], 1.03, 1.72, 0.023)
   }
   for (const [start, n, d] of [
     [335, 7, -24],
@@ -305,7 +293,7 @@ export default event({
   bracing: true,
   trim: teal,
   colors: ['#18c6c2', '#fff', '#f22574'],
-  kerbs: [scarlet, white],
+  kerbs: [[0.97, 0.228, 0.012, 29], white],
   paint: cyan,
   ground: [1.21, 0.92, 0.58, 21],
   relief: 0.037,

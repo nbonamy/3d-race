@@ -1,4 +1,6 @@
-import { at, length, point, barrier, runoffs } from '../track.js'
+import { at, length, point, barrier, escapeAt } from '../track.js'
+import { runoffs } from './monza.js'
+import { apronEdge, apronWidth } from '../pavement.js'
 import {
   boards,
   ink,
@@ -12,7 +14,6 @@ import {
   place,
   sides,
   fence,
-  ribbon,
 } from './raceway.js'
 import { fan } from '../grove.js'
 import { lettering } from '../lettering.js'
@@ -30,10 +31,10 @@ const terraces = [
   [320, 1, 17, false, 15],
   [525, 1, 6, false, 18],
   [687, 1, 6, false, 30],
-  [697, -1, 5, false, 15],
+  [797, -1, 5, false, 20],
   [1610, 1, 11, false, 16],
   [1772, 1, 6, false, 27],
-  [1900, 1, 9, false, 17],
+  [1984, 1, 9, false, 26],
   [2120, -1, 4, false, 37],
   [2190, 1, 7, false, 17],
   [3080, 1, 8, false, 18],
@@ -89,7 +90,7 @@ function forest(b) {
 function understory(b) {
   for (const [side, a, , , z, width] of runoffs)
     for (let s = a; s < z; s += 5) {
-      if (s < 665 || Math.abs(at(s).curve) > 0.012) continue
+      if (s < 665 || (s > 1770 && s < 1870) || Math.abs(at(s).curve) > 0.012) continue
       const p = point(s, side * (width + 19 + b.random() * 9), -3)
       for (let j = 0; j < 2; j++)
         fan(
@@ -107,50 +108,68 @@ function understory(b) {
     }
 }
 
+const gravel = [0.63, 0.536, 0.42, 0]
+const tarmac = [0.137, 0.134, 0.13, 26]
+const green = [0.013, 0.36, 0.151, 29]
+const yellow = [1, 0.65, 0.012, 29]
+
+// Clip paint to the back of the local kerb and the front of the rail.
+function band(b, side, from, to, bounds, height, surface) {
+  b.patch(1, to - from, (u, v) => {
+    const s = from + (to - from) * v
+    const l = apronEdge(s, side), r = barrier(s, side)
+    const x = Math.max(l, Math.min(r, bounds(s, l, r)[u]))
+    return point(s, side * x, height).toArray()
+  }, surface)
+}
+
 function traps(b) {
-  for (const [side, a, , , z] of runoffs) {
-    // Pale aggregate, with paved escape areas at the two slow chicanes.
-    const paved = a === 540 || a === 1740 || a === 3670
-    b.patch(
-      1,
-      z - a,
-      (u, v) => {
-        const s = a + (z - a) * v
-        return point(s, side * (7.66 + u * (barrier(s, side) - 7.66)), 0.003).toArray()
-      },
-      paved ? [0.24, 0.24, 0.23, 0] : [0.63, 0.536, 0.42, 0],
-    )
-    if (a === 895) continue
-    for (const [l, r, col] of [
-      [7.66, 8.05, ivory],
-      [8.05, a === 4690 ? 10.4 : 9.1, [0.013, 0.42, 0.18, 29]],
-    ])
-      ribbon(
-        b,
-        [
-          [side * l, 0.012],
-          [side * r, 0.012],
-        ],
-        col,
-        a + 8,
-        z - 8,
-        1,
-      )
+  for (const [side, a, , , z, , kind, pavedUntil = a] of runoffs) {
+    const full = (s, l, r) => [l, r]
+    if (pavedUntil > a) band(b, side, a, pavedUntil, full, 0.003, tarmac)
+    band(b, side, pavedUntil, z, full, 0.003, kind ? gravel : tarmac)
+    if (kind === 'gravel-edge') continue
+    const width = apronWidth(a)
+    band(b, side, a + 8, z - 8, (s, l) => [l, l + 0.39], 0.012, ivory)
+    band(b, side, a + 8, z - 8, (s, l) => [l + 0.39, l + width], 0.012, green)
     if (a === 4690)
-      ribbon(
-        b,
-        [
-          [-10.4, 0.013],
-          [-13.3, 0.013],
-        ],
-        [0.78, 0.075, 0.036, 29],
-        4740,
-        5170,
-        1,
-      )
-    if (paved)
+      band(b, side, 4740, 5170, (s, l) => [l + width, l + 5.64], 0.013, [0.78, 0.075, 0.036, 29])
+    if (!kind)
       for (let s = a + 35; s < z - 29; s += 6)
-        b.patch(1, 2, (u, v) => point(s + u * 5 + v * 1.1, side * (9.3 + u * 5), 0.016).toArray(), ivory)
+        b.patch(1, 2, (u, v) => {
+          const t = s + u * 5 + v * 1.1
+          return point(t, side * (apronEdge(t, side) + 1.64 + u * 5), 0.016).toArray()
+        }, ivory)
+  }
+}
+
+function chicanes(b) {
+  for (const [side, start, end] of [[-1, 568, 806], [1, 1770, 1990]]) {
+    const escape = escapeAt(start, side)
+    const lane = (s) => escape.lane(s, escape.edge(s), escape.across(s))
+    // Rettifilo has a grass island, Roggia has a gravel bed between the
+    // racing surface and the escape road. Both rejoin past the second apex.
+    if (side > 0) band(b, side, 1844, 1916, (s, l) => [l, lane(s)[0]], 0.003, gravel)
+    band(b, side, start, end, lane, 0.004, tarmac)
+    band(b, side, start, end, (s) => [lane(s)[1] - 0.18, lane(s)[1]], 0.014, ivory)
+    const line = (s) => [lane(s)[0] + 0.32, lane(s)[0] + 0.58]
+    if (side > 0) {
+      band(b, side, 1847, 1952, line, 0.015, yellow)
+      // Painted yellow roundel at the change of direction.
+      place(b, 1878, line(1878)[1], () => b.cyl(0, 0.034, 0, 0.56, 0.06, yellow, 0.46, null, 18))
+    } else {
+      band(b, side, 632, 759, line, 0.015, ivory)
+      // Four staggered rows of low, soft markers leave a slalom route.
+      for (const [i, s] of [666, 685, 703, 721].entries()) {
+        const edge = lane(s)[i % 2]
+        const sign = i % 2 ? -1 : 1
+        place(b, s, -edge, () => {
+          for (let j = 0; j < 8; j++)
+            b.box(-sign * (j + 0.5) * 0.84, 0.064, 0, 0.83, 0.12, 0.85,
+              i % 2 ? (j % 2 ? red : ivory) : (j % 2 ? yellow : ink))
+        }, 0, at(s).yaw - escape.direction(s))
+      }
+    }
   }
 }
 
@@ -200,6 +219,7 @@ export function monza(b) {
   forest(b)
   understory(b)
   traps(b)
+  chicanes(b)
   pits(b, -281, 47, 1)
   for (const row of terraces) stand(b, ...row)
   signage(b)

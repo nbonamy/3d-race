@@ -1,5 +1,5 @@
 import map from './suzuka.json' with { type: 'json' }
-import { event, scarlet, terrace, crane, videoWall, white, green } from '../gp.js'
+import { edgeBands, event, scarlet, terrace, crane, videoWall, white, green } from '../gp.js'
 import { place, ink, ivory, red, steel, ice, sides, ribbon } from '../raceway.js'
 import { point } from '../../track.js'
 import { observationWheel } from '../wheel.js'
@@ -156,8 +156,10 @@ function landmarks(b, land, sunny, rotors) {
     b.box(0, 20, 0, 3.32, 3.23, 2.26, red)
     b.cyl(0, 20, 1.24, 1.31, 0.2, ivory, 1.31, [Math.PI / 2, 0, 0], 24)
   })
+  // The painted blue island follows the inside lip of the hairpin.
+  edgeBands(b, 2638, 2717, -1, [[0.014, 0.183, 0.534, 29]], 6.5)
   for (const [a, end, side] of [
-    [420, 639, -1],
+    [420, 600, -1],
     [681, 876, 1],
     [1600, 1721, 1],
     [2831, 3000, -1],
@@ -165,18 +167,10 @@ function landmarks(b, land, sunny, rotors) {
     [4670, 4840, 1],
     [5290, 5437, -1],
   ]) {
-    for (let s = a; s < end; s += 6)
-      ribbon(
-        b,
-        [
-          [side * 8.18, 0.014],
-          [side * 9.67, 0.014],
-        ],
-        [scarlet, white, green][Math.floor((s - a) / 6) % 3],
-        s,
-        s + 6,
-        1,
-      )
+    for (let s = a; s < end; s += 6) {
+      const color = [scarlet, white, green][Math.floor((s - a) / 6) % 3]
+      edgeBands(b, s, Math.min(s + 6, end), side, [color], 1.49)
+    }
   }
   for (const [s, d, yaw] of [
     [405, 38, -0.64],
@@ -199,9 +193,12 @@ function landmarks(b, land, sunny, rotors) {
 
 export default event({
   map,
+  kerbs: [scarlet, white],
+  outerKerbs: [green, white],
   overpass: 4692,
   retaining: [0.28, 0.302, 0.29, 0],
   continuous: true,
+  bracing: true,
   colors: ['#ef143b', '#fff', '#ef143b'],
   spacing: 17,
   treeHeight: 15,

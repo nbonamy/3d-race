@@ -6,7 +6,8 @@ import { stands } from './yas-stands.js'
 import { marina, coast } from './yas-marina.js'
 import { palm } from '../harbour.js'
 import { tower } from '../city.js'
-import { point, halfWidth, circuit, barrier } from '../../track.js'
+import { point, circuit, barrier } from '../../track.js'
+import { apronEdge } from '../../pavement.js'
 
 const teal = [0.012, 0.498, 0.596, 29],
   azure = [0.043, 0.175, 0.44, 29],
@@ -132,13 +133,13 @@ function park(b) {
 // in track coordinates so they lie flush on the sloping aprons.
 function aprons(b) {
   for (const [side, a, lo, hi, end, width] of circuit.runoffs) {
-    const edge = halfWidth + 1.15
     const band = (l, r, c) =>
       b.patch(
         1,
         Math.ceil((end - a) / 1.44),
         (u, v) => {
           const s = a + (end - a) * v
+          const edge = apronEdge(s, side)
           const w = barrier(s, side) - edge - 0.07
           return point(s, side * (edge + w * (u ? r : l)), 0.017).toArray()
         },
@@ -148,6 +149,7 @@ function aprons(b) {
     band(0.82, 0.85, white)
     band(0.85, 1, azure)
     if (width < 23) continue
+    const edge = apronEdge((lo + hi) / 2, side)
     const size = (width - edge) * 0.32
     for (let i = 1; i <= 5; i++)
       b.patch(
@@ -297,7 +299,7 @@ function surroundings(b, land) {
     [63, -178, 62, 39, 12, 0.2],
     [-153, -99, 54, 25, 11, 0.12],
     [-204, -124, 36, 55, 14, 0.25],
-    [-229, 104, 72, 41, 13, 0.14],
+    [-224, 102, 72, 41, 13, 0.14],
   ])
     tower(b, x, land.height(x, z) - 1, z, w, d, h, yaw, 2, [0.87, 0.91, 1.04])
 

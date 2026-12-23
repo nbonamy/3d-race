@@ -76,7 +76,7 @@ function flame(b, x, z, h, yaw) {
 }
 
 function maiden(b) {
-  place(b, 4567, -44, () => {
+  place(b, 4562, -44, () => {
     b.cyl(0, 10, 0, 10.36, 35, sand, 8.48, null, 43)
     b.box(-4, 9, -12, 6, 36, 13, sand)
     b.cyl(0, 27.56, 0, 8.66, 0.57, coping, 8.66, null, 42)
@@ -335,6 +335,7 @@ export default event({
       [0.071, 0.35, 0.46, 22],
     ),
   relief: 0.7,
+  meadow: false,
   ground: [0.29, 0.31, 0.25, 8],
   verge: [0.195, 0.191, 0.197, 8],
   apron: [0.15, 0.149, 0.158, 8],

@@ -1,6 +1,6 @@
 import map from './silverstone.json' with { type: 'json' }
-import { event, terrace, crane, videoWall, white, scarlet } from '../gp.js'
-import { place, panel, ink, ivory, steel, red, ribbon, sides } from '../raceway.js'
+import { edgeBands, event, terrace, crane, videoWall, white, scarlet } from '../gp.js'
+import { place, panel, ink, ivory, steel, red, sides } from '../raceway.js'
 import { point } from '../../track.js'
 
 const blue = [0.009, 0.052, 0.25, 8],
@@ -101,7 +101,7 @@ function landmarks(b) {
   terrace(b, -82, 46, -1, 18, { depth: 20, rise: 11, roof: ivory, trim: blue })
   terrace(b, 2890, 3020, -1, 56, { rise: 12, trim: blue, roof: tin })
   terrace(b, 5550, 5698, -1, 41, { depth: 23, rise: 12, trim: blue })
-  // Black and white kerbs, a strip of red, white and blue on the outside.
+  // Red and white kerbs with the wider tricolour paint beyond the shoulder.
   for (const [side, a, end] of [
     [-1, 188, 425],
     [-1, 2796, 3130],
@@ -111,21 +111,9 @@ function landmarks(b) {
     [-1, 4810, 5164],
     [-1, 5500, 5718],
   ]) {
-    for (const [i, mat] of [white, [0.021, 0.067, 0.25, 29], scarlet].entries()) {
-      const x = 10.14 + i * 1.1
-      ribbon(
-        b,
-        [
-          [side * x, 0.016],
-          [side * (x + 1.1), 0.016],
-        ],
-        mat,
-        a,
-        end,
-        1.6,
-      )
-    }
+    edgeBands(b, a, end, side, [white, [0.021, 0.067, 0.25, 29], scarlet], 1.1, 1.72)
   }
+  edgeBands(b, 4790, 4910, -1, [[0.14, 0.14, 0.13, 0]], 1.7)
   // Wartime hangars in the infield, with arched roof sheets and sliding doors.
   for (const [s, d] of [
     [1451, -134],
@@ -184,7 +172,7 @@ export default event({
   spacing: 19,
   treeHeight: 14,
   colors: ['#1245b0', '#ffffff', '#ee143d'],
-  kerbs: [[0.021, 0.023, 0.024, 29], white],
+  kerbs: [scarlet, white],
   paint: scarlet,
   forest(s, side, d, x, z) {
     if (d > 90) return x > 960 || x < 0 || z < -1120 || z > 710 ? 0.43 : 0.015

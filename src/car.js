@@ -1,5 +1,6 @@
 import { axleZ, halfTrack } from './ride.js'
 import { gear, rpm } from './race.js'
+import { rsRearSteer } from './dynamics.js'
 import { formula, slick, shiftLights, sleeve, gearDisplay, steeringWheel, wingFlaps } from './formula.js'
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { lettering } from './lettering.js'
@@ -9,9 +10,12 @@ import { sportsWheel, sportsCaliper, wheelFace } from './cars/wheels.js'
 import { porsche, rsFlap, rsHinge } from './cars/porsche.js'
 import { amg } from './cars/amg.js'
 import { toyota } from './cars/toyota.js'
+import { yarisBody } from './cars/yaris.js'
+import { landHeight } from './rally/ground.js'
+import { rallyWheelAngle } from './rally/physics.js'
 
 export const rivalLED = 18
-const bodywork = { 'amg-gt3': amg, 'gt3-rs': porsche, tr010: toyota }
+const bodywork = { 'amg-gt3': amg, 'gt3-rs': porsche, tr010: toyota, yaris: yarisBody }
 const ice = [0.86, 0.94, 1, 27],
   lime = [0.837, 0.593, 0.096, 27]
 const glass = [0.004, 0.008, 0.012, 30],
@@ -594,7 +598,8 @@ function poseCar(car, race, update, { pose: body, steeringPose } = car) {
   const road = at(race.s)
   const cant = bank(race.s, race.offset)
   // Follow the changing grade of the chosen lane at the start and end of the banking.
-  const pitch = cant
+  // Rally suspension solves body and hub heights in the world frame.
+  const pitch = car.spec.rally ? 0 : cant
     ? Math.atan2(
         point(race.s + 1, race.offset).y - point(race.s - 1, race.offset).y,
         2 * Math.max(0.2, 1 - road.curve * race.offset),
@@ -637,29 +642,35 @@ function poseCar(car, race, update, { pose: body, steeringPose } = car) {
     const count = Math.floor((rpm(race.speed, true) - 8700) / 285)
     for (const [i, light] of car.lights.entries()) update(light, i < count ? cockpit : below)
   }
+  const frontSteer = race.steer * race.steeringLock
+  const rearSteer = car.carId === 'gt3-rs' ? rsRearSteer(race.speed, frontSteer) : 0
   for (const [i, w] of car.wheels.entries()) {
     const radius = car.spec.radii[w.z < 0 ? 0 : 1]
     // Lean the tyre towards the wheel well before applying steering.
     // Wheel spin must stay on the local axle, including on the caliper pose.
     const camber = car.spec.performance ? w.side * (w.z < 0 ? 0.036 : 0.026) : 0
+    const rear = car.spec.rally && w.z > 0
+    const spin = rear ? race.rearSpin ?? race.spin : race.spin
+    const x = w.side * halfTrack(car.carId, w.z < 0)
+    const steer = w.z > 0 ? rearSteer : car.spec.rally ? rallyWheelAngle(frontSteer, x) : frontSteer
     const rotation = new Euler(
-      (-race.spin * 0.352) / radius,
-      w.z < 0 ? -race.steer * race.steeringLock : 0,
+      (-spin * 0.352) / radius,
+      -steer,
       camber,
       'YZX',
     )
     const wheelMatrix = new Matrix4()
       .makeRotationFromEuler(rotation)
-      .setPosition(w.side * halfTrack(car.carId, w.z < 0), radius + ride.contact[i], w.z)
+      .setPosition(x, radius + ride.contact[i], w.z)
     const pose = base.clone().multiply(wheelMatrix)
     update(w, pose)
-    const moving = Math.abs(race.speed) > (w.face ? 17 : 11)
+    const moving = Math.abs(race.speed) * (rear ? 1 - (race.handbrake ?? 0) : 1) > (w.face ? 17 : 11)
     update(w.blur, moving ? pose : below)
     if (w.face) update(w.face, moving ? below : pose)
     if (w.caliper) {
       // The caliper follows steering and suspension, but never wheel spin.
       rotation.x = 0
-      wheelMatrix.makeRotationFromEuler(rotation).setPosition(w.side * halfTrack(car.carId, w.z < 0), radius + ride.contact[i], w.z)
+      wheelMatrix.makeRotationFromEuler(rotation).setPosition(x, radius + ride.contact[i], w.z)
       update(w.caliper, base.clone().multiply(wheelMatrix))
     }
   }
@@ -700,14 +711,21 @@ export function positionRival(scene, car, other, me) {
   if (car.parked) scene.setTranslucentCopies([])
   car.parked = false
   const base = poseCar(car, other, scene.model.updateTransform)
-  scene.uniforms.groundTransforms?.value[0].copy(base)
+  scene.uniforms.groundTransforms?.value[0].copy(shadowPose(car, other, base))
   if (scene.uniforms.ledIntensities) scene.uniforms.ledIntensities.value[0] = other.braking ? 19 : 6.2
   return base
 }
 
+function shadowPose(car, race, base) {
+  if (!circuit.gravel) return base
+  const ground = landHeight(race.s, race.offset)
+  if (race.ride.height > ground + .28) return below
+  return Math.abs(ground) > .28 ? car.pose : base
+}
+
 export function positionCar(scene, car, race) {
   const base = poseCar(car, race, scene.model.updateTransform)
-  scene.uniforms.groundTransform?.value.copy(base)
+  scene.uniforms.groundTransform?.value.copy(shadowPose(car, race, base))
   scene.uniforms.ledIntensity.value = race.braking ? 19 : 6.2
   // Keep the headlamps level through suspension travel, following the road grade.
   const { lamps, lampColor, fixtureColor, fixtureDirection } = scene.uniforms

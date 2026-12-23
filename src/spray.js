@@ -1,3 +1,4 @@
+import { gravelSpray } from './rally/dust.js'
 import { shelter } from './track.js'
 import { surfaceWater } from './pavement.js'
 import { Matrix3, Vector3 } from 'three'
@@ -10,10 +11,10 @@ export const capacity = drops + 2 * Math.ceil(life * rateLimit) + 2
 
 // Wrap a volume around the camera. The rain itself moves in world space.
 const wrap = (x, period) => x - period * Math.floor(x / period + 0.5)
-function shower() {
+function shower(reduced) {
   let seed = 976
   const rand = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296
-  const rain = Array.from({ length: drops }, () => ({
+  const rain = Array.from({ length: reduced ? drops / 2 : drops }, () => ({
     u: rand() * 19,
     v: rand() * 11,
     w: rand() * 19,
@@ -43,15 +44,15 @@ function shower() {
       const x = wrap(drop.u + time * 1.75 - eye.x, 19)
       const y = wrap(drop.v - time * drop.speed - eye.y, 11)
       const z = wrap(drop.w - eye.z, 19)
-      drop.x = x + eye.x
-      drop.y = y + eye.y
-      drop.z = z + eye.z
       const depth = -(m[2] * x + m[6] * y + m[10] * z)
       const r2 = x * x + y * y + z * z
       if (depth < 0.42 || r2 > 90) continue
       const xView = m[0] * x + m[4] * y + m[8] * z
       const yView = m[1] * x + m[5] * y + m[9] * z
       if (Math.abs(xView) > width * depth + 0.1 || Math.abs(yView) > height * depth + 0.1) continue
+      drop.x = x + eye.x
+      drop.y = y + eye.y
+      drop.z = z + eye.z
       visible.push(drop)
       const radial = ((vz - m[6] * drop.speed) * 0.72) / depth
       const dx = vx - m[4] * drop.speed + xView * radial
@@ -81,25 +82,35 @@ function advance(p, dt) {
 
 // Fine, ballistic droplets at the contact patch. Larger turbulent billows
 // entrain the air behind the car, so they linger higher up in the wake.
-function wake() {
+function wake(reduced) {
   const rotation = new Matrix3()
+  const point = new Vector3()
+  const particles = [], free = []
+  const density = reduced ? .55 : 1
   const cold = [0.78, 0.93, 1.26],
     silver = [0.36, 0.5, 0.75],
     pink = [0.86, 0.243, 0.215],
     red = [1.65, 0.141, 0.111]
-  let particles = [],
-    carry = 0
+  let carry = 0
   return (base, race, dt) => {
     if (!base || !race.started) {
-      particles = []
+      for (const p of particles) free.push(p)
+      particles.length = 0
       carry = 0
       return particles
     }
-    for (const p of particles) advance(p, dt)
-    particles = particles.filter((p) => p.life > 0)
+    // At full speed more than 16,000 drops per second leave the rear tyres.
+    // Recycle expired drops, preserving the draw order of the surviving ones.
+    let live = 0
+    for (const p of particles) {
+      advance(p, dt)
+      if (p.life > 0) particles[live++] = p
+      else free.push(p)
+    }
+    particles.length = live
     const speed = Math.max(0, race.speed - 2)
     const cover = shelter(race.s ?? 0)
-    const rate = (1 - 0.94 * cover) * Math.min(rateLimit, speed * (85 + clamp(speed - 2, 0, 19) * 11))
+    const rate = density * (1 - 0.94 * cover) * Math.min(rateLimit, speed * (85 + clamp(speed - 2, 0, 19) * 11))
     carry += dt * rate
     rotation.setFromMatrix4(base)
     const amount = Math.min(1, speed / 12)
@@ -121,31 +132,31 @@ function wake() {
         const film = side < 0 ? left : right
         const baseX = side * (car ? car.tracks[1] + car.tyres[1] * (v - 0.5)
           : race.open ? 0.575 + 0.375 * v : 0.694 + 0.365 * v)
-        const point = new Vector3(
+        point.set(
           baseX,
           0.085,
           patch + Math.random() * 0.32 + age * race.speed,
         ).applyMatrix4(base)
         const lift = 0.48 + Math.random() ** 2 * (mist ? 4.1 : 3.6) * (0.43 + amount * 0.36 + film * 0.29)
-        const velocity = new Vector3(
+        const p = free.pop() ?? { velocity: new Vector3() }
+        p.velocity.set(
           side * (v - 0.24) * (mist ? 7.3 : 5.2) - (race.turn || 0) * speed * 0.13,
           lift,
           -speed * (0.28 + 0.47 * Math.random()),
         ).applyMatrix3(rotation)
         const lit = v < (race.open ? 0.072 : 0.21) && Math.random() < 0.66
-        const p = {
-          ...point,
-          velocity,
-          life,
-          size: mist ? 0.187 + Math.random() * 0.384 : 0.012 + Math.random() ** 2 * 0.021,
-          spread: mist ? 2.45 + 3 * Math.random() : 0.021,
-          density: amount * (0.23 + 0.77 * film) * (mist ? 0.085 : 0.4),
-          color: lit ? (race.braking ? red : pink) : mist ? silver : cold,
-          rotation: mist ? Math.random() * 6.28 : (0.1 + 0.52 * v) * side,
-          aspect: mist ? 1.38 : 0.25 + Math.random() * 0.27,
-          spin: mist ? (v - 0.5) * 8 : 0,
-          textured: mist,
-        }
+        p.x = point.x
+        p.y = point.y
+        p.z = point.z
+        p.life = life
+        p.size = mist ? 0.187 + Math.random() * 0.384 : 0.012 + Math.random() ** 2 * 0.021
+        p.spread = mist ? 2.45 + 3 * Math.random() : 0.021
+        p.density = amount * (0.23 + 0.77 * film) * (mist ? 0.085 : 0.4)
+        p.color = lit ? (race.braking ? red : pink) : mist ? silver : cold
+        p.rotation = mist ? Math.random() * 6.28 : (0.1 + 0.52 * v) * side
+        p.aspect = mist ? 1.38 : 0.25 + Math.random() * 0.27
+        p.spin = mist ? (v - 0.5) * 8 : 0
+        p.textured = mist
         advance(p, age)
         particles.push(p)
       }
@@ -154,18 +165,27 @@ function wake() {
   }
 }
 
-export function spray() {
-  const rain = shower(),
-    local = wake(),
-    rival = wake()
-  return (scene, base, race, dt, time, remoteBase, other) => {
+export function spray(gravel = false, sunny = false, reduced = false) {
+  const rain = sunny ? null : shower(reduced)
+  const source = gravel ? gravelSpray : wake
+  const local = source(reduced), rival = source(reduced)
+  const sprites = []
+  function update(scene, base, race, dt, time, remoteBase, other) {
     const cover = shelter(race.s ?? 0)
     const particles = local(base, race, dt)
     const secondary = rival(other && other.s - race.s < 85 ? remoteBase : null, other, dt)
-    const falling = cover === 1 ? [] : rain(scene.camera, time, base, race.speed)
+    const falling = !rain || cover === 1 ? [] : rain(scene.camera, time, base, race.speed)
     if (cover > 0) for (const d of falling) d.opacity *= 1 - cover
-    const sprites = particles.concat(secondary, falling)
-    if (sprites.length > capacity) sprites.length = capacity
+    sprites.length = 0
+    for (const group of [particles, secondary, falling]) {
+      for (let i = 0; i < group.length && sprites.length < capacity; i++) sprites.push(group[i])
+    }
     scene.setSprites(sprites)
   }
+  // A rewind clears the wakes. Keep the preset's rain field and particle pool.
+  update.reset = () => {
+    local(null)
+    rival(null)
+  }
+  return update
 }
