@@ -44,10 +44,9 @@ export function saveQuality(quality) {
   } catch {}
 }
 
-export function graphicsRatio(quality, width, height, density, photo = false) {
+export function graphicsProfile(quality, width, height, photo = false) {
   const preset = graphicsPreset(quality)
-  const pixels = Math.max(1, width * height)
-  // Keep the existing high-quality photo export, but respect reduced settings.
-  if (preset === presets.high && photo) return Math.min(2, Math.sqrt(6_100_000 / pixels))
-  return Math.min(density, preset.ratio, Math.sqrt(preset.pixels / pixels))
+  // High photos deliberately supersample even a 1× screen.
+  if (preset === presets.high && photo) return Math.min(2, Math.sqrt(6_100_000 / Math.max(1, width * height)))
+  return { maxDpr: preset.ratio, maxPixels: preset.pixels }
 }

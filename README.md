@@ -82,7 +82,10 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 
 Touch controls appear on small screens and touch devices.
 
-Choose **Graphics quality** in setup or while paused. **High** gives the most detail. **Medium** lowers resolution. **Low** keeps the same scenery, sky, textures, car materials, lights and weather, but renders at a lower resolution and disables cast/contact shadows, ambient occlusion, scene reflections and motion blur. You can switch mid-lap, and your browser remembers the setting for driving and photos. The linked engine supports the shadow and environment-reflection switches used by Low.
+Set **Graphics quality** and **Resolution** before starting or while paused. Your browser remembers both settings, including in multiplayer.
+
+- **High** gives the most detail. **Medium** lowers the pixel budget. **Low** also turns off shadows, ambient occlusion, reflections and motion blur.
+- **Auto** adjusts 3D resolution during play. Choose **100%**, **85%**, **70%** or **50%** to lock it relative to the selected quality. The HUD stays sharp. Saved photos always use the full resolution of your quality preset.
 
 ## Checks
 

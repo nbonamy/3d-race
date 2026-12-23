@@ -663,7 +663,7 @@ body:not(.paused) #break,
 .mast,
 .launch,
 #start,
-#setup label,
+#setup fieldset label,
 #setup h3 {
   display: flex;
   align-items: center;
@@ -952,7 +952,7 @@ body:not(.paused) #break,
 #setup #cars label b { font-size: clamp(16px, 1.52vw, 22px); font-weight: 700; }
 #setup #cars label small { grid-column: 1; margin: 0; font-size: clamp(10px, 0.88vw, 12px); }
 #setup #cars label:after { grid-column: 2; grid-row: 1 / 3; align-self: center; }
-#setup label {
+#setup fieldset label {
   position: relative;
   gap: 0.7em;
   font: italic 700 clamp(18px, 1.7vw, 25px)/1 var(--race);
@@ -962,15 +962,15 @@ body:not(.paused) #break,
   padding: 0 5%;
   cursor: pointer;
 }
-#setup label:hover {
+#setup fieldset label:hover {
   background: #ffffff0c;
 }
-#setup label:has(input:checked) {
+#setup fieldset label:has(input:checked) {
   background: #deff3d13;
   color: var(--acid);
   box-shadow: inset 3px 0 var(--acid);
 }
-#setup label:has(input:focus-visible) {
+#setup fieldset label:has(input:focus-visible) {
   outline: 2px solid #fff9;
   outline-offset: -2px;
 }
@@ -983,7 +983,7 @@ body:not(.paused) #break,
   margin: 0;
   cursor: pointer;
 }
-#setup label:after {
+#setup fieldset label:after {
   content: '';
   border: 1.5px solid #9cafc77a;
   width: 14px;
@@ -991,17 +991,17 @@ body:not(.paused) #break,
   border-radius: 50%;
   margin-left: auto;
 }
-#setup label:has(input:checked):after {
+#setup fieldset label:has(input:checked):after {
   border-color: var(--acid);
   background: var(--acid);
   box-shadow: inset 0 0 0 3px #202f32;
 }
-#setup label small {
+#setup fieldset label small {
   margin-left: auto;
   font: 600 clamp(10px, 0.92vw, 13px)/1 Barlow;
   letter-spacing: 0.08em;
 }
-#setup label:has(small):after {
+#setup fieldset label:has(small):after {
   margin-left: 0;
 }
 .options svg {
@@ -1014,16 +1014,24 @@ body:not(.paused) #break,
   stroke-linejoin: round;
 }
 .graphics-setting {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   text-align: left;
   font-size: 12px;
 }
+.graphics-setting > label {
+  display: grid;
+  gap: 6px;
+  white-space: nowrap;
+  min-width: 0;
+}
 .graphics-setting select {
+  min-width: 0;
+  width: 100%;
   color-scheme: dark;
   font: inherit;
+  font-size: 14px;
   color: var(--acid);
   background: #111c2c;
   border: 1px solid #d5e0ff55;
@@ -1036,18 +1044,14 @@ body:not(.paused) #break,
   outline: 2px solid var(--acid);
   outline-offset: 3px;
 }
-.setup-graphics small {
-  display: block;
-  color: #adbed6;
-  text-transform: none;
-  letter-spacing: normal;
-  margin-top: 5px;
-}
 @media (max-width: 900px) and (orientation: landscape) {
   .setup-graphics {
     gap: 8px;
+    font-size: 10px;
   }
-  .setup-graphics small {
+}
+@media (max-width: 650px) {
+  .graphics-prefix {
     display: none;
   }
 }
@@ -1128,7 +1132,7 @@ body:not(.paused) #break,
   .circuit-tracks {
     grid-auto-rows: 44px;
   }
-  #setup label {
+  #setup fieldset label {
     gap: 0.47em;
     font-size: clamp(16px, 4.1vw, 22px);
   }
@@ -1190,7 +1194,7 @@ body:not(.paused) #break,
     top: 10px;
   }
   .poster {
-    height: clamp(80px, calc(100dvh - 296px), 210px);
+    height: clamp(56px, calc(100dvh - 318px), 210px);
   }
   #cars .poster {
     background-position-y: 51%;
@@ -1217,7 +1221,7 @@ body:not(.paused) #break,
   .circuit-tracks {
     grid-auto-rows: 40px;
   }
-  #setup label {
+  #setup fieldset label {
     font-size: 16px;
     gap: 0.4em;
   }
@@ -1229,6 +1233,23 @@ body:not(.paused) #break,
     display: inline;
     margin: 0 0 0 12px;
     font-size: 21px;
+  }
+}
+@media (min-width: 561px) and (max-height: 360px) {
+  #setup #cars .options,
+  #setup #circuits .options {
+    min-height: 114px;
+  }
+  #setup #cars label b {
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .setup-graphics label {
+    gap: 3px;
+  }
+  .setup-graphics select {
+    min-height: 36px;
+    padding: 4px 8px;
   }
 }
 @media (max-width: 560px) and (max-height: 733px) {
@@ -1263,29 +1284,43 @@ body:not(.paused) #break,
   }
   .setup-graphics {
     order: 0;
-    flex-basis: auto;
-    flex-direction: column;
-    gap: 3px;
+    flex: 1 1 164px;
+    gap: 6px;
     font-size: 10px;
   }
-  .setup-graphics small,
+  .setup-graphics label {
+    gap: 3px;
+  }
   #start svg {
     display: none;
   }
   .setup-graphics select {
-    padding: 4px 8px;
-    min-height: 36px;
-    font-size: 13px;
+    padding: 4px;
+    font-size: 12px;
   }
   .launch time {
     font-size: 24px;
   }
 }
+@media (max-width: 360px) and (max-height: 733px) {
+  #setup {
+    width: 96%;
+  }
+  #setup #start {
+    padding-inline: 0.4em;
+  }
+  .launch time {
+    font-size: 22px;
+  }
+  .setup-graphics {
+    letter-spacing: normal;
+  }
+}
 @media (max-width: 360px), (max-width: 730px) and (orientation: landscape) {
-  #setup label small {
+  #setup fieldset label small {
     display: none;
   }
-  #setup label:has(small):after {
+  #setup fieldset label:has(small):after {
     margin-left: auto;
   }
 }

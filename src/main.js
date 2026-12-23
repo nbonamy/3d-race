@@ -2,7 +2,7 @@ import './style.css'
 import { loadVenue } from './circuits/calendar.js'
 import { floodlights } from './circuits/night.js'
 import { lightGallery } from './circuits/harbour.js'
-import { createEngine } from '@nbonamy/3d'
+import { createEngine, resolutionPreference } from '@nbonamy/3d'
 import { Vector3, Matrix4 } from 'three'
 import { setupPicker, bestLap, resolveWeather, updateCourse } from './selection.js'
 import { selectCircuit, circuit, shelter, at, point, angle, barrier, bank, tunnels } from './track.js'
@@ -22,7 +22,7 @@ import { LapTiming } from './timing.js'
 import { vehicles, getCar } from './vehicles.js'
 import { spray } from './spray.js'
 import { multiplayerUI, raceDisplay } from './multiplayer/ui.js'
-import { graphicsPreset, graphicsRatio, graphicsWorld, readQuality, saveQuality } from './graphics.js'
+import { graphicsPreset, graphicsProfile, graphicsWorld, readQuality, saveQuality } from './graphics.js'
 
 const boards = scoreboards()
 let recording, timing
@@ -35,6 +35,8 @@ const options = new URLSearchParams(location.search)
 let car = cars.find((item) => item.carId === getCar(options.get('car')).id)
 let engine, engineMode, scene, camera, race, venue, guide, plume, beads, rotors
 let quality = readQuality()
+const resolutionKey = 'rainline.resolution'
+const initialResolution = resolutionPreference(window, resolutionKey)
 let mode = 'setup',
   weather,
   forecast = options.get('weather')
@@ -80,7 +82,7 @@ function selectCar() {
   el('car').textContent = car.spec.name
 }
 const loading = el('loading')
-let canvas = document.querySelector('canvas')
+const canvas = document.querySelector('canvas')
 function progress(percent, stage) {
   loading.querySelector('progress').value = percent
   el('percent').textContent = percent + '%'
@@ -110,36 +112,20 @@ async function loadCircuit(token, initial = false) {
     if (token !== generation) return
   }
 
-  // The pinned engine selects its mode at construction. Give it a fresh
-  // context on a switch. Newer engines reuse the same renderer for both.
   if (!engine) {
-    engineMode = preset.mode
-    engine = createEngine(canvas, { mode: engineMode })
+    engine = createEngine(canvas, { mode: preset.mode, resolutionKey })
+    // The pre-race choice also works when the browser blocks storage.
+    engine.setResolution(initialResolution.mode)
   }
-  const replace = engine.supportsLoadMode !== true && engineMode !== preset.mode
-  const target = replace ? canvas.cloneNode(false) : canvas
-  const next = replace ? createEngine(target, { mode: preset.mode }) : engine
-  let loaded
-  try {
-    loaded = await next.load(course, {
-      mode: preset.mode,
-      onProgress({ completed, total }) {
-        if (!initial || token !== generation) return
-        if (completed === total) progress(66, 'Building circuit')
-        else progress(18 + Math.round((48 * completed) / total), 'Loading circuit')
-      },
-    })
-  } finally {
-    if (replace && (!loaded || token !== generation)) next.dispose()
-  }
+  const loaded = await engine.load(course, {
+    mode: preset.mode,
+    onProgress({ completed, total }) {
+      if (!initial || token !== generation) return
+      if (completed === total) progress(66, 'Building circuit')
+      else progress(18 + Math.round((48 * completed) / total), 'Loading circuit')
+    },
+  })
   if (token !== generation) return
-  if (replace) {
-    engine.dispose()
-    canvas.replaceWith(target)
-    canvas = target
-    bindPhotoControls()
-    engine = next
-  }
   engineMode = preset.mode
   appliedQuality = selected
   scene = loaded
@@ -207,10 +193,24 @@ async function startRace(config) {
 }
 function resize() {
   if (!scene) return
-  const ratio = graphicsRatio(quality, innerWidth, innerHeight, devicePixelRatio, mode === 'photo')
-  scene.resize(innerWidth, innerHeight, ratio)
+  scene.resize(innerWidth, innerHeight, graphicsProfile(quality, innerWidth, innerHeight, mode === 'photo'))
 }
 addEventListener('resize', resize)
+for (const panel of document.querySelectorAll('[data-graphics]')) {
+  panel.append(el('graphicsOptions').content.cloneNode(true))
+  panel.querySelector('[data-graphics-quality]').id = panel.dataset.graphics + 'Quality'
+  panel.querySelector('[data-resolution]').id = panel.dataset.graphics + 'Resolution'
+}
+const resolutionControls = document.querySelectorAll('[data-resolution]')
+for (const control of resolutionControls) {
+  control.value = initialResolution.mode
+  control.onchange = () => {
+    const value = control.value === 'auto' ? 'auto' : Number(control.value)
+    if (engine) engine.setResolution(value)
+    else initialResolution.set(value)
+    for (const other of resolutionControls) other.value = value
+  }
+}
 const qualityControls = document.querySelectorAll('[data-graphics-quality]')
 let changingQuality, appliedQuality
 async function applyQuality() {
@@ -373,7 +373,7 @@ const actions = {
   resume: pause,
   back: photo,
   save() {
-    scene.render(seconds, true)
+    scene.renderCapture(seconds)
     const link = document.createElement('a')
     link.download = 'Rainline.png'
     link.href = canvas.toDataURL()
@@ -616,7 +616,9 @@ function frame(now) {
   beads?.(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
   scene.uniforms.motionBlur.value =
     mode === 'drive' && graphicsPreset(quality).motionBlur ? shutterFraction(race.speed, dt) : 0
-  scene.render(seconds)
+  // Keep the grid, countdown, paused views and photo previews out of GPU timing.
+  const playing = mode === 'drive' && race.started && !race.finished && (!match || heat.tick > match.base)
+  scene.render(seconds, false, playing)
   if (loading.isConnected && loading.querySelector('progress').value < 100) {
     const token = generation
     progress(100, 'Ready')

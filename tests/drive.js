@@ -133,6 +133,32 @@ try {
     if (process.env.SHOTS)
       await page.screenshot({ path: process.env.SHOTS + '/' + label + '.jpg', quality: 94 })
   }
+  // Measure the circuit draw itself, not the final upscale or a square shadow map.
+  async function checkResolution(width, height, scale, capture = false) {
+    const sizes = await page.locator('canvas').evaluate((canvas, capture) => {
+      const gl = canvas.getContext('webgl2')
+      const draw = gl.drawElements
+      let largest = 0, viewport
+      gl.drawElements = function (mode, count, ...rest) {
+        if (count > largest) {
+          const [, , w, h] = gl.getParameter(gl.VIEWPORT)
+          if (w !== h) {
+            largest = count
+            viewport = [w, h]
+          }
+        }
+        return draw.call(this, mode, count, ...rest)
+      }
+      try {
+        if (capture) document.querySelector('#save').click()
+        else window.tick()
+        return [[canvas.width, canvas.height], viewport, gl.getError()]
+      } finally {
+        delete gl.drawElements
+      }
+    }, capture)
+    assert.deepEqual(sizes, [[width, height], [Math.floor(width * scale), Math.floor(height * scale)], 0])
+  }
   // Measure the actual WebGL work. A smaller canvas alone still pays for
   // the reflection, shadow and post-processing passes on the full renderer.
   const frameDraws = async () => {
@@ -174,11 +200,19 @@ try {
   assert.notEqual(lapTime, '0:00.000')
   const high = await frameDraws()
   assert.ok(high > 1)
+  assert.equal(await page.inputValue('#pauseResolution'), 'auto')
+  for (const scale of [1, 0.85, 0.7, 0.5]) {
+    await page.selectOption('#pauseResolution', String(scale))
+    await checkResolution(1140, 680, scale)
+    assert.equal(await page.inputValue('#setupResolution'), String(scale))
+    assert.equal(await page.textContent('#time'), lapTime)
+  }
   await page.selectOption('#pauseQuality', 'low')
   const low = await frameDraws()
   assert.ok(low > 0 && low < high, `expected fewer draws at Low (${low}) than High (${high})`)
   assert.equal(await page.inputValue('#setupQuality'), 'low')
   assert.equal(await page.locator('canvas').evaluate((c) => c.width), 855)
+  await checkResolution(855, 510, 0.5)
   await page.selectOption('#pauseQuality', 'medium')
   assert.ok((await frameDraws()) > 1)
   await page.selectOption('#pauseQuality', 'low')
@@ -187,6 +221,8 @@ try {
   console.log('Paused lap preserved. WebGL draws per rainy frame', { high, low })
   await page.reload()
   assert.equal(await page.inputValue('#setupQuality'), 'low')
+  assert.equal(await page.inputValue('#setupResolution'), '0.5')
+  await page.selectOption('#setupResolution', 'auto')
   await page.selectOption('#setupQuality', 'high')
   assert.equal(await page.inputValue('#pauseQuality'), 'high')
   await start()
@@ -309,6 +345,9 @@ try {
     }
     await lap(open)
   }
+  await page.keyboard.press('Escape')
+  await page.selectOption('#pauseResolution', '0.5')
+  await page.evaluate(() => document.querySelector('#resume').click())
   await page.keyboard.press('p')
   await page.mouse.move(550, 340)
   await page.mouse.down()
@@ -318,17 +357,21 @@ try {
     for (let i = 0; i < 10; i++) window.tick()
   })
   await shot('photo')
+  await checkResolution(2280, 1360, 0.5)
   const download = page.waitForEvent('download')
-  await page.evaluate(() => document.querySelector('#save').click())
+  await checkResolution(2280, 1360, 1, true)
   const photo = await download
   assert.equal(photo.suggestedFilename(), 'Rainline.png')
   const { width, height, data } = PNG.sync.read(await readFile(await photo.path()))
   assert.deepEqual([width, height], [2280, 1360])
   assert.ok(new Set(data).size > 80, 'the saved canvas contains a rendered photo')
   if (process.env.SHOTS) await photo.saveAs(process.env.SHOTS + '/Rainline.png')
+  await checkResolution(2280, 1360, 0.5)
   await page.keyboard.press('p')
-  await page.evaluate(() => window.tick())
-  assert.equal(await page.locator('canvas').evaluate((c) => c.width), 1140)
+  await checkResolution(1140, 680, 0.5)
+  await page.keyboard.press('Escape')
+  await page.selectOption('#pauseResolution', 'auto')
+  await page.evaluate(() => document.querySelector('#resume').click())
   for (const id of ['monaco', 'monza']) {
     const open = id === 'monaco'
     if (open) await page.keyboard.press('t')
@@ -479,6 +522,10 @@ try {
     }
   })
   await load()
+  await page.keyboard.press('Escape')
+  await page.selectOption('#pauseResolution', '0.7')
+  await checkResolution(390, 844, 0.7)
+  await page.evaluate(() => document.querySelector('#resume').click())
   await page.keyboard.down('ArrowUp')
   await page.evaluate(() => {
     for (let i = 0; i < 15; i++) window.tick()

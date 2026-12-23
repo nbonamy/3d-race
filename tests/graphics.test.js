@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { graphicsRatio, graphicsPreset, graphicsWorld } from '../src/graphics.js'
+import { graphicsProfile, graphicsPreset, graphicsWorld } from '../src/graphics.js'
 import { world } from '../src/world.js'
 import { selectCircuit } from '../src/track.js'
 import { vehicle } from '../src/car.js'
@@ -40,23 +40,20 @@ test('Low preserves the HDR scene design while removing shadow and reflection pa
   }
 })
 
-test('lower graphics settings reduce drawing-buffer work across screen sizes and photo mode', () => {
-  for (const [width, height, density] of [[390, 844, 3], [1280, 720, 1], [1920, 1080, 2], [3840, 2160, 2]]) {
-    for (const photo of [false, true]) {
-      const ratios = ['low', 'medium', 'high'].map((q) => graphicsRatio(q, width, height, density, photo))
-      assert.ok(ratios[0] < ratios[1] && ratios[1] < ratios[2])
-      const pixels = (ratio) => Math.floor(width * ratio) * Math.floor(height * ratio)
-      assert.ok(pixels(ratios[0]) <= 640_000)
-      assert.ok(pixels(ratios[1]) <= 1_280_000)
-    }
+test('graphics profiles preserve each preset’s density and pixel limits for the engine', () => {
+  for (const [quality, maxDpr, maxPixels] of [
+    ['low', 0.75, 640_000],
+    ['medium', 0.9, 1_280_000],
+    ['high', 1.65, 2_350_000],
+  ]) {
+    assert.deepEqual(graphicsProfile(quality, 1920, 1080), { maxDpr, maxPixels })
+    if (quality !== 'high') assert.deepEqual(graphicsProfile(quality, 1920, 1080, true), { maxDpr, maxPixels })
   }
   assert.equal(graphicsPreset('low').motionBlur, false)
+  assert.equal(graphicsPreset('toString'), graphicsPreset('high'))
 })
 
-test('high quality preserves the original race and photo resolution limits', () => {
-  const width = 1920, height = 1080, density = 2
-  assert.equal(graphicsRatio('high', width, height, density), Math.sqrt(2_350_000 / (width * height)))
-  assert.equal(graphicsRatio('high', width, height, density, true), Math.sqrt(6_100_000 / (width * height)))
-  assert.equal(graphicsPreset('toString'), graphicsPreset('high'))
-  assert.equal(graphicsRatio('low', 800, 600, 0.5), 0.5)
+test('high quality photos still supersample 1× displays up to 6.1 megapixels', () => {
+  assert.equal(graphicsProfile('high', 1280, 720, true), 2)
+  assert.equal(graphicsProfile('high', 1920, 1080, true), Math.sqrt(6_100_000 / (1920 * 1080)))
 })
