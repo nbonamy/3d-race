@@ -6,7 +6,7 @@ import { ghostParts, vehicle } from '../src/car.js'
 import { downforce } from '../src/dynamics.js'
 import { steeringAt } from '../src/steering-input.js'
 import { film } from '../src/tyres.js'
-import { engineNote } from '../src/sound.js'
+import { engineNote, engines } from '../src/engine-sound.js'
 
 // Run the actual game step on one level, unbanked tangent. No grade,
 // kerbs, run-up or drag-strip rollout in the measured interval.
@@ -261,8 +261,9 @@ test('engine pitch follows firing rate, launch revs and upshifts', () => {
     const race = new Race(Infinity, id, true)
     const setup = race.spec.performance
     const dominant = (gas) => {
-      const { frequencies, gains } = engineNote(race, gas)
-      return frequencies[gains.indexOf(Math.max(...gains))]
+      const { rates, gains } = engineNote(race, gas)
+      const i = gains.indexOf(Math.max(...gains))
+      return rates[i] * engines[id].roots[i]
     }
     const firings = id === 'amg-gt3' ? 4 : 3
     near(dominant(0), setup.idle * firings / 60, 0.01)
@@ -277,15 +278,41 @@ test('engine pitch follows firing rate, launch revs and upshifts', () => {
 test('front motor whine follows road speed across a Toyota upshift and fades on lift', () => {
   const race = new Race(Infinity, 'tr010', true)
   race.speed = 189 / 3.6
-  assert.equal(engineNote(race, 1).gains[3], 0)
+  assert.equal(engineNote(race, 1).gains[5], 0)
   race.speed = 197 / 3.6
   const before = engineNote(race, 1)
   race.speed = 202 / 3.6
   const after = engineNote(race, 1)
-  assert.ok(after.gains[3] > 0)
-  assert.ok(after.frequencies[3] > before.frequencies[3])
-  assert.ok(after.frequencies[1] < before.frequencies[1])
-  assert.equal(engineNote(race, 0).gains[3], 0)
+  assert.ok(after.gains[5] > 0)
+  assert.ok(after.rates[5] > before.rates[5])
+  assert.ok(after.rates[3] < before.rates[3])
+  assert.equal(engineNote(race, 0).gains[5], 0)
+})
+
+test('engine loops track the tachometer, blend through the gears and change timbre on lift', () => {
+  for (const id of ['gt', 'formula', 'amg-gt3', 'gt3-rs', 'tr010']) {
+    const race = new Race(Infinity, id, true)
+    const { roots } = engines[id]
+    for (let speed = -9; speed <= topSpeed(id); speed += 0.1) {
+      race.speed = speed
+      const gas = speed < 0 ? -1 : 1
+      const { rates, gains } = engineNote(race, gas)
+      assert.equal(rates.length, roots.length)
+      assert.equal(gains.length, roots.length)
+      assert.ok(rates.every((r, i) => Number.isFinite(r) && r > 0 && r <= (i === 5 ? 2.2 : 2)))
+      assert.ok(gains.every((g) => Number.isFinite(g) && g >= 0))
+      assert.ok(gains[4] === 0)
+      assert.ok(Math.hypot(...gains) > 0.2 && Math.hypot(...gains) < 1.2)
+      const target = rpm(speed, id, gas) * (id === 'amg-gt3' ? 4 : 3) / 60
+      for (let i = 0; i < 4; i++) if (gains[i] > 0.05) near(roots[i] * rates[i], target, 0.01)
+    }
+    race.speed = 48
+    const lift = engineNote(race, 0), full = engineNote(race, 1)
+    assert.ok(lift.gains[4] > 0)
+    assert.ok(Math.hypot(...lift.gains) < Math.hypot(...full.gains))
+    race.speed = 0
+    assert.equal(engineNote(race, 0).gains[4], 0)
+  }
 })
 
 test('GT3 and Hypercar reach representative Le Mans speeds with the correct transmissions', () => {

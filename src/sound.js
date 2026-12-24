@@ -1,46 +1,6 @@
-import { circuit, shelter } from './track.js'
 import { rpm } from './race.js'
-import { motorEngaged } from './dynamics.js'
-
-// Each cylinder fires once per two crank revolutions. Mix the firing
-// frequency with the off-beat V8 pulses or the sixes' higher harmonics.
-export function engineNote(race, throttle) {
-  const revs = rpm(race.speed, race.carId, throttle)
-  const setup = race.spec.performance
-  if (!setup) {
-    const hz = revs / (race.open ? 49 : 60)
-    return { frequencies: [hz, hz * 2.01, hz * 3, hz * 6.03], gains: [0.36, 0.18, 0.17, 0.045], cutoff: 990 }
-  }
-  const fire = (revs * setup.cylinders) / 120
-  if (race.spec.rally) {
-    return {
-      frequencies: [fire / 2, fire, fire * 2.013, fire * 4],
-      gains: [.261, .397, .116, throttle > 0 ? .074 : .035],
-      cutoff: 710 + revs * .205,
-    }
-  }
-  if (setup.cylinders === 8) {
-    return {
-      frequencies: [fire * 0.375, fire * 0.625, fire, fire * 2],
-      gains: [0.225, 0.17, 0.31, 0.038],
-      cutoff: 690 + revs * 0.067,
-    }
-  }
-  if (setup.hybrid) {
-    // The front motor has a fixed reduction and never follows a V6 shift.
-    const motor = motorEngaged(race.spec, race.speed) && throttle > 0
-    return {
-      frequencies: [fire / 2, fire, fire * 2, Math.abs(race.speed) * 21],
-      gains: [0.186, 0.335, 0.078, motor ? 0.026 : 0],
-      cutoff: 620 + revs * 0.11,
-    }
-  }
-  return {
-    frequencies: [fire / 2, fire, fire * 2, fire * 3],
-    gains: [0.18, 0.35, 0.13, 0.041],
-    cutoff: 720 + revs * 0.16,
-  }
-}
+import { circuit, shelter } from './track.js'
+import { createMotor } from './engine-sound.js'
 
 // Sixteen ridges in ten metres. Replaying a short physical knock per
 // ridge keeps the rhythm continuous even when frames arrive unevenly.
@@ -111,20 +71,10 @@ function gravelAudio(ctx, output) {
   }
 }
 
-// Cross-fade firing harmonics, intake growl and filtered tyre noise.
-export function createSound() {
-  const ctx = new AudioContext()
-  const master = ctx.createGain(),
-    tone = ctx.createBiquadFilter()
-  master.gain.value = 0
-  master.connect(ctx.destination)
-  tone.connect(master)
-  const delay = ctx.createDelay(),
-    echo = ctx.createGain()
-  delay.delayTime.value = 0.089
-  echo.gain.value = 0
-  tone.connect(delay).connect(echo).connect(master)
-  echo.connect(delay)
+// The Rally1 uses its existing four-cylinder model instead of a sample bank.
+function rallyMotor(ctx, output) {
+  const tone = ctx.createBiquadFilter()
+  tone.connect(output)
   const voices = ['triangle', 'sawtooth', 'triangle', 'sine'].map((type) => {
     const source = ctx.createOscillator(),
       amp = ctx.createGain()
@@ -134,28 +84,20 @@ export function createSound() {
     source.start()
     return { source, amp }
   })
-  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
-  const data = buffer.getChannelData(0)
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-  const road = ctx.createBufferSource(),
-    filter = ctx.createBiquadFilter(),
-    hiss = ctx.createGain()
-  road.buffer = buffer
-  road.loop = true
-  road.connect(filter).connect(hiss).connect(master)
-  road.start()
-  const kerbs = createKerbSound(ctx, master)
-  let rival, gravel
-  return (race, gas, enabled, other) => {
+  let rival
+  function update(race, gas, other, otherGas) {
     const set = (p, v) => p.setTargetAtTime(v, ctx.currentTime, 0.045)
-    const cover = shelter(race.s)
-    set(echo.gain, cover * 0.39)
-    set(master.gain, enabled && (race.started || race.rolling || other?.started) ? 0.27 : 0)
-    const { frequencies, gains, cutoff } = engineNote(race, gas)
-    set(tone.frequency, gas > 0 ? cutoff : 360)
+    const revs = rpm(race.speed, race.carId, gas)
+    const fire = (revs * race.spec.performance.cylinders) / 120
+    const frequencies = [fire / 2, fire, fire * 2.013, fire * 4]
+    const gains = [.261, .397, .116, gas > 0 ? .074 : .035]
+    // Match the loaded and coasting levels of the sampled cars.
+    const power = race.speed < -0.05 ? gas < 0 : gas > 0
+    const level = (0.66 + 0.34 * revs / race.spec.redline) * (power ? 1 : 0.7)
+    set(tone.frequency, power ? 710 + revs * .205 : 360)
     for (const [i, { source, amp }] of voices.entries()) {
       set(source.frequency, frequencies[i])
-      set(amp.gain, gains[i])
+      set(amp.gain, gains[i] * level)
     }
     if (other && !rival) {
       const motor = ctx.createOscillator(),
@@ -173,16 +115,110 @@ export function createSound() {
           gap = other.s - race.s
         const distance = Math.hypot(gap, side, 2)
         const closing = ((race.speed - other.speed) * gap) / distance
-        const cylinders = other.spec.performance?.cylinders
-        const pitch = rpm(other.speed, other.carId) * (cylinders ? cylinders / 120 : 1 / (other.open ? 46 : 57))
+        const cylinders = other.spec.performance.cylinders
+        const pitch = rpm(other.speed, other.carId, otherGas) * cylinders / 120
         set(rival.motor.frequency, pitch * (1 + closing / 343))
         set(rival.pan.pan, side / distance)
-        set(rival.gain.gain, 0.19 / (1 + (distance / 12) ** 2))
+        set(rival.gain.gain, (otherGas > 0 ? 0.36 : 0.24) / (1 + (distance / 12) ** 2))
       } else set(rival.gain.gain, 0)
     }
+  }
+  function stop() {
+    for (const { source } of voices) source.stop(ctx.currentTime + 0.06)
+    rival?.motor.stop(ctx.currentTime + 0.06)
+  }
+  return { update, stop }
+}
+
+async function loadBank(ctx, id) {
+  const response = await fetch(new URL(`./audio/${id}.flac`, import.meta.url))
+  if (!response.ok) throw new Error(`Engine audio unavailable (${response.status})`)
+  return ctx.decodeAudioData(await response.arrayBuffer())
+}
+
+export function createSound(ctx = new AudioContext()) {
+  const master = ctx.createGain(),
+    engines = ctx.createGain(),
+    tyres = ctx.createGain()
+  master.gain.value = 0
+  master.connect(ctx.destination)
+  tyres.gain.value = 0.6
+  tyres.connect(master)
+  engines.connect(master)
+  const delay = ctx.createDelay(),
+    echo = ctx.createGain()
+  delay.delayTime.value = 0.089
+  echo.gain.value = 0
+  engines.connect(delay).connect(echo).connect(master)
+  echo.connect(delay)
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  const road = ctx.createBufferSource(),
+    filter = ctx.createBiquadFilter(),
+    hiss = ctx.createGain()
+  hiss.gain.value = 0
+  road.buffer = buffer
+  road.loop = true
+  road.connect(filter).connect(hiss).connect(tyres)
+  road.start()
+  const kerbs = createKerbSound(ctx, tyres)
+
+  const banks = new Map()
+  let selected, bank, driver, rival, gravel, playing = false
+  function release() {
+    driver?.stop()
+    rival?.stop()
+    driver = rival = null
+  }
+
+  async function prepare(id) {
+    if (selected !== id) {
+      selected = id
+      release()
+      bank = null
+    }
+    if (id === 'yaris') return
+    if (!banks.has(id)) banks.set(id, loadBank(ctx, id))
+    try {
+      const decoded = await banks.get(id)
+      // A late download must never replace a newer car selection.
+      if (selected === id) bank = decoded
+    } catch (error) {
+      banks.delete(id)
+      console.warn('Could not load engine audio for', id, error)
+    }
+  }
+
+  function update(race, gas, enabled, { view, other, otherGas = 0 } = {}) {
+    const active = enabled && !!(race.started || race.rolling || other?.started)
+    if (active !== playing) {
+      playing = active
+      master.gain.setTargetAtTime(active ? (race.spec.rally ? 0.27 : 0.45) : 0, ctx.currentTime, active ? 0.045 : 0.014)
+      if (!active) release()
+    }
+    if (!active) return
+    if (race.carId === 'yaris' && selected === race.carId) {
+      driver ??= rallyMotor(ctx, engines)
+      driver.update(race, gas, other, otherGas)
+    } else if (bank && selected === race.carId) {
+      driver ??= createMotor(ctx, engines, selected, bank)
+      driver.update(race, gas, view)
+      if (other) {
+        // Both players race the same car. Share samples, not playback state.
+        rival ??= createMotor(ctx, engines, selected, bank, true)
+        rival.update(other, otherGas, view, race)
+      } else if (rival) {
+        rival.stop()
+        rival = null
+      }
+    }
+    const set = (p, v) => p.setTargetAtTime(v, ctx.currentTime, 0.045)
+    const cover = shelter(race.s)
+    set(echo.gain, cover * 0.39)
     const speed = Math.abs(race.speed)
     kerbs(speed, race.ride.kerbs)
-    if (circuit.gravel) gravel ??= gravelAudio(ctx, master)
+    if (circuit.gravel) gravel ??= gravelAudio(ctx, tyres)
     gravel?.(race, speed)
     if (circuit.gravel) {
       const skid = race.skid ?? 0
@@ -199,4 +235,9 @@ export function createSound() {
         race.impact * 0.63,
     )
   }
+  update.prepare = prepare
+  update.resume = () => {
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {})
+  }
+  return update
 }

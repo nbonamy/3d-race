@@ -10,6 +10,7 @@ const batch = 2 * rate
 // where a guest recovers, and resending a packet can't apply it twice.
 const recoverKey = 18
 const validKey = (key, rally) => Number.isInteger(key) && key >= 0 && key <= (rally ? 17 : 8)
+const pedal = (key) => Math.floor((key % 9) / 3) - 1
 
 function grid(left, open, sunny) {
   const race = new Race(Infinity, open, sunny)
@@ -28,7 +29,7 @@ function advance(race, key) {
     race.time += step
     return
   }
-  const gas = Math.floor((key % 9) / 3) - 1
+  const gas = pedal(key)
   // The shared clock includes reaction time. Keep a stationary car on the grid.
   if (!race.started && gas <= 0) {
     race.time += step
@@ -130,6 +131,10 @@ export class Heat {
     this.preview = grid(!host, open, sunny)
   }
 
+  get peerGas() {
+    return this.other.finished ? 0 : pedal(this.peerKey)
+  }
+
   recover() {
     if (!this.me.canRecover) return false
     this.recoverPending = true
@@ -137,9 +142,9 @@ export class Heat {
   }
 
   step(target, gas, steer, handbrake = 0) {
-    const pedal = (gas + 1) * 3 + 1
+    const baseKey = (gas + 1) * 3 + 1
     const lever = typeof handbrake === 'boolean' ? Number(handbrake) : handbrake
-    const keyAt = age => pedal + steeringAt(steer, age) + (this.me.spec.rally && steeringAt(lever, age) ? 9 : 0)
+    const keyAt = age => baseKey + steeringAt(steer, age) + (this.me.spec.rally && steeringAt(lever, age) ? 9 : 0)
     this.key = keyAt(0)
     // Keep recovery work and the resend buffer bounded even on a suspended tab.
     const until = Math.min(target, this.tick + rate, this.host ? Infinity : this.ack + 2 * batch)

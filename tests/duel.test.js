@@ -62,6 +62,40 @@ test('a steering tap between frames is replayed on the same ticks by both driver
   assert.equal(host.other.offset, reference.me.offset)
 })
 
+test('rival sound follows the last received pedal input even while the car is still accelerating', () => {
+  selectCircuit('monza')
+  const host = new Heat(true, 'tr010', true)
+  const guest = new Heat(false, 'tr010', true)
+  assert.equal(guest.peerGas, 0)
+  host.step(60, 1, -1)
+  guest.step(60, 1, 1)
+  host.accept(guest.inputs())
+  guest.sync(host.snapshot(false))
+  assert.equal(host.peerGas, 1)
+  assert.equal(guest.peerGas, 1)
+  host.step(61, 0, 1)
+  guest.step(61, -1, 0)
+  host.accept(guest.inputs())
+  guest.sync(host.snapshot(false))
+  assert.ok(guest.other.acceleration > 0)
+  assert.equal(guest.peerGas, 0)
+  assert.equal(host.peerGas, -1)
+})
+
+test('the Rally1 handbrake does not change the throttle heard by either player', () => {
+  selectCircuit('argentiera')
+  const host = new Heat(true, 'yaris', true)
+  const guest = new Heat(false, 'yaris', true)
+  for (const [tick, gas] of [[1, 1], [2, 0], [3, -1]]) {
+    host.step(tick, gas, -1, true)
+    guest.step(tick, gas, 1, true)
+    host.accept(guest.inputs())
+    guest.sync(host.snapshot(false))
+    assert.equal(host.peerGas, gas)
+    assert.equal(guest.peerGas, gas)
+  }
+})
+
 test('the host consumes only valid, contiguous driver inputs once and never drives into the future', () => {
   selectCircuit('brume')
   const host = new Heat(true, false, false)
