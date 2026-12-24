@@ -44,7 +44,7 @@ test('every car recovers facing forward at the same distance and stays still unt
       if (rally) {
         for (const k of ['sideSpeed', 'handbrake', 'rearSpin', 'skid', 'sideForce']) assert.equal(race[k], 0, k)
       }
-      assert.deepEqual(race.ride, rally ? new RallyRide(s, 0, 0, false) : new Ride(id, s))
+      assert.deepEqual(race.ride, rally ? new RallyRide(race.spec, s, 0, 0, false) : new Ride(id, s))
       for (let i = 0; i < 120; i++) race.step(dt, 0, 0)
       assert.ok(Math.abs(race.time - 88) < 1e-8)
       assert.equal(race.s, s)

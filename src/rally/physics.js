@@ -2,18 +2,15 @@ import { angle, at, circuit, escapeAt } from '../track.js'
 import { guardrail } from '../barriers.js'
 import { collide } from './collision.js'
 import { carThrust } from '../dynamics.js'
-import { wheelbase } from '../vehicles.js'
-import { RallyRide, mass } from './suspension.js'
+import { RallyRide } from './suspension.js'
 import { saturate, smooth } from './gravel.js'
 
 const g = 9.81
-const inertia = 1690
-const axleSpan = wheelbase('yaris')
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 const approach = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt))
 
 export function resetRally(r) {
-  r.ride = new RallyRide(r.s, 0, 0, r.sunny)
+  r.ride = new RallyRide(r.spec, r.s, 0, 0, r.sunny)
   r.sideSpeed = r.handbrake = r.rearSpin = r.skid = r.sideForce = 0
 }
 
@@ -24,7 +21,7 @@ export function slipAngle(r) {
 // Blend in Ackermann geometry as the rack approaches full lock. The inside
 // tyre follows a tighter circle, while small corrections stay parallel.
 // The simulation, visible wheels and ghost all use the same rack angle.
-export function rallyWheelAngle(steer, x) {
+export function rallyWheelAngle(steer, x, axleSpan) {
   const blend = smooth((Math.abs(steer) - .25) / .15)
   if (!blend) return steer
   const sn = Math.sin(steer)
@@ -75,6 +72,20 @@ function rallyControls(r, input, lever, dt) {
   const slow = 1 - smooth((speed - 5) / 6.5)
   const hairpin = slow * smooth((Math.abs(r.steer) - .7) / .25)
   r.steeringLock = lock + (.55 - lock) * hairpin
+  // With rear drive there is no tractive force at the front to overcome
+  // the drag of a tyre sliding sideways. Ease sustained lock past the
+  // useful slip angle, particularly while powering out of a slide.
+  const setup = r.spec.performance
+  if (!setup.frontDrive && !lever && !r.braking && r.speed > 0) {
+    const sign = Math.sign(r.steer)
+    const velocity = r.sideSpeed - r.turn * r.spec.axles[0]
+    const rolling = Math.atan2(sign * velocity, Math.max(3, speed))
+    const excess = smooth((sign * (rotationSpeed - r.sideSpeed) / Math.max(3, speed) - .17) / .12)
+    const slip = setup.maxSlip - excess * (setup.maxSlip - setup.exitSlip)
+    const useful = Math.max(.025, rolling + slip)
+    r.steeringLock -= Math.max(0, r.steeringLock - useful) * smooth((Math.abs(r.steer) - .52) / .45)
+      * smooth((speed - 3) / 2)
+  }
   if (r.steer * r.sideSpeed > 0) {
     // At low speed the centre moves sideways as the car pivots around
     // the rear axle. Only taper countersteer if the rear is sliding too.
@@ -91,7 +102,8 @@ function rallyControls(r, input, lever, dt) {
 // lateral velocity are to the right. A locked rear tyre loses cornering
 // stiffness and slides against its velocity. No injected yaw or speed boost.
 function forces(r, gas, steer, hairpin, dt) {
-  const { wheels } = r.ride
+  const { wheels, mass, wheelbase } = r.ride
+  const { frontDrive, brakeBias, yawInertia, drivePriority, slideDamping } = r.spec.performance
   const u = r.speed, v = r.sideSpeed
   const reverse = gas < 0 && !r.braking && !r.reverseDelay
   const engine = gas > 0 ? carThrust(r.spec, u) * mass : reverse ? -4.4 * mass : 0
@@ -103,20 +115,23 @@ function forces(r, gas, steer, hairpin, dt) {
   const settling = smooth((rearSlip - .15) / .18) * (1 - smooth(10 * r.handbrake))
   // Turning can load the rear tyres before the body moves sideways.
   // Keep the front tyres steering until the whole car is sliding.
-  const pull = gas > 0 && u >= 0 && settling > 0
+  const pull = frontDrive && gas > 0 && u >= 0 && settling > 0
     ? settling * smooth((Math.abs(slipAngle(r)) - .045) / .15) * (1 - smooth((u - 9) / 7))
     : 0
   // Allow different inside and outside wheel speeds in a slow, gripped
   // turn. Restore resistance as the rear breaks away or Shift is pulled.
   const tightTurn = hairpin * (1 - smooth((rearSlip - .06) / .12)) * (1 - r.handbrake)
-  const scrubRate = .165 - .08 * tightTurn + settling * (.09 + .20 * (1 - Math.abs(r.steer)))
+  const scrubRate = .165 - .08 * tightTurn + settling * (slideDamping + .20 * (1 - Math.abs(r.steer)))
+  // At low speed a rear-drive car can use power to rotate. Trade a small
+  // share of lateral force for drive within the same combined tyre limit.
+  const rearDrive = !frontDrive && gas > 0 ? drivePriority * (1 - smooth((u - 11) / 5)) : 0
   let fx = 0, fy = 0, moment = 0, attached = 0, scrub = 0
   for (let i = 0; i < 4; i++) {
     const w = wheels[i]
     if (w.load <= 0) continue
     const front = i % 2 === 0
     const lock = front ? 0 : r.handbrake
-    const delta = front ? rallyWheelAngle(steer, w.x) : 0
+    const delta = front ? rallyWheelAngle(steer, w.x, wheelbase) : 0
     const sn = Math.sin(delta), cs = Math.cos(delta)
     const forward = u - w.x * r.turn, right = v + w.z * r.turn
     const longitudinal = forward * cs + right * sn
@@ -126,17 +141,19 @@ function forces(r, gas, steer, hairpin, dt) {
     const load = Math.min(2.4, w.load / w.rest)
     const capacity = w.rest * w.grip * load ** 0.84
     const slip = Math.atan2(-transverse, Math.max(3, Math.abs(longitudinal)))
-    const cornering = Math.tanh(slip * (front ? 10.2 : 12.8)) * (1 - pull * (front ? .56 : .07))
+    const priority = front ? pull * .56 : pull * .07 + rearDrive
+    const cornering = Math.tanh(slip * (front ? 10.2 : 12.8)) * (1 - priority)
     const sign = clamp(longitudinal * 2, -1, 1)
     const brake = r.braking || (gas > 0 && u < 0)
-    const bias = front ? 0.305 : 0.195
-    const pedal = brake ? -sign * mass * 12.7 * bias : engine * (front ? 0.26 : 0.24)
+    const bias = (front ? brakeBias : 1 - brakeBias) / 2
+    const pedal = brake ? -sign * mass * 12.7 * bias : engine * ((front ? frontDrive : 1 - frontDrive) / 2)
     // The rear drive disconnect opens as handbrake pressure builds. Both
     // axles share the available contact patch under normal drive/braking.
     const traction = Math.sqrt(Math.max(0, 1 - (brake ? 0.8 : 0.93) * cornering ** 2))
     // Gravel shears under driven wheels. The loose launch gives less
     // forward bite than a straight stop in the compacted wheel paths.
-    const limit = capacity * traction * (brake ? 1 : 0.79 - 0.04 * w.loose)
+    const bite = w.gravel ? 0.79 - 0.04 * w.loose : (r.spec.performance.tarmacDrive ?? 0.79)
+    const limit = capacity * traction * (brake ? 1 : bite)
     const drive = clamp(pedal, -limit, limit) * pedalGrip
     const sliding = Math.hypot(longitudinal, transverse) || 1
     const tx = drive * (1 - lock) - lock * capacity * 0.88 * longitudinal / Math.max(0.5, sliding)
@@ -155,7 +172,7 @@ function forces(r, gas, steer, hairpin, dt) {
     scrub += (Math.abs(slip) + lock * 0.26) * Math.min(load, 1)
   }
   r.skid = approach(r.skid, saturate(scrub * 1.28) * smooth(Math.abs(u) / 8), 13, dt)
-  return { ax: fx / mass, ay: fy / mass, yaw: moment / inertia, normal: attached / mass }
+  return { ax: fx / mass, ay: fy / mass, yaw: moment / yawInertia, normal: attached / mass }
 }
 
 function integrate(r, dt, gas, input, lever) {
@@ -169,7 +186,7 @@ function integrate(r, dt, gas, input, lever) {
   const sn = Math.sin(r.heading), cs = Math.cos(r.heading)
   const grade = normal * Math.sin(road.pitch)
   const bank = normal * r.ride.roll * 0.38
-  const drag = 0.6125 * r.spec.performance.dragArea * u * Math.abs(u) / mass
+  const drag = 0.6125 * r.spec.performance.dragArea * u * Math.abs(u) / r.ride.mass
   let hill = grade * cs + bank * sn, cross = bank * cs - grade * sn
   const [lf, lr, rf, rr] = r.ride.wheels
   const field = Math.min(lf.verge, lr.verge, rf.verge, rr.verge)

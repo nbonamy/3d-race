@@ -6,20 +6,36 @@ Every car has separate times and ghosts for each course and weather condition. S
 
 - **GT 27** is a forgiving coupé with a wide margin for braking and steering together.
 - **Formula 53** has the shortest braking zones and the most downforce at speed. See the [Formula handling guide](../README.md#formula-53).
+- **Alpine A526** holds first gear to about 115 km/h. Watch the rear wing fold down on a fast straight. Brake in a straight line as the wings return to their cornering positions.
 - **Mercedes-AMG GT3** takes a light initial input and builds into a steady arc. The six-speed gearbox holds first gear just past 100 km/h. Feed in power as the steering unwinds.
 - **Porsche 911 GT3 RS** turns in quickly on warm track tyres. A short steering tap is enough for a correction. Give it more braking room than the AMG, especially in standing water. Its rear wing flattens under full throttle on fast straights and pitches up under heavy braking.
 - **Toyota TR010 Hybrid** changes direction quickly through chicanes and softens small steering corrections at high speed. High-speed grip falls away on the approach to a slow turn. Brake hardest on the straight and ease off as you turn in.
 - **Toyota GR Yaris Rally1** has a handbrake on every course. A short pull rotates the rear into tight junctions. Straighten the car before takeoff and let the suspension settle after landing. See [Rally Finland](rally.md) for the crew mass, gravel setup and stage guide.
+- **Alpine A110 Rally** puts its power through the rear tyres. Brake before a hairpin, turn in and release **Shift** early enough to drive out. On gravel, unwind the steering as you accelerate.
 
 ## Dimensions and performance
 
-Dimensions are nominal body measurements in metres. For the three paved cars below, the driving model adds a 75 kg driver to the listed mass. The last two columns are measurements from a standing start on level, dry tarmac in Rainline, with no rollout or slipstream.
+Dimensions are nominal body measurements in metres. Mass excludes the driver and co-driver. Rainline adds 82 kg for the A526 driver, 160 kg for the A110 crew and 75 kg for each of the other drivers below. The last two columns are measurements from a standing start on level, dry tarmac in Rainline, with no rollout or slipstream.
 
 | Car | Length × width × height | Mass | Power | 0–100 km/h | Peak |
 | --- | --- | ---: | ---: | ---: | ---: |
+| Alpine A526 | 5.100 × 1.900 × 1.295 | 686 kg | 750 kW combined | 2.18 s | 341 km/h |
+| Alpine A110 Rally | 4.181 × 1.798 × 1.305 | 1,100 kg | 243 kW | 3.93 s | 205 km/h |
 | Mercedes-AMG GT3 | 4.746 × 2.049 × 1.238 | 1,285 kg | 404 kW | 2.99 s | 292 km/h |
 | Porsche 911 GT3 RS | 4.572 × 1.900 × 1.322 | 1,450 kg | 386 kW | 3.22 s | 296 km/h |
 | Toyota TR010 Hybrid | 4.900 × 2.000 × 1.150 | 1,040 kg | 520 kW combined | 2.40 s | 344 km/h |
+
+### Alpine A526
+
+The [2026 Alpine](https://media.alpinecars.com/bwt-alpine-formula-one-team-sets-sail-on-historic-2026-campaign-buoyed-by-new-regulations/?lang=eng) uses a Mercedes-AMG hybrid power unit. Rainline pairs a turbo V6 with an eight-speed gearbox and a 350 kW electric motor. Electric assistance tapers above 290 km/h. The model assumes full charge on each straight and uses a 768 kg running mass. Dimensions, power delivery and aerodynamic loads are estimates based on the [2026 FIA rules](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_c_technical_-_iss_17_-_2026-04-28.pdf).
+
+Both wings change angle in straight-line mode. The rear flaps [pivot at the front](https://www.autosport.com/f1/news/alpines-innovative-2026-f1-rear-wing-explained/10793736/) so the trailing edge drops as the wing opens. Try the [Monza pit straight](http://127.0.0.1:5187/?circuit=monza&car=a526&weather=sunny) in chase view.
+
+### Alpine A110 Rally
+
+The [Signatech R-GT specification](https://cdn.group.renault.com/alp/fr/pdf/competitions/Alpine-A110-Rally_MY24_FR.pdf#page=5) gives two outputs for the 1.8-litre turbo four depending on fuel. Rainline uses the 330 PS version, a six-speed sequential gearbox and 18-inch wheels. The [A110 body dimensions](https://cdn.group.renault.com/alp/fr/pdf/brochures/FR_Brochure_Alpine_A110.pdf.asset.pdf/29d49c5811.pdf#page=18) set the 2.42 m wheelbase and overhangs. The height in the table includes the roof intake.
+
+The [Col de Turini](http://127.0.0.1:5187/?circuit=turini&car=a110&weather=sunny) suits the short gearing and tarmac tyres. The A110 also runs on both gravel stages in Rainline. The rear wheels lose drive under the handbrake and regain it as they roll again. The 205 km/h gearing limit, suspension travel and tyre behaviour are game estimates.
 
 ### Mercedes-AMG GT3
 
@@ -124,6 +140,6 @@ The Formula line stays left longer and crosses the road closer to the crest. The
 
 ## Guidance and validation
 
-The AMG, Porsche and Toyota each have their own line, corner speeds, acceleration and braking prediction. Their braking cues account for how much grip is already in use for turning, plus drag and slope. The Formula 53 and GT 27 have [recorded calibration laps](lap-calibration.md). Only the Formula recordings changed with this handling update. Additional checks covered the Spielberg boards, Monaco’s tunnel and run-up, Col de Brume and Lac des Cimes.
+The Alpines, AMG, Porsche and Toyotas each have their own line, corner speeds, acceleration and braking prediction. Their braking cues account for how much grip is already in use for turning, plus drag and slope. On gravel the guide accounts for grip at the wheels and the loss of contact over jumps. The Formula 53 and GT 27 have [recorded calibration laps](lap-calibration.md).
 
-Automated driving completed **432** clean runs across 27 tracks, four updated cars, dry and wet conditions, and rolling and standing starts. Each run checks impacts, road clearance and tyre position. `tests/handling.test.js` checks braking distance, steering response and braking through tight turns. `tests/vehicles.test.js` keeps regression laps at Monza, Monaco, Le Mans and Madrid.
+The [lap driver](../tools/lap-driver.js) checks impacts, road clearance and tyre position from rolling and standing starts. `tests/vehicles.test.js` checks dry and wet laps at Monza, Monaco, Le Mans and Madrid. `tests/alpine.test.js` checks body dimensions, liveries, active wings and rear-wheel drive. `tests/rally-steering.test.js` checks both rally cars through the Sardinian hairpins with and without the handbrake.

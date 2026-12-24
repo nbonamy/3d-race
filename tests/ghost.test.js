@@ -38,7 +38,7 @@ for (const spec of vehicles) {
       for (const w of car.wheels) {
         assert.ok(parts.has(w) && parts.has(w.blur))
         assert.ok(!parts.get(w).equals(next.parts.get(w)))
-        if (spec.performance) assert.ok(parts.has(w.caliper) && !parts.has(w.face))
+        if (spec.performance && !spec.open) assert.ok(parts.has(w.caliper) && !parts.has(w.face))
       }
       if (spec.open)
         for (const item of [car.steering, ...car.arms, car.frontFlap, car.rearFlap])

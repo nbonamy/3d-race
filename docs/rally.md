@@ -1,6 +1,6 @@
 # Rally Finland in Rainline
 
-[Drive the GR Yaris Rally1 on dry gravel](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris&weather=sunny) or [try it in rain](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris&weather=rain). Every car can enter a rally stage. The Yaris keeps its handbrake on paved courses too.
+[Drive the GR Yaris Rally1 on dry gravel](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris&weather=sunny) or [try it in rain](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris&weather=rain). Every car can enter a rally stage. The Yaris and [Alpine A110 Rally](cars.md#alpine-a110-rally) keep their handbrakes on paved courses too.
 
 For a different surface, try [Sassari – Argentiera in Sardinia](rally-italy.md). Its softer sandy climb gives way to firmer gravel by the sea.
 
@@ -93,11 +93,12 @@ Run `node --test tests/rally-steering.test.js tests/rally-braking.test.js tests/
 
 ## Reproducing and testing
 
+- `node --test tests/alpine.test.js` checks the A110’s geometry, rear-wheel drive, wheel loads and gravel guide.
 - `node --test tests/rally.test.js` covers the Yaris pairing, handbrake turn, terrain, airborne forces, checkpoint recovery, ghost poses, finishing and head-to-head prediction.
 - `node --test tests/track-limits.test.js tests/rally-runoff.test.js` checks tyre contact, usable runoff, dry and wet recovery, obstacle strikes, terrain edges, ghosts, checkpoints and multiplayer.
 - `node --test tests/rally-braking.test.js` checks dry and wet stopping distances, steering under braking and the red arrows on the approach to the first square right.
 - `node --test tests/rally-steering.test.js` checks 100 ms steering taps at 55, 90 and 120 km/h, overlapping keys between frames and a 400 ms handbrake pull at 52 km/h with up to 200 ms of delay before countersteering.
-- `npm run build` then `node tests/rally-drive.js` drives both stages through the production UI in Chromium in both weather modes. Append `ruuhimaki` or `argentiera` for one stage. The test records the inputs inside the same browser engine that plays them. Small differences in JavaScript maths across runtimes accumulate on a full replay. An installed Chrome can be used via `PLAYWRIGHT_CHANNEL=chrome`.
+- `npm run build` then `node tests/rally-drive.js` drives the Yaris on all three stages through the production UI in Chromium in both weather modes. Append a stage ID for one stage, or a stage and car ID such as `turini a110` to drive the Alpine. The test records the inputs inside the same browser engine that plays them. Small differences in JavaScript maths across runtimes accumulate on a full replay. An installed Chrome can be used via `PLAYWRIGHT_CHANNEL=chrome`.
 - [The offline driver](../tools/rally-driver.js) uses discrete steering and pedal states. Its clean-run check requires the entire tyre width to stay on the road and zero bank impacts. It is separate from the playable build. At 20 decisions per second, the development runs take about 3:52 dry and 4:05 wet. The [2025 SS5 results](https://rally-base.com/2025/secto-rally-finland-2025/?ssGroupId=1&ssId=8995) give a rough real-world pace comparison.
 - `python3 tools/import-ruuhimaki.py node_modules/.cache/ruuhimaki` regenerates the data with NumPy, SciPy, NetworkX, pyproj and Pillow. The first run downloads the map and three elevation tiles. Retain the cache for repeatable builds as source data changes.
-- With Playwright Chromium installed, `node tools/gravel.js` and `node tools/yaris-paint.js` regenerate the texture assets. `node tools/rally-posters.js` renders all three setup posters from the playable scenes. Append `yaris`, `ruuhimaki` or `argentiera` to render only that poster. The shipped game uses local assets.
+- With Playwright Chromium installed, `node tools/gravel.js` and `node tools/yaris-paint.js` regenerate the texture assets. `node tools/rally-posters.js` renders both rally cars and all three stage posters from the playable scenes. Append a car or stage ID to render a single poster. The shipped game uses local assets.

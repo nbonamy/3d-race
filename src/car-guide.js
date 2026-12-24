@@ -1,7 +1,7 @@
 import { at, angle, isRally, bankForces, circuit, length, point } from './track.js'
 import { racingHalfWidth } from './pavement.js'
 import { carGrip, carBrakes, carThrust, carResistance, cornerDrag, rsWing } from './dynamics.js'
-import { film, brakingTurnShare } from './tyres.js'
+import { film, brakingTurnShare, straightMode } from './tyres.js'
 
 export function racingPath(car, baseline, wrap) {
   const edge = Float32Array.from(baseline, (_, i) =>
@@ -74,7 +74,8 @@ export function createCarGuide(car, sunny, baseline) {
     // Turning consumes tyre grip, while drag still acts at full lock.
     const grip = carGrip(car, v2, water[i], wing)
     const load = Math.min(maxTurnShare, tyreDemand(i, curves[i] * v2) / grip)
-    const brakes = carBrakes(car, v2, water[i], wing) * Math.sqrt(1 - load ** 2)
+    const shed = car.open ? 0.6 * (car.performance.top - Math.sqrt(v2)) : 0
+    const brakes = carBrakes(car, v2, water[i], wing, shed) * Math.sqrt(1 - load ** 2)
     return cornerDrag(car, grip, load) + brakes + carResistance(car, v2, wing, water[i])
   }
   // Back-propagate the speed permitted at the apex. Downforce depends on
@@ -105,7 +106,8 @@ export function createCarGuide(car, sunny, baseline) {
   const speeds = new Float32Array(length), runup = new Float32Array(49)
   function accelerate(v2, i, ds) {
     const v = Math.sqrt(v2), demand = curves[i] * v2
-    const wing = rs ? rsWing(v, 1, demand) : 0
+    const wing = rs ? rsWing(v, 1, demand)
+      : Number(car.open && straightMode(v2, at(i).curve, at(i + 25).curve))
     const grip = carGrip(car, v2, water[i], wing), load = Math.min(1, tyreDemand(i, demand) / grip)
     const power = Math.min(carThrust(car, v, water[i]), grip * Math.sqrt(1 - load ** 2))
     const drive = power - cornerDrag(car, grip, load)

@@ -5,17 +5,19 @@ import { formula, slick, shiftLights, sleeve, gearDisplay, steeringWheel, wingFl
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { lettering } from './lettering.js'
 import { at, point, bank, circuit, shelter } from './track.js'
-import { getCar } from './vehicles.js'
+import { getCar, wheelbase } from './vehicles.js'
 import { sportsWheel, sportsCaliper, wheelFace } from './cars/wheels.js'
 import { porsche, rsFlap, rsHinge } from './cars/porsche.js'
 import { amg } from './cars/amg.js'
 import { toyota } from './cars/toyota.js'
+import { a526Body, a526Flaps } from './cars/a526.js'
+import { a110Body } from './cars/a110.js'
 import { yarisBody } from './cars/yaris.js'
 import { landHeight } from './rally/ground.js'
 import { rallyWheelAngle } from './rally/physics.js'
 
 export const rivalLED = 18
-const bodywork = { 'amg-gt3': amg, 'gt3-rs': porsche, tr010: toyota, yaris: yarisBody }
+const bodywork = { 'amg-gt3': amg, 'gt3-rs': porsche, tr010: toyota, yaris: yarisBody, a110: a110Body, a526: a526Body }
 const ice = [0.86, 0.94, 1, 27],
   lime = [0.837, 0.593, 0.096, 27]
 const glass = [0.004, 0.008, 0.012, 30],
@@ -44,7 +46,7 @@ export function vehicle(open = false, { alternate = false, remote = false } = {}
     arms: sides.map((side) => ({ side })),
     segments: Array.from({ length: 7 }, () => ({})),
     lights: Array.from({ length: open ? 13 : 0 }, () => ({})),
-    wheels: sides.flatMap((side) => axles.map((z) => ({ side, z, blur: {}, ...(spec.performance && { caliper: {}, face: {} }) }))),
+    wheels: sides.flatMap((side) => axles.map((z) => ({ side, z, blur: {}, ...(!open && spec.performance && { caliper: {}, face: {} }) }))),
   }
 }
 const bell = (v, w) => Math.exp(-(v * v) / (w * w))
@@ -534,8 +536,8 @@ function wheel(b, s) {
 export function buildCar(b, car, sunny = false) {
   b.movable(car.body, () => {
     const led = car.remote ? rivalLED : 28
-    if (car.open) return formula(b, car.alternate, led)
     if (car.spec.performance) return bodywork[car.carId](b, car.spec, car.alternate, led)
+    if (car.open) return formula(b, car.alternate, led)
     const paint = car.alternate ? [0.86, 0.048, 0.014, 27] : [0.014, 0.061, 0.326, 27]
     shell(b, paint)
     canopy(b, paint)
@@ -546,11 +548,12 @@ export function buildCar(b, car, sunny = false) {
     b.movable(car.steering, () => steeringWheel(b))
     for (const arm of car.arms) b.movable(arm, () => sleeve(b))
     gearDisplay(b, car.segments)
-    wingFlaps(b, car)
+    if (car.carId === 'a526') a526Flaps(b, car)
+    else wingFlaps(b, car)
     shiftLights(b, car.lights)
   }
   for (const w of car.wheels) {
-    if (car.spec.performance) {
+    if (w.caliper) {
       const front = w.z < 0
       b.movable(w, () => sportsWheel(b, car.spec, w.side, front, sunny))
       b.movable(w.caliper, () => sportsCaliper(b, car.spec, w.side, front))
@@ -625,7 +628,7 @@ function poseCar(car, race, update, { pose: body, steeringPose } = car) {
       .multiply(new Matrix4().makeRotationZ(-race.steer * Math.min(1.1, 10 * race.steeringLock)))
       .premultiply(body)
     update(car.steering, cockpit)
-    const digit = digits[gear(race.speed, true)]
+    const digit = digits[gear(race.speed, car.spec)]
     for (const [i, segment] of car.segments.entries())
       update(segment, digit.includes('abcdefg'[i]) ? cockpit : below)
     for (const arm of car.arms) {
@@ -636,10 +639,14 @@ function poseCar(car, race, update, { pose: body, steeringPose } = car) {
       update(arm, new Matrix4().makeRotationFromQuaternion(rotation).setPosition(wrist))
     }
     const front = new Matrix4().makeRotationX(race.aero * 0.32).setPosition(0, 0.17, -2.482)
-    const rear = new Matrix4().makeRotationX(0.26 + race.aero * 1.14).setPosition(0, 0.815, 2.139)
+    // Alpine pivots both rear flaps at their leading edge. The trailing
+    // edge drops toward the main plane as straight-line mode opens.
+    const rear = car.carId === 'a526'
+      ? new Matrix4().makeRotationX(-.644 + race.aero * .598).setPosition(0, .769, 2.024)
+      : new Matrix4().makeRotationX(0.26 + race.aero * 1.14).setPosition(0, 0.815, 2.139)
     update(car.frontFlap, front.premultiply(body))
     update(car.rearFlap, rear.premultiply(body))
-    const count = Math.floor((rpm(race.speed, true) - 8700) / 285)
+    const count = Math.floor((rpm(race.speed, car.spec) - 8700) / 285)
     for (const [i, light] of car.lights.entries()) update(light, i < count ? cockpit : below)
   }
   const frontSteer = race.steer * race.steeringLock
@@ -648,11 +655,11 @@ function poseCar(car, race, update, { pose: body, steeringPose } = car) {
     const radius = car.spec.radii[w.z < 0 ? 0 : 1]
     // Lean the tyre towards the wheel well before applying steering.
     // Wheel spin must stay on the local axle, including on the caliper pose.
-    const camber = car.spec.performance ? w.side * (w.z < 0 ? 0.036 : 0.026) : 0
+    const camber = w.caliper ? w.side * (w.z < 0 ? 0.036 : 0.026) : 0
     const rear = car.spec.rally && w.z > 0
     const spin = rear ? race.rearSpin ?? race.spin : race.spin
     const x = w.side * halfTrack(car.carId, w.z < 0)
-    const steer = w.z > 0 ? rearSteer : car.spec.rally ? rallyWheelAngle(frontSteer, x) : frontSteer
+    const steer = w.z > 0 ? rearSteer : car.spec.rally ? rallyWheelAngle(frontSteer, x, wheelbase(car.spec)) : frontSteer
     const rotation = new Euler(
       (-spin * 0.352) / radius,
       -steer,

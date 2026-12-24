@@ -36,7 +36,7 @@ function start(sunny = true) {
   return { race, trial, finishes, writes }
 }
 
-test('all cars can enter every course and the handbrake stays exclusive to the Yaris', () => {
+test('all cars can enter every course and the handbrake stays exclusive to rally cars', () => {
   for (const course of courses) for (const spec of garage) {
     assert.ok(validSetup({ car: spec.id, circuit: course.id, weather: 'rain' }))
   }
@@ -187,7 +187,7 @@ test('the same crest stays grounded slowly and produces a longer jump with more 
   function jump(kph) {
     const speed = kph / 3.6
     const road = { s: 5770, speed, offset: 0, heading: 0, sunny: true }
-    const ride = new RallyRide(road.s)
+    const ride = new RallyRide(yaris, road.s)
     let flight = 0, touchdown = 0, travel = 0
     while (road.s < 5940) {
       road.s += speed / 360

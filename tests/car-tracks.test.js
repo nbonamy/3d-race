@@ -9,15 +9,15 @@ import { checkedTrail } from '../src/records.js'
 import { rollingStart, stageStart } from '../src/rolling-start.js'
 import { TimeTrial } from '../src/time-trial.js'
 import { angle, at, barrier, circuit, courses, length, point, project, selectCircuit } from '../src/track.js'
-import { vehicles, yaris } from '../src/vehicles.js'
+import { vehicles, a110, yaris } from '../src/vehicles.js'
 
 const dt = 1 / 120
 
-test('the Yaris can launch on every paved course and each road car can launch on both gravel stages', () => {
+test('both rally cars can launch on paved courses and road cars can launch on gravel', () => {
   for (const track of courses) {
     selectCircuit(track.id)
     const guide = createGuide(false)
-    for (const spec of track.gravel ? vehicles : [yaris]) {
+    for (const spec of track.gravel ? vehicles : [yaris, a110]) {
       const event = spec.id + ' at ' + track.id
       const race = new Race(Infinity, spec.id, false)
       const plan = track.gravel ? stageStart() : rollingStart(spec.id, false, guide)
@@ -48,7 +48,8 @@ test('the Yaris can launch on every paved course and each road car can launch on
 })
 
 test('ghost format and online driving state follow the selected vehicle', () => {
-  for (const [track, car] of [['monaco', 'yaris'], ['alpine', 'yaris'], ['ruuhimaki', 'formula'], ['argentiera', 'gt3-rs']]) {
+  for (const [track, car] of [['monaco', 'yaris'], ['alpine', 'yaris'], ['ruuhimaki', 'formula'], ['argentiera', 'gt3-rs'],
+    ['argentiera', 'a110'], ['monza', 'a526']]) {
     selectCircuit(track)
     const race = new Race(Infinity, car, true)
     let saved, ghost

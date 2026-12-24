@@ -1,5 +1,4 @@
 import { at, angle, circuit, length, point } from '../track.js'
-import { yaris } from '../vehicles.js'
 import { carThrust } from '../dynamics.js'
 import { racingPath } from '../car-guide.js'
 import { gravelAt } from './gravel.js'
@@ -14,9 +13,10 @@ function linkedBends(s) {
 
 // Nominal swept path for arrows and for the offline test driver only.
 // Leave two wheels' worth of recovery space on the loose shoulder.
-export function stageGuide(sunny, cue, horizon) {
+export function stageGuide(car, sunny, cue, horizon) {
+  const setup = car.performance
   const index = i => Math.max(0, Math.min(length, i))
-  const path = racingPath(yaris, new Float32Array(length + 1), index)
+  const path = racingPath(car, new Float32Array(length + 1), index)
   const coastal = circuit.id === 'argentiera'
   if (coastal) {
     for (let i = 0; i <= length; i++) path[i] *= .88 - .52 * linkedBends(i)
@@ -47,11 +47,11 @@ export function stageGuide(sunny, cue, horizon) {
     const exit = Math.atan2(b.x - p.x, p.z - b.z)
     if (i > 0) bend[i] = Math.abs(angle(exit - entry)) * 2 / (a.distanceTo(p) + b.distanceTo(p))
     grade[i] = 9.81 * Math.sin(at(i).pitch)
-    grip[i] = 4.905 * (gravelAt(i, path[i] - 0.81, sunny, wheel).grip +
-      gravelAt(i, path[i] + 0.81, sunny, wheel).grip)
+    grip[i] = 4.905 * (gravelAt(i, path[i] - car.tracks[0], sunny, wheel).grip +
+      gravelAt(i, path[i] + car.tracks[0], sunny, wheel).grip)
   }
-  limit[length] = yaris.performance.top ** 2
-  const brakeGrip = brakingRatio(yaris) * (sunny ? 0.875 : 0.89)
+  limit[length] = setup.top ** 2
+  const brakeGrip = brakingRatio(car) * (sunny ? 0.875 : 0.89)
   // Carry braking energy back up the slope. The last approach to a crest
   // needs earlier braking if the next turn comes just after touchdown.
   for (let i = length - 1; i >= 0; i--) {
@@ -70,9 +70,11 @@ export function stageGuide(sunny, cue, horizon) {
     const next = v2 + 2 * step[i] * (braking + grade[i])
     limit[i] = Math.min(apex, next, limit[length])
   }
+  const dragRate = setup.gravelDrag ?? 0.6125 * setup.dragArea / (setup.mass + setup.crew)
   function throttle(v2, i) {
-    const thrust = Math.min(carThrust(yaris, Math.sqrt(v2)), grip[i] * 0.76)
-    const drag = 0.36 + 0.0005 * v2
+    // On rear drive only the loaded rear tyres can put power down.
+    const thrust = Math.min(carThrust(car, Math.sqrt(v2)), grip[i] * (setup.frontDrive ? 0.76 : 0.47))
+    const drag = 0.36 + dragRate * v2
     return Math.max(0, v2 + 2 * step[i] * (thrust - drag - grade[i]))
   }
   for (let i = 0; i < length; i++) drive[i + 1] = Math.min(limit[i + 1], throttle(drive[i], i))

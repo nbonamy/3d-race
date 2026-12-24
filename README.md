@@ -2,11 +2,13 @@
 
 Choose your car, course and weather, then select **Start race**. Solo runs on **F1** and **Others** begin with an automatic rolling approach. Speed reflects the preceding corners, acceleration, weather and braking ahead. You take control as the clock starts at the line. Press **T** or click the course name to set up another run.
 
-Drive any of the six cars on any course. Switching between **F1**, **Others** and **Rally** keeps your selected car. Changing cars keeps your course. Each car has its own model, handling, braking guidance, ghosts and records. See [car specifications and modelling notes](docs/cars.md).
+Drive any of the eight cars on any course. Switching between **F1**, **Others** and **Rally** keeps your selected car. Changing cars keeps your course. Each car has its own model, handling, braking guidance, ghosts and records. See [car specifications and modelling notes](docs/cars.md).
 
 On **F1** and **Rally** courses, the off-track warning waits until all four tyre treads clear the road and any kerb. You can use the runoff up to the visible barriers. On gravel, you can cross the ditch and steer back through open ground, with less grip on grass. Watch for trunks, rocks, logs and fences. **Others** keeps its original track limits.
 
-Try the Toyota GR Yaris Rally1 on gravel in [Finland](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris&weather=sunny) or [Sardinia](http://127.0.0.1:5187/?circuit=argentiera&car=yaris&weather=sunny), or climb the paved [Col de Turini](http://127.0.0.1:5187/?circuit=turini&car=yaris&weather=rain). Rally stages start from rest after the three-second countdown. Press **N** to show or hide the on-screen pace notes. Read the arrows from left to right. A 1 is tight, a 6 is fast, and underlined numbers give distances in metres. The Yaris alone has a handbrake on every course. For a tight turn, brake before the junction, turn in, tap **Shift** to rotate, release and countersteer. On touchscreens use **Drift**. See [handling and the Finnish route](docs/rally.md), [the Italian route](docs/rally-italy.md) and [the French route](docs/rally-turini.md).
+Take the [Alpine A110 Rally up the Col de Turini](http://127.0.0.1:5187/?circuit=turini&car=a110&weather=sunny) or run the [Alpine A526 at Monza](http://127.0.0.1:5187/?circuit=monza&car=a526&weather=sunny).
+
+Try the Toyota GR Yaris Rally1 on gravel in [Finland](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris&weather=sunny) or [Sardinia](http://127.0.0.1:5187/?circuit=argentiera&car=yaris&weather=sunny). Rally stages start from rest after the three-second countdown. Press **N** to show or hide the on-screen pace notes. Read the arrows from left to right. A 1 is tight, a 6 is fast, and underlined numbers give distances in metres. The Yaris and A110 have a handbrake on every course. For a tight turn, brake before the junction, turn in, tap **Shift** to rotate, release and countersteer. On touchscreens use **Drift**. See [handling and the Finnish route](docs/rally.md), [the Italian route](docs/rally-italy.md) and [the French route](docs/rally-turini.md).
 
 For a two-player race, choose **Multiplayer** and **Create room**. Tap the room code to copy it. Your friend enters the six characters under **Join with a code**. Initials are optional.
 
@@ -65,9 +67,9 @@ On a new personal best, enter three letters or digits and choose **Save record**
 
 Open **Records & ghosts** from pause or the finish screen. Select **Race ghost** on **Mine** or **All-time** to race a translucent copy of the same car along its recorded line. It fades as you pass through it. The cyan marker on the map tracks its progress. Restart to race it from the line. **Save runs** publishes future times and replays under your initials for the selected course, car and weather until you stop saving or reload the page. Local bests work offline.
 
-Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits. Each car has its own path and weather-specific braking predictions. The GT 27 and Formula 53 use [calibrated clean laps](docs/lap-calibration.md). The [AMG, Porsche and TR010](docs/cars.md#guidance-and-validation) predict braking from their own grip, drag and cornering load. The Yaris guide also accounts for gravel grip and for time spent airborne. The guide never steers or brakes for you during a timed run.
+Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits. Each car has its own path and weather-specific braking predictions. The GT 27 and Formula 53 use [calibrated clean laps](docs/lap-calibration.md). The [A526, AMG, Porsche and TR010](docs/cars.md#guidance-and-validation) predict braking from their own grip, drag and cornering load. On gravel, the Yaris and A110 guides account for the driven wheels, available grip and time spent airborne. The guide never steers or brakes for you during a timed run.
 
-Each car has its own set of engine samples generated with Sound. Listen for the Yaris Rally1’s turbo flutter as you lift off, the brief cut on upshifts and the throttle blip as you brake through the gears. Above 190 km/h under power, the TR010’s front motor keeps climbing in pitch as the V6 shifts.
+Each car has its own set of engine samples generated with Sound. Listen for the deeper turbo four in the A110 and the quick upshifts of the A526’s high-revving V6. The Yaris Rally1’s turbo flutters as you lift off. Above 190 km/h under power, the TR010’s front motor keeps climbing in pitch as the V6 shifts.
 
 Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
 
@@ -84,8 +86,8 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 | Control | Action |
 | --- | --- |
 | Arrow keys or WASD | Accelerate, brake and steer |
-| Shift | Pull the Yaris handbrake. Release to regain rear grip |
-| Opposite steering key | In the Yaris, tap to countersteer with the original turn still held. Release to resume the turn |
+| Shift | Pull the handbrake in the Yaris or A110. Release to regain rear grip |
+| Opposite steering key | In the Yaris or A110, tap to countersteer with the original turn still held. Release to resume the turn |
 | N | Show or hide visual pace notes on rally stages |
 | Hold brake after stopping, with the throttle released | Reverse |
 | T | Set up a new game |
@@ -114,9 +116,9 @@ Graphics settings leave the road shape, runoff, collisions and handling unchange
 
 ## Checks
 
-Run `npm test` for handling, timing and vehicle geometry checks. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive all five paved cars in the production build. The browser test includes six laps, a complete downhill run and acceleration and braking checks at Monza. Set `CIRCUIT=spa` to include a full lap of another circuit by its URL identifier. Set `SHOTS` to an existing directory to save screenshots.
+Run `npm test` for handling, timing and vehicle geometry checks. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive the production build. The browser test includes seven laps, a complete downhill run and acceleration and braking checks at Monza. Set `CIRCUIT=spa` to include a full lap of another circuit by its URL identifier. Set `SHOTS` to an existing directory to save screenshots.
 
-After building, run `node tests/rally-drive.js` to drive all three stages in dry and wet conditions using keyboard inputs in Chromium. Add `ruuhimaki`, `argentiera` or `turini` to run a single stage. Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. The test stubs records and analytics to keep automated runs private.
+After building, run `node tests/rally-drive.js` to drive all three stages in dry and wet conditions using keyboard inputs in Chromium. Add `ruuhimaki`, `argentiera` or `turini` to run a single stage. The default car is the Yaris. Use `node tests/rally-drive.js turini a110` to test the Alpine on the climb. Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. The test stubs records and analytics to keep automated runs private.
 
 The shared analytics client counts each attempt from the start of driving and tracks active play time. Laps and reconnects continue the same attempt. Each multiplayer device counts its own participation. Rainline sends only the game mode and multiplayer flag to this client. The game works without it.
 
@@ -124,11 +126,11 @@ For multiplayer and shared records, run the sibling `3d-games-server` on port 87
 
 `npm run grid:test` checks independent brake lights and moving contact shadows for every two-car grid in HDR and basic mode.
 
-`npm run audio:test` checks engine playback, lift-off, muting and rival positioning for all six cars in Chromium. Add `-- --webkit` to run it in Playwright WebKit.
+`npm run audio:test` checks engine playback, lift-off, muting and rival positioning for all eight cars in Chromium. Add `-- --webkit` to run it in Playwright WebKit.
 
 Run `node tools/textures.js` to regenerate the original road, terrain, tunnel and spray textures. Run `node tools/atlas.js` with Playwright Chromium installed to regenerate the foliage and lettering. Run `node tools/facades.js` to regenerate the window and grandstand textures.
 
-Run `node tools/car-materials.js` with Chromium and `cwebp` installed to generate the tyre, carbon and grille textures. Run `node tools/garage-posters.js` to photograph the five cars for the garage.
+Run `node tools/car-materials.js` with Chromium and `cwebp` installed to generate the tyre, carbon and grille textures. Run `node tools/garage-posters.js` for the six road and circuit cars and `node tools/rally-posters.js` for the rally cars and stages. Append a single ID such as `a526` or `a110` to photograph just that car.
 
 ## Formula 53
 

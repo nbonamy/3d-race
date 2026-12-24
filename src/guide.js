@@ -15,16 +15,18 @@ export const brakeNow = (speed, distance) => speed > 4 && distance <= speed * 0.
 
 export function createGuide(sunny = false, overrides) {
   if (!circuit.gravel) return roadGuide(sunny, overrides)
-  // The rally profile models Rally1's loose-surface tyre forces. Other
-  // cars keep the same guide inputs as their own driving model.
-  let rally, road, current
-  const profile = car => car === undefined || getCar(car).rally
-    ? rally ??= stageGuide(sunny, cue, horizon)
-    : road ??= roadGuide(sunny, overrides)
+  const stages = new Map()
+  let road, current
+  function profile(car = 'yaris') {
+    const spec = getCar(car)
+    if (!spec.rally) return road ??= roadGuide(sunny, overrides)
+    if (!stages.has(spec.id)) stages.set(spec.id, stageGuide(spec, sunny, cue, horizon))
+    return stages.get(spec.id)
+  }
   return {
     offset: (s, car) => profile(car).offset(s, car),
     speed: (s, car) => profile(car).speed(s, car),
-    target: (s) => profile().target(s),
+    target: (s, car) => profile(car).target(s),
     predict(s, v, car, brakeEntry = 0) {
       current = profile(car)
       return current.predict(s, v, car, brakeEntry)

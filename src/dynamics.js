@@ -1,8 +1,17 @@
+import { brakingGrip, formulaDownforce, lateralGrip, resistance } from './tyres.js'
+
 // See docs/cars.md for measured reference points and setup assumptions.
-// The race weight includes the driver. p.mass is the car alone.
-const driver = 75
+// The race weight includes the driver and any co-driver.
+const raceMass = p => p.mass + (p.crew ?? 75)
+const aeroMass = p => p.aeroMass ?? raceMass(p)
 const v200 = (200 / 3.6) ** 2
 export const motorEngaged = (car, speed) => car.performance?.hybrid > 0 && speed > 190 / 3.6
+
+// 2026 Formula electrical power ceiling without overtake mode, in kW.
+export function electricPower(v) {
+  const kph = v * 3.6
+  return Math.max(0, Math.min(350, kph < 340 ? 1800 - 5 * kph : 6900 - 20 * kph))
+}
 
 export function driveGear(car, speed) {
   if (speed < -0.05) return 'R'
@@ -83,6 +92,7 @@ export function steeringDemand(setup, speed, steer, rear) {
 
 export function downforce(car, v2, aero = 0) {
   const p = car.performance, ratio = v2 / v200
+  if (car.open) return formulaDownforce(p, v2, aero)
   if (car.id !== 'gt3-rs') return p.downforce * ratio
   // The RS produces 409 kg at 200 km/h and 860 at 285 in high downforce.
   const blend = Math.min(1, Math.max(0, (v2 - v200) / ((285 / 3.6) ** 2 - v200)))
@@ -96,7 +106,8 @@ function contact(wet, water, v2) {
 
 export function carGrip(car, v2, water, aero = 0) {
   const p = car.performance
-  const load = downforce(car, v2, aero) / (p.mass + driver)
+  if (car.open) return lateralGrip(v2, water, aero, p)
+  const load = downforce(car, v2, aero) / aeroMass(p)
   return p.grip * Math.min(2.22, 1 + (p.aeroGrip ?? 0.9) * load) * contact(p.wet, water, v2)
 }
 
@@ -106,9 +117,10 @@ export function cornerDrag(car, grip, load) {
   return (car.performance.cornerDrag ?? 0) * Math.min(1, load * load) * grip
 }
 
-export function carBrakes(car, v2, water, aero = 0) {
+export function carBrakes(car, v2, water, aero = 0, speedLost = 0) {
   const p = car.performance
-  const load = downforce(car, v2, aero) / (p.mass + driver)
+  if (car.open) return brakingGrip(v2, water, aero, speedLost, p)
+  const load = downforce(car, v2, aero) / aeroMass(p)
   // Braking transfers load off the rear axle, especially on the prototype.
   const balance = p.hybrid ? 0.44 : 0.93
   const brakes = p.brakes * (1 + balance * load)
@@ -128,14 +140,19 @@ export function carThrust(car, speed, water = 0) {
   // Front electric drive deploys only above 190 km/h. It fills the V6's
   // power curve and shares the combined limit with the rear axle.
   const front = motorEngaged(car, v) ? p.hybrid : 0
-  const power = Math.min(p.power * 1000, torque * omega + front * 1000)
+  // The A526's MGU-K shares the crankshaft. Deployment tapers at speed
+  // without allowing the combustion engine to replace the lost power.
+  const power = p.mguK
+    ? Math.min((p.power - p.mguK) * 1000, torque * omega) + Math.min(p.mguK, electricPower(v)) * 1000
+    : Math.min(p.power * 1000, torque * omega + front * 1000)
   const force = p.efficiency * power / omega * ratio
   const traction = (p.traction + 0.00073 * v2) * contact(p.wet, water, v2)
-  return Math.min(traction, force / (p.mass + (p.crew ?? driver)))
+  return Math.min(traction, force / raceMass(p))
 }
 
 export function carResistance(car, v2, aero = 0, water = 0) {
   const p = car.performance
+  if (car.open) return resistance(v2, aero, p)
   const wing = aero >= 0 ? 1 - 0.114 * aero : 1 - 0.39 * aero
-  return 0.18 + 0.6125 * p.dragArea * wing * v2 / (p.mass + driver) + 0.000035 * water * v2
+  return 0.18 + 0.6125 * p.dragArea * wing * v2 / aeroMass(p) + 0.000035 * water * v2
 }

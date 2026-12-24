@@ -132,7 +132,34 @@ function sidepod(b, s, paint) {
 }
 const mixPod = (a,b,t) => a+(b-a)*t
 
-function transaxle(b, lamp) {
+export function frontSuspension(b, s, z) {
+  // Taper both wishbones to the upright, with pickups inside the nose.
+  for (const level of [0, 1]) {
+    const upright = [s * 0.675, 0.244 + level * 0.205, z]
+    const mounts = [
+      [s * 0.09, 0.24 + level * 0.153, z - 0.454],
+      [s * 0.094, 0.282 + level * 0.212, z + 0.398],
+    ]
+    for (const root of mounts) {
+      // Flattened aerofoil wishbones catch a narrow highlight, as real
+      // suspension members do, rather than looking like round scaffolding.
+      const dx=upright[0]-root[0],dz=upright[2]-root[2],length=Math.hypot(dx,dz)
+      b.patch(12,5,(u,v)=>{
+        const a=u*Math.PI*2,chord=.033-.010*v
+        return[root[0]+dx*v-dz/length*chord*Math.cos(a),root[1]+(upright[1]-root[1])*v+.009*Math.sin(a),root[2]+dz*v+dx/length*chord*Math.cos(a)]
+      },carbon)
+      const collar = root.map((v, i) => v + 0.16 * (upright[i] - v))
+      b.rod(root, collar, 0.026, graphite)
+    }
+    b.oval(...upright, 0.05, 0.034, 0.033, graphite, null, 10)
+  }
+  const pushrod = [s * 0.111, 0.536, z + 0.16]
+  b.rod(pushrod, [s * 0.67, 0.246, z], 0.017, graphite)
+  b.rod(pushrod, [s * 0.193, 0.497, z + 0.138], 0.024, chrome)
+  b.rod([s * 0.133, 0.388, z + 0.256], [s * 0.67, 0.345, z + 0.07], 0.011, chrome)
+}
+
+export function rearSuspension(b) {
   // Gearcase, dampers, heat shields and the inner pickup points.
   b.round(0, 0.394, 1.809, 0.354, 0.405, 0.42, 0.076, graphite)
   b.round(0, 0.495, 2.018, 0.302, 0.173, 0.073, 0.03, carbon)
@@ -162,18 +189,8 @@ function transaxle(b, lamp) {
     b.rod([s * 0.165, 0.589, 1.84], [s * 0.318, 0.5, 1.779], 0.028, graphite)
     b.rod([s * 0.091, 0.317, 2.054], [s * 0.632, 0.216, 1.889], 0.012, chrome)
     b.rod([s * 0.066, 0.211, 2.093], [s * 0.617, 0.369, 1.888], 0.011, graphite)
-    b.rod([s * 0.137, 0.455, 1.856], [s * 0.244, 0.746, 1.928], 0.022, carbon)
-    b.rod([s * 0.24, 0.723, 1.924], [s * 0.248, 0.768, 1.936], 0.026, chrome)
-    b.cyl(s * 0.225, 0.595, 1.62, 0.061, 0.252, chrome, 0.054, [Math.PI / 2, 0, 0])
-    b.cyl(s * 0.225, 0.595, 1.751, 0.048, 0.016, black, 0.048, [Math.PI / 2, 0, 0])
-    b.ring(s * 0.225, 0.595, 1.749, 0.053, 0.005, [0.47, 0.34, 0.188, 24], [Math.PI / 2, 0, 0])
     b.box(s * 0.36, 0.281, 1.81, 0.59, 0.018, 0.349, carbon, 0, [-0.114, 0, 0])
   }
-  b.round(0, 0.297, 2.041, 0.148, 0.247, 0.155, 0.023, graphite)
-  b.round(0, 0.297, 2.12, 0.121, 0.207, 0.019, 0.009, [0.124, 0.004, 0.002, 9])
-  for (let i = -1; i <= 1; i++)
-    for (let j = 0; j < 6; j++)
-      b.cyl(i * 0.035, 0.214 + j * 0.033, 2.136, 0.0115, 0.014, lamp, 0.0115, [Math.PI / 2, 0, 0], 10)
   const ramp = (x, v) => 0.071 + v * v * (0.05 + 0.064 * Math.sin(5.2 * x) ** 2)
   b.patch(
     32,
@@ -188,6 +205,22 @@ function transaxle(b, lamp) {
     const x = i * 0.215
     b.patch(1, 8, (u, v) => [x, 0.036 + u * (ramp(x, v) - 0.036), 1.2 + v * 0.913], carbon)
   }
+}
+
+function transaxle(b, lamp) {
+  rearSuspension(b)
+  for (const s of sides) {
+    b.rod([s * 0.137, 0.455, 1.856], [s * 0.244, 0.746, 1.928], 0.022, carbon)
+    b.rod([s * 0.24, 0.723, 1.924], [s * 0.248, 0.768, 1.936], 0.026, chrome)
+    b.cyl(s * 0.225, 0.595, 1.62, 0.061, 0.252, chrome, 0.054, [Math.PI / 2, 0, 0])
+    b.cyl(s * 0.225, 0.595, 1.751, 0.048, 0.016, black, 0.048, [Math.PI / 2, 0, 0])
+    b.ring(s * 0.225, 0.595, 1.749, 0.053, 0.005, [0.47, 0.34, 0.188, 24], [Math.PI / 2, 0, 0])
+  }
+  b.round(0, 0.297, 2.041, 0.148, 0.247, 0.155, 0.023, graphite)
+  b.round(0, 0.297, 2.12, 0.121, 0.207, 0.019, 0.009, [0.124, 0.004, 0.002, 9])
+  for (let i = -1; i <= 1; i++)
+    for (let j = 0; j < 6; j++)
+      b.cyl(i * 0.035, 0.214 + j * 0.033, 2.136, 0.0115, 0.014, lamp, 0.0115, [Math.PI / 2, 0, 0], 10)
 }
 
 export function formula(b, alternate, led = 28) {
@@ -360,31 +393,7 @@ export function formula(b, alternate, led = 28) {
     b.round(s * 0.526, 0.88, -0.449, 0.217, 0.088, 0.018, 0.009, carbon, mirror)
     b.round(s * 0.523, 0.882, -0.438, 0.199, 0.071, 0.009, 0.004, [0.65, 0.73, 0.84, 24], mirror)
     b.rod([s * 0.043, 1.263, 0.548], [s * 0.101, 1.256, 0.554], 0.012, ivory)
-    const z = -1.8
-    // Taper both wishbones to the upright, with pickups inside the nose.
-    for (const level of [0, 1]) {
-      const upright = [s * 0.675, 0.244 + level * 0.205, z]
-      const mounts = [
-        [s * 0.09, 0.24 + level * 0.153, z - 0.454],
-        [s * 0.094, 0.282 + level * 0.212, z + 0.398],
-      ]
-      for (const root of mounts) {
-        // Flattened aerofoil wishbones catch a narrow highlight, as real
-        // suspension members do, rather than looking like round scaffolding.
-        const dx=upright[0]-root[0],dz=upright[2]-root[2],length=Math.hypot(dx,dz)
-        b.patch(12,5,(u,v)=>{
-          const a=u*Math.PI*2,chord=.033-.010*v
-          return[root[0]+dx*v-dz/length*chord*Math.cos(a),root[1]+(upright[1]-root[1])*v+.009*Math.sin(a),root[2]+dz*v+dx/length*chord*Math.cos(a)]
-        },carbon)
-        const collar = root.map((v, i) => v + 0.16 * (upright[i] - v))
-        b.rod(root, collar, 0.026, graphite)
-      }
-      b.oval(...upright, 0.05, 0.034, 0.033, graphite, null, 10)
-    }
-    const pushrod = [s * 0.111, 0.536, z + 0.16]
-    b.rod(pushrod, [s * 0.67, 0.246, z], 0.017, graphite)
-    b.rod(pushrod, [s * 0.193, 0.497, z + 0.138], 0.024, chrome)
-    b.rod([s * 0.133, 0.388, z + 0.256], [s * 0.67, 0.345, z + 0.07], 0.011, chrome)
+    frontSuspension(b, s, -1.8)
     b.round(s * 0.925, 0.195, -2.53, 0.018, 0.19, 0.45, 0.008, carbon, [0.12, 0, 0])
     b.patch(2,20,(u,v)=>[s*(.933+.003*u),.275+.009*u,-2.74+.43*v],paint)
     b.group(s * 0.937, 0.19, -2.53, (s * Math.PI) / 2, () => lettering(b, '53', 0, 0, 0, 0.061, white))

@@ -13,12 +13,12 @@ test('the front wheels share a turning centre at full lock and stay parallel on 
   const [halfTrack] = yaris.tracks
   for (const side of [-1, 1]) {
     const lock = side * .55
-    const inside = rallyWheelAngle(lock, side * halfTrack)
-    const outside = rallyWheelAngle(lock, -side * halfTrack)
+    const inside = rallyWheelAngle(lock, side * halfTrack, wheelbase(yaris))
+    const outside = rallyWheelAngle(lock, -side * halfTrack, wheelbase(yaris))
     assert.ok(Math.abs(inside) > .55 && Math.abs(outside) < .55)
     const radius = angle => wheelbase('yaris') / Math.tan(angle)
     assert.ok(Math.abs(radius(outside) - radius(inside) - 2 * side * halfTrack) < 1e-8)
-    assert.equal(rallyWheelAngle(.09, side * halfTrack), .09)
+    assert.equal(rallyWheelAngle(.09, side * halfTrack, wheelbase(yaris)), .09)
   }
 })
 
@@ -44,9 +44,9 @@ test('a held steering key keeps its lock through a slow turn on gravel', () => {
   }
 })
 
-function sardinia(s, speed, sunny) {
+function sardinia(s, speed, sunny, car = 'yaris') {
   selectCircuit('argentiera')
-  const r = new Race(Infinity, 'yaris', sunny)
+  const r = new Race(Infinity, car, sunny)
   Object.assign(r, { started: true, s, speed: speed / 3.6 })
   r.ride.sample(s, 0, 0, sunny)
   return r
@@ -58,46 +58,48 @@ function checkRoad(r) {
   for (const w of r.ride.wheels) {
     const s = r.s + w.z * cs - w.x * sn
     const x = r.offset + w.x * cs + w.z * sn
-    assert.ok(Math.abs(x) + yaris.tyres[0] / 2 < halfWidthAt(s), 'tyre off the road at ' + s)
+    assert.ok(Math.abs(x) + r.spec.tyres[0] / 2 < halfWidthAt(s), 'tyre off the road at ' + s)
   }
 }
 
-test('one continuous key press rounds both Sardinian hairpins without Shift', () => {
-  for (const sunny of [true, false]) {
-    for (const [apex, side, speed, release] of [[4413, 1, 32, 12], [5394, -1, 34, 10]]) {
-      const r = sardinia(apex - 13, sunny ? speed : speed - 2, sunny)
-      let rotation = 0
-      while (r.s < apex + 20 && r.time < 5) {
-        r.step(dt, Number(r.s >= apex - 10), r.s < apex + release ? side : 0)
-        rotation += side * r.turn * dt
-        checkRoad(r)
+for (const [car, gain, exit] of [['yaris', 2, 38], ['a110', 1.3, 32]]) {
+  test(car + ' rounds both Sardinian hairpins with one key press and no Shift', () => {
+    for (const sunny of [true, false]) {
+      for (const [apex, side, speed, release] of [[4413, 1, 32, 12], [5394, -1, 34, 10]]) {
+        const r = sardinia(apex - 13, sunny ? speed : speed - 2, sunny, car)
+        let rotation = 0
+        while (r.s < apex + 20 && r.time < 5) {
+          r.step(dt, Number(r.s >= apex - 10), r.s < apex + release ? side : 0)
+          rotation += side * r.turn * dt
+          checkRoad(r)
+        }
+        assert.ok(r.s >= apex + 20 && rotation * degrees > 100)
+        assert.ok(Math.abs(r.heading * degrees) < 10)
       }
-      assert.ok(r.s >= apex + 20 && rotation * degrees > 100)
+    }
+  })
+
+  test(car + ' regains speed after Shift release with throttle and steering still held', () => {
+    for (const [sunny, side, start, pullTicks] of [[true, 1, 4404, 48], [false, -1, 5383, 84]]) {
+      const r = sardinia(start, 32, sunny, car)
+      let releaseSpeed, rotation = 0, peak = 0
+      // Turn for 200 ms, pull Shift, then hold the turn for another 1.5 s.
+      for (let tick = -24 - pullTicks; tick < 240; tick++) {
+        if (tick === 0) releaseSpeed = r.speed
+        r.step(dt, 1, tick < 180 ? side : 0, tick >= -pullTicks && tick < 0)
+        checkRoad(r)
+        rotation += side * r.turn * dt
+        peak = Math.max(peak, side * slipAngle(r) * degrees)
+        if (tick === 5) assert.ok(r.handbrake < .04)
+        if (tick === 11) assert.equal(r.handbrake, 0)
+        if (tick === 119) assert.ok((r.speed - releaseSpeed) * 3.6 > gain)
+      }
+      assert.ok(peak > 13 && peak < 22)
+      assert.ok(rotation * degrees > 90 && r.speed * 3.6 > exit)
       assert.ok(Math.abs(r.heading * degrees) < 10)
     }
-  }
-})
-
-test('releasing Shift restores drive through a hairpin with throttle and steering still held', () => {
-  for (const [sunny, side, start, pullTicks] of [[true, 1, 4404, 48], [false, -1, 5383, 84]]) {
-    const r = sardinia(start, 32, sunny)
-    let releaseSpeed, rotation = 0, peak = 0
-    // Turn for 200 ms, pull Shift, then hold the turn for another 1.5 s.
-    for (let tick = -24 - pullTicks; tick < 240; tick++) {
-      if (tick === 0) releaseSpeed = r.speed
-      r.step(dt, 1, tick < 180 ? side : 0, tick >= -pullTicks && tick < 0)
-      checkRoad(r)
-      rotation += side * r.turn * dt
-      peak = Math.max(peak, side * slipAngle(r) * degrees)
-      if (tick === 5) assert.ok(r.handbrake < .04)
-      if (tick === 11) assert.equal(r.handbrake, 0)
-      if (tick === 119) assert.ok((r.speed - releaseSpeed) * 3.6 > 2)
-    }
-    assert.ok(peak > 13 && peak < 22)
-    assert.ok(rotation * degrees > 90 && r.speed * 3.6 > 38)
-    assert.ok(Math.abs(r.heading * degrees) < 10)
-  }
-})
+  })
+}
 
 test('the Yaris regains speed when throttle starts at Shift release in Sardinia', () => {
   const r = sardinia(4402, 36, true)
@@ -192,7 +194,7 @@ test('quicker steering near centre leaves slow turns, braking and slides alone',
   assert.ok(tap(90, 0, false, -.2) < .68)
 })
 
-test('tapping opposite lock between frames overrides only the Yaris and lets the held turn resume', () => {
+test('opposite lock between frames overrides a held rally turn until released', () => {
   selectCircuit('ruuhimaki')
   for (const [held, tap, side] of [['ArrowLeft', 'ArrowRight', -1], ['ArrowRight', 'ArrowLeft', 1]]) {
     const keys = new Set([held, 'ShiftLeft'])
@@ -203,20 +205,22 @@ test('tapping opposite lock between frames overrides only the Yaris and lets the
     changes.push({ time: 67, before: steeringDirection(keys, true) })
     keys.delete(tap)
     const steer = { now: 100, current: steeringDirection(keys, true), changes }
-    const guest = new Heat(false, 'yaris', true)
-    guest.step(12, 1, steer, true)
-    for (let i = 0; i < 12; i++) {
-      const expected = i >= 2 && i < 8 ? -side : side
-      assert.equal(steeringAt(steer, (11.5 - i) * dt), expected)
-      assert.equal(guest.inputs().keys[i], 16 + expected)
+    for (const car of ['yaris', 'a110']) {
+      const guest = new Heat(false, car, true)
+      guest.step(12, 1, steer, true)
+      for (let i = 0; i < 12; i++) {
+        const expected = i >= 2 && i < 8 ? -side : side
+        assert.equal(steeringAt(steer, (11.5 - i) * dt), expected)
+        assert.equal(guest.inputs().keys[i], 16 + expected)
+      }
     }
   }
 })
 
-test('the first square right allows 200 ms to react to a slide without snapping back', () => {
+for (const car of ['yaris', 'a110']) test(car + ' allows 200 ms to catch a slide at the first square right', () => {
   selectCircuit('ruuhimaki')
   for (const sunny of [true, false]) for (const delay of [0, 12, 24]) {
-    const r = new Race(Infinity, 'yaris', sunny)
+    const r = new Race(Infinity, car, sunny)
     Object.assign(r, { started: true, s: 715, speed: 52 / 3.6 })
     r.ride.sample(r.s, 0, 0, sunny)
     const keys = new Set(['ArrowRight'])

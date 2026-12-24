@@ -4,6 +4,7 @@ import { createGuide } from '../src/guide.js'
 import { Race } from '../src/race.js'
 import { angle, at, circuit, halfWidthAt, length, point, selectCircuit } from '../src/track.js'
 import { slipAngle } from '../src/rally/physics.js'
+import { wheelbase } from '../src/vehicles.js'
 
 export function stageInputs(r, guide) {
   const { s, speed: v, offset } = r
@@ -12,7 +13,7 @@ export function stageInputs(r, guide) {
   const goal = point(ahead, guide.offset(ahead, r.carId)).sub(point(s, offset))
   const error = angle(Math.atan2(goal.x, -goal.z) - at(s).yaw - r.heading + 0.45 * slipAngle(r))
   const turn = 2 * v * Math.sin(error) / Math.max(1, Math.hypot(goal.x, goal.z))
-  const feed = Math.atan((2.63 / Math.max(5, v) + 0.0032 * v) * turn) * 1.45
+  const feed = Math.atan((wheelbase(r.spec) / Math.max(5, v) + 0.0032 * v) * turn) * 1.45
   const target = Math.min(1, Math.max(-1, (feed + 0.105 * (turn - r.turn)) / r.steeringLock))
   // At 20 Hz the rack unwinds about halfway between decisions. Compare
   // against that neutral position and only press a key if a tap gets closer.
@@ -21,15 +22,15 @@ export function stageInputs(r, guide) {
   // The paved guide returns a flying profile rather than the gravel
   // braking limit. Leave a small reserve for discrete steering inputs.
   const look = s + v * .17
-  const limit = circuit.gravel ? guide.target(look) : Math.max(2, guide.speed(look, r.carId) * .94)
+  const limit = circuit.gravel ? guide.target(look, r.carId) : Math.max(2, guide.speed(look, r.carId) * .94)
   const gas = v > limit + 0.1 ? -1 : v > limit - 0.55 ? 0 : 1
   return [gas, r.ride.air > 0.02 ? 0 : steer]
 }
 
-export function driveStage(sunny, ticks = 6, stage = 'ruuhimaki') {
+export function driveStage(sunny, ticks = 6, stage = 'ruuhimaki', car = 'yaris') {
   selectCircuit(stage)
   const guide = createGuide(sunny)
-  const race = new Race(Infinity, 'yaris', sunny)
+  const race = new Race(Infinity, car, sunny)
   const inputs = [], jumps = []
   let margin = Infinity, impact = 0, flight = 0, peak = 0
   for (let i = 0; i < Math.max(420, length / 15) * 120 / ticks && !race.finished; i++) {

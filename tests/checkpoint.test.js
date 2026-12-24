@@ -6,7 +6,7 @@ import { checkedTrail } from '../src/records.js'
 import { rollingStart } from '../src/rolling-start.js'
 import { TimeTrial } from '../src/time-trial.js'
 import { length, selectCircuit } from '../src/track.js'
-import { vehicles } from '../src/vehicles.js'
+import { garage } from '../src/vehicles.js'
 
 const camera = { view: 3, heading: 1.25, seconds: 17 }
 const dt = 1 / 120
@@ -25,8 +25,8 @@ function state(race) {
   return structuredClone({ ...race, spec: undefined })
 }
 
-test('all five cars can retry the identical moving, braking pose after a crash', () => {
-  for (const { id } of vehicles) {
+test('every car can retry the identical moving, braking pose after a crash', () => {
+  for (const { id } of garage) {
     const { trial, race } = setup('monza', id, false)
     assert.equal(trial.saveCheckpoint(camera), false)
     assert.equal(trial.rewind(), null)

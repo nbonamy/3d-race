@@ -82,7 +82,7 @@ export class TimeTrial {
     const launch = race.launch
     const before = { s: race.s, time: race.time, lap: race.lap, rolling: race.rolling }
     race.step(dt, gas, steer, handbrake)
-    // The Yaris records its speed, attitude and hubs. Start that pose at
+    // Rally cars record speed, attitude and hub positions. Start that pose at
     // the timed line, after the automatic run-up has released the car.
     if (launch && !race.rolling) this.recording = recorder(launch.lineOffset, race)
     timing.update(before, race)

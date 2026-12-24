@@ -420,7 +420,7 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
   // circuits have no grass at all. Use procedural road grain for Rally1
   // where several scenery maps share the pass with its livery.
   const meadow = venue?.meadow !== false
-  const roadGrain = sports?.rally && (meadow || stage) && venue?.surfaces?.length > 1
+  const roadGrain = sports?.wrap && (meadow || stage) && venue?.surfaces?.length > 1
   const lamps = night || circuit.streetlights ? fixtures : tunnels.length ? galleryLights : []
   const spot = { direction: [0, -0.045, -1], inner: 6, outer: 17, range: [20, 40] }
   return {
@@ -455,7 +455,7 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
       // maps on gravel courses, where WebGL can otherwise exceed 16 units.
       ...(!gravel && { asphalt: roadGrain ? undefined : 'aggregate.png', asphaltWear: original ? 'wear.png' : circuit.id + '.png' }),
       ...(sports && { trim: 'car-trim.webp' }),
-      ...(sports?.rally && { wrap: 'yaris.webp' }),
+      ...(sports?.wrap && { wrap: sports.wrap }),
       ...(coast && { lake: 'lake.png' }),
       ...(gravel ? { signs: rallySigns(circuit), gravel: 'gravel.webp', cliff: 'granite.webp', meadow: 'meadow.webp' } : alpineLake
         ? { sky: 'massif.webp', cliff: 'granite.webp', meadow: 'meadow.webp', lake: 'lake.png' }
@@ -513,7 +513,7 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
         ...(duel && { leds: [rivalLED] }),
         surfaces: [
           ...(sports ? finishes : []),
-          ...(sports?.rally ? [{ id: 14, texture: 'wrap', roughness: 0.32, reflection: 0.04 }] : []),
+          ...(sports?.wrap ? [{ id: 14, texture: 'wrap', roughness: 0.32, reflection: 0.04 }] : []),
           ...(gravel ? gravelSurfaces(sunny) : alpineLake
             ? [
                 { id: 20, texture: 'cliff', projection: 'triplanar', tileSize: 49, roughness: 1 },

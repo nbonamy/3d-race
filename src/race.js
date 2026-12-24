@@ -8,7 +8,7 @@ import { Ride } from './ride.js'
 import { circuit, at, length, angle, bankForces, escapeAt } from './track.js'
 import { getCar, wheelbase } from './vehicles.js'
 import {
-  carGrip, carBrakes, carThrust, carResistance, cornerDrag, driveGear, engineRpm,
+  carGrip, carBrakes, carThrust, carResistance, cornerDrag, driveGear, electricPower, engineRpm,
   rsRearSteer, rsWing, steeringDemand, steeringRate, steeringSlope,
 } from './dynamics.js'
 
@@ -21,11 +21,7 @@ export function topSpeed(car) {
   return spec.performance?.top ?? (spec.open ? 96 : 76)
 }
 
-// Solo time trial. Use the normal 2026 electrical power ceiling without overtake mode.
-export function electricPower(v) {
-  const kph = v * 3.6
-  return clamp(kph < 340 ? 1800 - 5 * kph : 6900 - 20 * kph, 0, 350)
-}
+export { electricPower }
 export function thrust(open, v) {
   const spec = getCar(open)
   if (spec.performance) return carThrust(spec, v)
@@ -178,7 +174,7 @@ export class Race {
     const lowSpeed = dirt ? 0 : clamp((24 - v) / 6, 0, 1) * clamp(v / 10, 0, 1)
     // A short tap should change the steering angle promptly, while the
     // chassis builds yaw and settles independently of the input.
-    const yawResponse = formula ? 21 : custom?.yawResponse ?? 9
+    const yawResponse = custom?.yawResponse ?? (formula ? 21 : 9)
     let response
     if (custom) response = steeringRate(custom, this.steer, input)
     else if (input) response = formula ? 13.5 : 7
@@ -186,8 +182,8 @@ export class Race {
     this.steer = ease(this.steer, input, response + 3 * lowSpeed, dt)
     let grip
     if (dirt) grip = 8
-    else if (formula) grip = lateralGrip(v2, water, this.aero)
     else if (custom) grip = carGrip(this.spec, v2, water, this.aero)
+    else if (formula) grip = lateralGrip(v2, water, this.aero)
     else grip = 16.5 * gripFactor(this.sunny)
     const bank = dirt ? null : bankForces(this.s, this.offset)
     const bankLoad = bank?.gravity ?? 0
@@ -221,8 +217,10 @@ export class Race {
       if (v < 0) drive = 13
       else drive = custom ? carThrust(this.spec, v, water) : thrust(this.carId, v)
     } else if (this.braking) {
-      if (this.open) drive = -brakingGrip(v2, water, this.aero, this.brakeEntry - v)
-      else drive = custom ? -carBrakes(this.spec, v2, water, this.aero) : -gtBrakes(this.sunny)
+      const speedLost = this.brakeEntry - v
+      if (custom) drive = -carBrakes(this.spec, v2, water, this.aero, speedLost)
+      else if (this.open) drive = -brakingGrip(v2, water, this.aero, speedLost)
+      else drive = -gtBrakes(this.sunny)
     } else if (gas < 0 && !this.reverseDelay) drive = -4
     // On banked corners gravity carries part of the lateral acceleration.
     // Charging it against the tyres as well would remove all braking reserve.

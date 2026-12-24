@@ -20,7 +20,7 @@ function grid(left, open, sunny) {
   return race
 }
 
-// Keys 0–8 retain the paved input encoding. Only Rally1 can use 9–17
+// Keys 0–8 retain the paved input encoding. Rally cars can use 9–17
 // for the same pedal/steering combinations with the handbrake engaged.
 function advance(race, key) {
   if (race.finished) return
@@ -39,7 +39,7 @@ function advance(race, key) {
   if (race.last === null) return
   race.s = length
   race.time = race.last
-  // A Rally1 may be airborne at the beam. Retain its crossing velocity
+  // A rally car may be airborne at the beam. Retain its crossing velocity
   // for the display-only landing on both clients.
   if (!isRally() || !race.spec.rally) race.speed = race.turn = 0
   race.finished = true

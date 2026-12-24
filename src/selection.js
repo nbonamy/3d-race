@@ -148,17 +148,22 @@ export function setupPicker(start, choose) {
   }
   const fields = form.elements
   const selected = () => ordered.findIndex((c) => c.id === fields.circuit.value)
-  function reveal() {
-    const row = rows.get(fields.circuit.value)
-    const tracks = row.parentElement
-    const dy = row.getBoundingClientRect().top - tracks.getBoundingClientRect().top
-    if (dy < 0) tracks.scrollTop += dy
-    else if (dy + row.offsetHeight > tracks.clientHeight)
-      tracks.scrollTop += dy + row.offsetHeight - tracks.clientHeight
+  function revealRow(row) {
+    const container = row.parentElement
+    const dy = row.getBoundingClientRect().top - container.getBoundingClientRect().top
+    if (dy < 0) container.scrollTop += dy
+    else if (dy + row.offsetHeight > container.clientHeight)
+      container.scrollTop += dy + row.offsetHeight - container.clientHeight
   }
-  new ResizeObserver(() => {
+  function reveal() {
+    revealRow(rows.get(fields.circuit.value))
+    revealRow(carList.querySelector(':checked').parentElement)
+  }
+  const observer = new ResizeObserver(() => {
     if (dialog.open) reveal()
-  }).observe(list)
+  })
+  observer.observe(list)
+  observer.observe(carList)
   for (const arrow of form.querySelectorAll('[data-step]')) {
     arrow.onclick = () => {
       const index = (selected() + Number(arrow.dataset.step) + ordered.length) % ordered.length
@@ -207,11 +212,6 @@ export function setupPicker(start, choose) {
         '<span class="lever-tip"><kbd>Shift</kbd> Handbrake</span>'
     }
     if (isRally(course)) info.querySelector('.lever-tip').hidden = !selectedCar.rally
-    if (carList.scrollHeight > carList.clientHeight) {
-      const row = carList.querySelector(':checked').parentElement
-      const top = row.getBoundingClientRect().top - carList.getBoundingClientRect().top
-      carList.scrollTop += Math.min(top, 0) + Math.max(0, top + row.offsetHeight - carList.clientHeight)
-    }
     if (dialog.open) reveal()
     form.querySelector('#circuits h3').lastChild.textContent = isRally(course)
       ? ' Rally stage' : course.stage ? ' Downhill' : ' Circuit'

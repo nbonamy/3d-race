@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createModelBuilder } from '@nbonamy/3d'
 import { Box3 } from 'three'
-import { vehicles, getCar, wheelbase } from '../src/vehicles.js'
+import { garage, vehicles, getCar, wheelbase } from '../src/vehicles.js'
 import { Race, topSpeed, gear, rpm } from '../src/race.js'
 import { vehicle, buildCar, ghostParts, park } from '../src/car.js'
 import { mapFittings } from '../src/cars/finishes.js'
@@ -17,11 +17,11 @@ import { driveLap } from '../tools/lap-driver.js'
 const added = vehicles.filter((c) => c.performance)
 test('sports brake calipers follow steering and suspension without rotating with the wheels', () => {
   selectCircuit('monza')
-  for (const spec of added) {
+  for (const spec of garage.filter(c => c.performance && !c.open)) {
     const car=vehicle(spec.id),race=new Race(Infinity,spec.id,true)
     const poses=()=>new Map(ghostParts(car,race).map(({item,matrix})=>[item,matrix.clone()]))
     const before=poses()
-    race.spin=1.3
+    race.spin = race.rearSpin = 1.3
     const spinning=poses()
     for(const w of car.wheels){
       assert.deepEqual(spinning.get(w.caliper).elements,before.get(w.caliper).elements)
@@ -60,19 +60,19 @@ test('RS rear wheels and calipers steer opposite at low speed and together at hi
   }
 })
 
-test('all five cars keep separate records and legacy saves remain compatible', () => {
-  assert.equal(vehicles.length, 5)
+test('all cars keep separate records and legacy saves remain compatible', () => {
+  assert.equal(garage.length, 8)
   assert.equal(getCar(false).id, 'gt')
   assert.equal(getCar(true).id, 'formula')
   assert.equal(recordKey('brume', false), 'sillage:brume:best')
   assert.equal(recordKey('brume', true), 'sillage:brume:formula')
   for (const circuit of ['brume', 'monza']) for (const weather of ['sunny', 'rain']) {
-    assert.equal(new Set(vehicles.map((c) => recordKey(circuit, c.id, weather))).size, 5)
-    assert.equal(new Set(vehicles.map((c) => JSON.stringify(eventFor(circuit, c.id, weather)))).size, 5)
+    assert.equal(new Set(garage.map((c) => recordKey(circuit, c.id, weather))).size, garage.length)
+    assert.equal(new Set(garage.map((c) => JSON.stringify(eventFor(circuit, c.id, weather)))).size, garage.length)
   }
 })
 for (const spec of added) {
-  test(spec.name + ' has the specified length and wheel sizes with dry and wet tyres', () => {
+  if (!spec.open) test(spec.name + ' has the specified length and wheel sizes with dry and wet tyres', () => {
     selectCircuit('monza')
     for (const sunny of [true, false]) {
       const car = vehicle(spec.id, { alternate: !sunny, remote: !sunny })

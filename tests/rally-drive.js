@@ -17,6 +17,7 @@ const bundle = await build({
 const controller = [bundle].flat()[0].output[0].code
 const stages = rallyStages.filter(s => !process.argv[2] || s.id === process.argv[2])
 assert.ok(stages.length, 'Unknown rally stage')
+const car = process.argv[3] ?? 'yaris'
 const server = await preview({
   build: { outDir: process.env.RALLY_BUILD_DIR ?? 'dist' },
   preview: { host: '127.0.0.1', port: 0 },
@@ -88,11 +89,16 @@ try {
     assert.equal(await field('circuit'), 'monaco')
     assert.ok(await page.isHidden('#heightCredit'))
     assert.equal(await field('car'), 'gt')
-    await choose('#cars input[value="yaris"]')
+    await choose('#cars input[value="' + car + '"]')
     assert.equal(await field('circuit'), 'monaco')
     await choose('#circuit-tab-2')
     assert.equal(await field('circuit'), stage.id)
-    assert.equal(await field('car'), 'yaris')
+    assert.equal(await field('car'), car)
+    assert.ok(await page.locator('#cars input:checked').evaluate(input => {
+      const row = input.parentElement.getBoundingClientRect()
+      const box = input.closest('.options').getBoundingClientRect()
+      return row.top >= box.top - 1 && row.bottom <= box.bottom + 1
+    }), 'selected rally car is scrolled out of view')
     await page.evaluate(async () => {
       for (const image of document.querySelectorAll('#setup .poster')) {
         const img = new Image()
@@ -163,10 +169,10 @@ try {
     await tick(60)
     assert.equal(await page.textContent('#time'), '0:00.000')
     await page.addScriptTag({ content: controller })
-    const { inputs, last, clean, margin } = await page.evaluate(([sunny, id]) => {
-      const { inputs, race, clean, margin } = window.rallyTest.driveStage(sunny, 6, id)
+    const { inputs, last, clean, margin } = await page.evaluate(([sunny, id, car]) => {
+      const { inputs, race, clean, margin } = window.rallyTest.driveStage(sunny, 6, id, car)
       return { inputs, last: race.last, clean, margin }
-    }, [weather === 'sunny', stage.id])
+    }, [weather === 'sunny', stage.id, car])
     assert.ok(clean, JSON.stringify({ stage: stage.id, weather, margin }))
     let warned = false, braking = false, jumped = false, hairpin = false
     for (let i = 0; i < inputs.length; i += 32) {

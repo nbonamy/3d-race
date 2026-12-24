@@ -82,10 +82,10 @@ test('rival sound follows the last received pedal input even while the car is st
   assert.equal(host.peerGas, -1)
 })
 
-test('the Rally1 handbrake does not change the throttle heard by either player', () => {
+for (const car of ['yaris', 'a110']) test(car + ' handbrake does not change the throttle heard by either player', () => {
   selectCircuit('argentiera')
-  const host = new Heat(true, 'yaris', true)
-  const guest = new Heat(false, 'yaris', true)
+  const host = new Heat(true, car, true)
+  const guest = new Heat(false, car, true)
   for (const [tick, gas] of [[1, 1], [2, 0], [3, -1]]) {
     host.step(tick, gas, -1, true)
     guest.step(tick, gas, 1, true)

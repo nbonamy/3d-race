@@ -796,8 +796,8 @@ body:not(.paused) #break,
   isolation: isolate;
   background-position: center 45%;
   background-size: cover;
-  /* Reserve the mast, six garage rows and the launch controls. */
-  height: clamp(138px, min(31vw, 42dvh, 100dvh - clamp(488px, 320px + 14vw, 536px)), 436px);
+  /* Reserve the mast, eight garage rows and the launch controls. */
+  height: clamp(138px, min(31vw, 42dvh, 100dvh - clamp(596px, 430px + 14vw, 650px)), 436px);
 }
 #weather label.night .dayIcon,
 #weather label:not(.night) .nightIcon {
@@ -1015,6 +1015,8 @@ body:not(.paused) #break,
   grid-auto-rows: minmax(44px, 1fr);
   overflow-y: auto;
   min-height: 286px;
+  scrollbar-color: #687c99 #101828;
+  scrollbar-width: thin;
 }
 #setup #cars label {
   display: grid;
@@ -1159,6 +1161,22 @@ body:not(.paused) #break,
 #start:hover {
   background: #efffa4;
 }
+@media (min-height: 621px) and (max-height: 819px) and (orientation: landscape) {
+  .poster {
+    height: clamp(120px, min(31vw, 42dvh, 100dvh - clamp(484px, 313px + 14vw, 544px)), 345px);
+  }
+  #cars .options {
+    min-height: 272px;
+    grid-auto-rows: minmax(32px, 1fr);
+    gap: 2px;
+  }
+  #setup #cars label { grid-template-columns: minmax(0, 1fr) auto auto; }
+  #setup #cars label small { grid-column: 2; }
+  #setup #cars label:after { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 1020px) and (max-height: 819px) and (orientation: landscape) {
+  #setup #cars label small { display: none; }
+}
 @media (max-width: 820px) and (orientation: portrait), (max-width: 560px) {
   #setup {
     padding-block: 15px;
@@ -1190,7 +1208,7 @@ body:not(.paused) #break,
   }
   .options {
     box-sizing: border-box;
-    min-height: clamp(124px, (100dvh - 502px) / 2, 210px);
+    min-height: clamp(124px, (100dvh - 598px) / 2, 210px);
     padding: 7px;
     gap: 2px;
   }
@@ -1199,9 +1217,11 @@ body:not(.paused) #break,
     gap: 6px;
   }
   #cars .options {
-    grid-auto-rows: minmax(40px, 1fr);
-    min-height: clamp(222px, 100dvh - 524px, 252px);
+    grid-auto-rows: minmax(32px, 1fr);
+    min-height: clamp(214px, min(100dvh - 524px, (100dvh - 244px) / 2), 300px);
+    contain: size;
   }
+  #setup #cars label { row-gap: 2px; }
   .circuit-tracks {
     grid-auto-rows: 44px;
   }
@@ -1283,7 +1303,8 @@ body:not(.paused) #break,
   }
   #cars .options {
     min-height: clamp(136px, 100dvh - 227px, 166px);
-    grid-auto-rows: 1fr;
+    grid-auto-rows: minmax(24px, 1fr);
+    contain: size;
   }
   #setup #cars label small {
     display: none;
@@ -1325,7 +1346,7 @@ body:not(.paused) #break,
     padding: 4px 8px;
   }
 }
-@media (max-width: 560px) and (max-height: 733px) {
+@media (max-height: 733px) and ((max-width: 560px) or (orientation: portrait)) {
   #setup {
     padding-block: 10px;
     gap: 10px;
@@ -1334,8 +1355,8 @@ body:not(.paused) #break,
     gap: 8px;
   }
   #setup #cars .options {
-    grid-auto-rows: minmax(0, 1fr);
-    min-height: clamp(166px, 100dvh - 412px, 222px);
+    grid-auto-rows: minmax(30px, 1fr);
+    min-height: clamp(166px, 100dvh - 434px, 212px);
   }
   #setup .options {
     min-height: clamp(112px, (100dvh - 376px) / 2, 146px);
@@ -1374,12 +1395,8 @@ body:not(.paused) #break,
   .launch time {
     font-size: 24px;
   }
-}
-@media (max-width: 560px) and (max-height: 685px) {
   #setup #cars label small { display: none; }
   #setup #cars label:after { grid-row: 1; }
-  #setup #cars label b { font-size: clamp(13px, 3.96vw, 16px); }
-  #setup #cars label { padding-inline: 3%; }
 }
 @media (max-width: 360px) and (max-height: 733px) {
   #setup {
@@ -1396,6 +1413,8 @@ body:not(.paused) #break,
   }
 }
 @media (max-width: 360px), (max-width: 730px) and (orientation: landscape) {
+  #setup #cars label b { font-size: clamp(13px, 3.96vw, 16px); }
+  #setup #cars label { padding-inline: 3%; }
   #setup fieldset label small {
     display: none;
   }

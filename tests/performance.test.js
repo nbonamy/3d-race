@@ -47,6 +47,16 @@ function near(value, expected, tolerance) {
   assert.ok(Math.abs(value - expected) < tolerance, `${value} outside ${expected} ± ${tolerance}`)
 }
 
+test('Alpine gearing, acceleration and braking on the same level straight', () => {
+  for (const [id, sprint, top, braking] of [['a110', 3.93, 205, 28.9], ['a526', 2.18, 341, 22.4]]) {
+    const { time, peak } = acceleration(id)
+    near(time[100], sprint, .08)
+    near(peak, top, 1)
+    near(stop(id, 100), braking, .5)
+    assert.ok(stop(id, 100, false) > braking + 1)
+  }
+})
+
 test('911 GT3 RS standing start, PDK and maximum speed match the factory data', () => {
   const id = 'gt3-rs'
   const { time, peak } = acceleration(id)
@@ -258,7 +268,7 @@ test('RS rear wing changes angle under load, then becomes an airbrake', () => {
 })
 
 test('engine pitch follows firing rate, launch revs and upshifts', () => {
-  for (const [id, firings] of [['amg-gt3', 4], ['gt3-rs', 3], ['tr010', 3], ['yaris', 2]]) {
+  for (const [id, firings] of [['amg-gt3', 4], ['gt3-rs', 3], ['tr010', 3], ['yaris', 2], ['a110', 2], ['a526', 3]]) {
     const race = new Race(Infinity, id, true)
     const setup = race.spec.performance
     const dominant = (gas) => {

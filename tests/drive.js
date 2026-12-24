@@ -528,6 +528,8 @@ try {
   assert.ok(!(await page.isVisible('#finish')))
   await page.keyboard.press('t')
   for (const [id, name] of [
+    ['a526', 'Alpine A526'],
+    ['a110', 'Alpine A110 Rally'],
     ['amg-gt3', 'Mercedes-AMG GT3'],
     ['gt3-rs', 'Porsche 911 GT3 RS'],
     ['tr010', 'Toyota TR010 Hybrid'],
@@ -555,6 +557,7 @@ try {
     await page.keyboard.up('ArrowDown')
     assert.ok(Number(await page.textContent('#speed')) < before - 20, name + ' braking')
     await shot(id + '-braking')
+    if (id === 'a526') await lap(id, 'monza')
     await page.keyboard.press('t')
   }
   if (process.env.CIRCUIT) {
@@ -565,6 +568,12 @@ try {
     console.log(id, 'Formula 53 lap', records.at(-1))
   }
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(server.resolvedUrls.local[0] + '?circuit=turini&car=a110&weather=sunny')
+  await page.waitForSelector('#picker[open]')
+  assert.equal(await page.inputValue('#cars input:checked'), 'a110')
+  assert.ok(await page.locator('#cars .options').evaluate(list => list.scrollHeight <= list.clientHeight + 1))
+  assert.ok(await page.locator('#start').evaluate(button => button.getBoundingClientRect().bottom <= innerHeight))
+  await shot('mobile-alpine')
   await load({ weather: 'rain' })
   assert.equal(await page.textContent('#best'), records[0])
   await shot('mobile')
@@ -628,7 +637,7 @@ try {
   await shot('basic')
   assert.deepEqual(errors, [])
   console.log(
-    'Verified loading progress, TV Pod, racing line and braking cues, setup, weather, six keyboard laps on three circuits and a full downhill stage, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
+    'Verified loading progress, TV Pod, racing line and braking cues, setup, weather, seven keyboard laps on three circuits and a full downhill stage, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
     records,
   )
 } finally {

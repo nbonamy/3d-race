@@ -7,6 +7,7 @@ import { createServer } from 'vite'
 // lighting and geometry. Drive the Yaris to the jump for the garage view.
 const shots = [
   { id: 'yaris', stage: 'ruuhimaki', s: 6118, eye: [-4.29, 1.37, -7.19], focus: [.055, .731, -.411], angle: 35.6 },
+  { id: 'a110', stage: 'turini', s: 8967, eye: [-3.29, 1.51, -6.84], focus: [.025, .665, -.585], angle: 31.2 },
   { id: 'ruuhimaki', s: -11.91, eye: [-.66, 1.71, 0], focus: [-.354, 2.92, -18], angle: 50.6 },
   { id: 'argentiera', s: 5930, eye: [3.8, 3.4, 0], focus: [4, 1.9, -24], angle: 56 },
   { id: 'turini', s: 8972, eye: [32, 55, 0], focus: [9, 0, -220], angle: 37 },
@@ -38,9 +39,10 @@ try {
     const canvas = document.querySelector('canvas'), engine = createEngine(canvas)
     let active, scene, car
     window.portrait = async ({ id, stage = id, s, eye, focus, angle }) => {
-      if (stage !== active) {
+      const carId = stage === id ? 'yaris' : id
+      if (stage !== active || car.carId !== carId) {
         selectCircuit(stage)
-        car = vehicle('yaris')
+        car = vehicle(carId)
         const venue = await loadVenue(track.circuit)
         scene = await engine.load(world([car], [], { build() {} }, true, venue))
         scene.resize(864, 1440, 1)
@@ -48,13 +50,18 @@ try {
       }
       const { camera } = scene
       let local
-      if (id === 'yaris') {
-        const race = new Race(Infinity, 'yaris', true)
-        const guide = createGuide(true)
-        for (let i = 0; race.s < s; i++) {
-          if (i > 7000) throw Error('Could not reach the photo location')
-          const input = stageInputs(race, guide)
-          for (let n = 0; n < 6 && race.s < s; n++) race.step(1 / 120, ...input)
+      if (stage !== id) {
+        const race = new Race(Infinity, carId, true)
+        if (id === 'yaris') {
+          const guide = createGuide(true)
+          for (let i = 0; race.s < s; i++) {
+            if (i > 7000) throw Error('Could not reach the photo location')
+            const input = stageInputs(race, guide)
+            for (let n = 0; n < 6 && race.s < s; n++) race.step(1 / 120, ...input)
+          }
+        } else {
+          race.s = s
+          race.ride.sample(s, 0, 0)
         }
         const base = positionCar(scene, car, race)
         local = ([x, y, z]) => camera.position.clone().set(x, y + race.ride.height, z).applyMatrix4(base)
