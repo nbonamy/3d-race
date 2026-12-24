@@ -4,6 +4,7 @@ import { calendar } from './circuits/calendar.js'
 import descent from './circuits/descent.js'
 import ruuhimaki from './circuits/ruuhimaki.js'
 import argentiera from './circuits/argentiera.js'
+import turini from './circuits/turini.js'
 import { terrainLimit } from './rally/limits.js'
 import monaco from './circuits/monaco.js'
 import monza, { rettifilo, roggia, runoffs } from './circuits/monza.js'
@@ -185,9 +186,9 @@ export const circuits = [
     }
   }),
 ]
-// The closed-course tuning tools use the paved calendar. Rally stages
-// have their own surface, vehicle class and standing starts.
-export const rallyStages = [ruuhimaki, argentiera]
+// Rally timing, notes and cameras apply on both tarmac and gravel.
+export const rallyStages = [ruuhimaki, argentiera, turini]
+export const isRally = (track = circuit) => track.category === 'rally'
 export const courses = [...circuits, ...rallyStages]
 export const isOther = (track) => track.id === 'brume' || track.id === 'alpine' || track.category === 'other'
 export let circuit, length, halfWidth, rail, tunnels

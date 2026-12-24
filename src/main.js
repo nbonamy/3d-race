@@ -1,12 +1,13 @@
 import './style.css'
 import './rally/rally.css'
+import { activity } from './activity.js'
 import { loadVenue } from './circuits/calendar.js'
 import { floodlights } from './circuits/night.js'
 import { lightGallery } from './circuits/harbour.js'
 import { createEngine, resolutionPreference } from '@nbonamy/3d'
 import { Vector3 } from 'three'
 import { setupPicker, bestLap, resolveWeather, updateCourse } from './selection.js'
-import { selectCircuit, circuit, shelter, at, point, angle, barrier, bank, project, tunnels } from './track.js'
+import { isRally, selectCircuit, circuit, shelter, at, point, angle, barrier, bank, project, tunnels } from './track.js'
 import { world } from './world.js'
 import { trackVisibility } from './visibility.js'
 import { vehicle, positionCar, positionRival, mountPod } from './car.js'
@@ -39,7 +40,7 @@ if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
 const cars = garage.map((spec) => vehicle(spec.id))
 const picker = el('picker')
 const options = new URLSearchParams(location.search)
-const initialCar = getCar(options.get('car') ?? (circuit.gravel ? 'yaris' : 'gt'))
+const initialCar = getCar(options.get('car') ?? (isRally() ? 'yaris' : 'gt'))
 let car = cars.find((item) => item.carId === initialCar.id)
 let engine, engineMode, scene, camera, race, venue, guide, plume, beads, updateVisibility
 let quality = readQuality()
@@ -64,6 +65,7 @@ function soloSettings() {
 function roomChanged(next) {
   match = next
   if (!match || match.phase === 'lobby') {
+    activity.end()
     generation++
     scene = heat = rival = loadingRound = null
     changeMode('setup')
@@ -79,6 +81,7 @@ function roomChanged(next) {
     return
   }
   if (!scene || mode === 'loading') return
+  if (match.phase === 'finished') activity.end(true)
   const nextMode = match.connected && ['running', 'loading'].includes(match.phase) ? 'drive' : 'hold'
   if (mode !== nextMode) changeMode(nextMode)
 }
@@ -151,6 +154,7 @@ async function loadCircuit(token, initial = false) {
   }
 }
 async function startRace(config) {
+  activity.end()
   const token = ++generation
   if (race) audio?.(race, 0, false)
   picker.close()
@@ -170,7 +174,7 @@ async function startRace(config) {
   weather = match ? match.weather : resolveWeather(forecast)
   selectCircuit(config.circuit)
   updateCourse(weather)
-  document.body.classList.toggle('rally', !!circuit.gravel)
+  document.body.classList.toggle('rally', isRally())
   setupMap()
   const selectedCar = getCar(config.car).id
   document.body.classList.toggle('has-handbrake', !!getCar(selectedCar).rally)
@@ -190,7 +194,7 @@ async function startRace(config) {
     await loadCircuit(token, true)
     if (token !== generation) return
     if (match) {
-      if (circuit.gravel) setView(0)
+      if (isRally()) setView(0)
       heading = at(0).yaw
       changeMode('drive')
     } else {
@@ -300,6 +304,7 @@ function changeMode(next, keepInput = false) {
   const wasPhoto = mode === 'photo'
   mode = next
   if (mode !== 'drive') {
+    activity.pause()
     coDriver.reset()
     if (race) audio?.(race, 0, false)
   }
@@ -312,14 +317,15 @@ function changeMode(next, keepInput = false) {
   scene?.reset()
 }
 function restart() {
+  activity.end()
   coDriver.reset()
   runout = null
   boards.reset()
   document.body.classList.remove('finished')
-  trial.restart(circuit.gravel ? stageStart() : rollingStart(race.carId, race.sunny), bestLap(circuit.id, car.carId, weather))
+  trial.restart(isRally() ? stageStart() : rollingStart(race.carId, race.sunny), bestLap(circuit.id, car.carId, weather))
   showCheckpoint()
   heading = at(race.s).yaw + race.heading
-  setView(circuit.gravel ? 0 : defaultView)
+  setView(isRally() ? 0 : defaultView)
   changeMode('drive')
 }
 function showCheckpoint() {
@@ -339,6 +345,7 @@ function savePoint() {
 function retry() {
   const saved = trial.rewind()
   if (!saved) return restart()
+  activity.end()
   coDriver.reset()
   heading = saved.heading
   seconds = saved.seconds
@@ -401,7 +408,7 @@ function syncPace() {
   el('paceOption').setAttribute('aria-pressed', String(showPace))
 }
 function togglePace() {
-  if (!circuit.gravel) return
+  if (!isRally()) return
   showPace = !showPace
   coDriver.reset()
   syncPace()
@@ -657,19 +664,19 @@ function follow(dt, race) {
           ride.chase +
           grid * (1.3 + portrait * 2.7)
   const height = orbit
-    ? Math.max(0.16, 0.69 + distance * Math.sin(elevation)) + (circuit.gravel ? ride.height : 0)
+    ? Math.max(0.16, 0.69 + distance * Math.sin(elevation)) + (isRally() ? ride.height : 0)
     : hood
-      ? (circuit.gravel ? 1.27 : 1.18) + ride.height + ride.pitch
+      ? (isRally() ? 1.27 : 1.18) + ride.height + ride.pitch
       : view === 1
-        ? 3.4 + (circuit.gravel ? ground + (ride.height - ground) * 0.6 : 0)
-        : (circuit.gravel ? 2.566 : race.open ? 1.87 : 1.938) - 0.58 * intro + ride.height - ride.chase * 0.23 + grid * 0.8
+        ? 3.4 + (isRally() ? ground + (ride.height - ground) * 0.6 : 0)
+        : (isRally() ? 2.566 : race.open ? 1.87 : 1.938) - 0.58 * intro + ride.height - ride.chase * 0.23 + grid * 0.8
   const back = new Vector3(-Math.sin(yaw), 0, Math.cos(yaw))
   camera.position.copy(p).addScaledVector(back, d)
   const sway = hood || orbit ? 0 : ride.sway
   camera.position.x -= sway * Math.cos(road.yaw)
   camera.position.z -= sway * Math.sin(road.yaw)
   // Account for the corner's sagitta behind the car, especially on the hairpin.
-  const cameraS = circuit.gravel
+  const cameraS = isRally()
     ? project(race.s, camera.position.x, camera.position.z).s
     : race.s - d * Math.cos(yaw - road.yaw)
   const behind = at(cameraS)
@@ -679,17 +686,17 @@ function follow(dt, race) {
   const correction = clamp(lateral, -barrier(cameraS, -1) + 0.6, barrier(cameraS, 1) - 0.6) - lateral
   camera.position.x += correction * Math.cos(behind.yaw)
   camera.position.z += correction * Math.sin(behind.yaw)
-  const slope = circuit.gravel
+  const slope = isRally()
     ? (hood ? 0 : (at(cameraS + 2).pitch + at(cameraS - 2).pitch) * 0.5)
     : road.pitch
   camera.position.y += height - slope * d * Math.cos(yaw - road.yaw)
   const cant = bank(race.s, race.offset)
-  if (circuit.banks || circuit.gravel) {
+  if (circuit.banks || isRally()) {
     // Stay above the banking even when orbiting uphill from the car.
     const surface = circuit.gravel
       ? behind.y + landHeight(cameraS, lateral + correction)
       : point(cameraS, lateral + correction).y
-    const clearance = circuit.gravel ? (hood ? 0.87 : 1.16) : height * 0.78
+    const clearance = isRally() ? (hood ? 0.87 : 1.16) : height * 0.78
     camera.position.y = Math.max(camera.position.y, surface + (orbit ? 0.18 : clearance))
   }
   if (orbit && shelter(race.s)) camera.position.y = Math.min(camera.position.y, p.y + 4.4)
@@ -699,7 +706,7 @@ function follow(dt, race) {
     const pitch = race.spec.rally ? ride.pitch * 0.91 : road.pitch + ride.pitch * 0.47
     p.y += 1 + pitch * 12 + ride.height
   } else p.y += orbit ? 0.69 : view === 1 ? 1.08 : (race.open ? 1.11 : 1.151) - 0.04 * intro
-  if (circuit.gravel && !hood) {
+  if (isRally() && !hood) {
     if (!orbit) p.y += view === 1 ? .24 : .375
     p.y += ground + (ride.height - ground) * (orbit ? 1 : 0.8)
     if (!orbit && ride.landing) camera.position.y += 0.06 * ride.landing * Math.sin(seconds * 49)
@@ -747,10 +754,11 @@ function frame(now) {
   if (mode === 'drive') {
     if (match) match.frame(gas, steer, handbrake)
     else if (!loading.isConnected) stepTimeTrial(dt, gas, steer, handbrake)
+    if (race.finished && activity.playing) activity.end(true)
   }
   steeringChanges.length = handbrakeChanges.length = 0
   const other = heat?.opponent()
-  const landing = circuit.gravel && race.spec.rally && match?.phase === 'finished' &&
+  const landing = isRally() && race.spec.rally && match?.phase === 'finished' &&
     ((runout?.elapsed ?? 0) < runoutTime || (rivalRunout?.elapsed ?? 0) < runoutTime)
   // Let temporal antialiasing settle, then stop redrawing a frozen frame.
   // A paused tab shouldn't keep competing with an active game for the GPU.
@@ -758,7 +766,7 @@ function frame(now) {
     if (stillFrames >= 16) return
     stillFrames++
   }
-  if (circuit.gravel && race.spec.rally && (mode === 'drive' || landing)) {
+  if (isRally() && race.spec.rally && (mode === 'drive' || landing)) {
     runout = afterFinish(race, runout, dt)
     // Only the confirmed opponent can finish, never a predicted pose.
     rivalRunout = afterFinish(heat?.other, rivalRunout, dt)
@@ -776,7 +784,7 @@ function frame(now) {
   }
   const brakeIn = guide.update(scene.model, race, guidance && !race.finished && mode !== 'photo' && race.speed >= 0)
   // Standing starts hold the car still but leave the revs to the driver.
-  const throttle = runout ? 0 : race.rolling && !circuit.gravel ? Number(!race.braking) : gas
+  const throttle = runout ? 0 : race.rolling && !isRally() ? Number(!race.braking) : gas
   if (mode === 'drive') hud(race, brakeIn, match ? null : boards.frames, other, match ? null : trial.timing.view(race), throttle, driver)
   if (!match) {
     const disabled = !race.started || race.finished
@@ -784,12 +792,12 @@ function frame(now) {
     const hidden = mode !== 'drive' || race.practice || (!race.rolling && race.time >= 1)
     if (el('signal').hidden !== hidden) el('signal').hidden = hidden
     if (!hidden) label('signalText', race.rolling
-      ? circuit.gravel ? 'Stage starts in ' + Math.ceil(race.countdown) : 'Rolling start · control at the line'
+      ? isRally() ? 'Stage starts in ' + Math.ceil(race.countdown) : 'Rolling start · control at the line'
       : 'Go!')
     if (!el('lights').hidden) el('lights').hidden = true
     if (!el('leaveGrid').hidden) el('leaveGrid').hidden = true
   }
-  if (circuit.gravel && mode === 'drive' && showPace && (!match || match.phase === 'running'))
+  if (isRally() && mode === 'drive' && showPace && (!match || match.phase === 'running'))
     coDriver.update(race)
   if (!match && race.finished && mode === 'drive' && (!runout || runout.elapsed >= runoutTime)) {
     document.body.classList.add('finished')
@@ -808,6 +816,10 @@ function frame(now) {
   updateVisibility(camera, shadow, quality !== 'high' && mode !== 'photo', seconds)
   // Keep the grid, countdown, paused views and photo previews out of GPU timing.
   const playing = mode === 'drive' && race.started && !race.finished && (!match || heat.tick > match.base)
+  // The timed start belongs to the local driver. Laps, recovery, opponents
+  // and countdowns (including the one after reconnecting) don't start runs.
+  if (playing && !activity.playing)
+    activity.play(isRally() ? 'rally' : circuit.stage ? 'downhill' : match ? 'race' : 'time-trial', !!match)
   scene.render(seconds, false, playing)
   if (loading.isConnected && loading.querySelector('progress').value < 100) {
     const token = generation

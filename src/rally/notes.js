@@ -164,7 +164,12 @@ function note([s, type, grade, detail]) {
   return { s, type, grade, detail, name, call }
 }
 
+const books = new WeakMap()
 export function paceNotes() {
+  if (circuit.notes) {
+    if (!books.has(circuit)) books.set(circuit, circuit.notes.map(note))
+    return books.get(circuit)
+  }
   return circuit.id === 'argentiera' ? argentiera : notes
 }
 

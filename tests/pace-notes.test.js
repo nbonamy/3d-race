@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { linkNotes, paceNotes, paceWindow } from '../src/rally/notes.js'
-import { selectCircuit } from '../src/track.js'
+import { rallyStages, selectCircuit } from '../src/track.js'
 
 test('Sardinia advances through linked pairs and calls separated hairpins individually', () => {
   selectCircuit('argentiera')
@@ -55,8 +55,8 @@ test('Finland uses distance calls on long straights and pairs the flying finish 
 })
 
 test('all stage notes appear in order for both slow and fast approaches', () => {
-  for (const stage of ['ruuhimaki', 'argentiera']) {
-    selectCircuit(stage)
+  for (const stage of rallyStages) {
+    selectCircuit(stage.id)
     const book = paceNotes()
     for (const speed of [10, 54, 91]) {
       let active

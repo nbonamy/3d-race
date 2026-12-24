@@ -4,14 +4,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Triangle } from 'three'
 import { createModelBuilder } from '@nbonamy/3d'
-import { circuits, selectCircuit, point, length, barrier, bank } from '../src/track.js'
+import { courses, selectCircuit, point, length, barrier, bank } from '../src/track.js'
 import { alpine } from '../src/circuits/alpine.js'
 import { monaco } from '../src/circuits/harbour.js'
 import { monza } from '../src/circuits/park.js'
 // Bucket one-metre samples so each scenery triangle is only tested against
 // nearby sections, including adjacent roads at different heights.
 const scenery = { monaco, monza, alpine }
-for (const course of circuits.filter((c) => c.load)) {
+for (const course of courses.filter((c) => c.load)) {
   const venue = await loadVenue(course, async (path) =>
     JSON.parse(await readFile(new URL('../public/' + path, import.meta.url))),
   )
@@ -22,6 +22,7 @@ for (const [id, build] of Object.entries(scenery))
     selectCircuit(id)
     const b = createModelBuilder(1, { seed: 67 })
     const sample = new Map()
+    const corridor = new Box3()
     const key = (x, z) => Math.floor(x / 8) + 4096 * Math.floor(z / 8)
     // Tighter boxes on steep cross slopes keep the uphill corners of each
     // box clear of the asphalt without sacrificing sample coverage.
@@ -37,9 +38,9 @@ for (const [id, build] of Object.entries(scenery))
         const p = point(s, offset, 0.15 + h / 2)
         const k = key(p.x, p.z)
         if (!sample.has(k)) sample.set(k, [])
-        sample
-          .get(k)
-          .push({ s, box: new Box3().setFromCenterAndSize(p, new Vector3(0.94 * step, h, 0.94 * step)) })
+        const box = new Box3().setFromCenterAndSize(p, new Vector3(0.94 * step, h, 0.94 * step))
+        sample.get(k).push({ s, box })
+        corridor.union(box)
       }
       s += step
     }
@@ -54,6 +55,7 @@ for (const [id, build] of Object.entries(scenery))
       tri.b.fromBufferAttribute(position, g.index.getX(j + 1))
       tri.c.fromBufferAttribute(position, g.index.getX(j + 2))
       bounds.setFromPoints([tri.a, tri.b, tri.c])
+      if (!bounds.intersectsBox(corridor)) continue
       for (let x = Math.floor((bounds.min.x - 0.6) / 8); x <= Math.floor((bounds.max.x + 0.6) / 8); x++)
         for (let z = Math.floor((bounds.min.z - 0.6) / 8); z <= Math.floor((bounds.max.z + 0.6) / 8); z++) {
           const points = sample.get(x + 4096 * z)

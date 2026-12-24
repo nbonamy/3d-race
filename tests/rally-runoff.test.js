@@ -24,7 +24,7 @@ function run(s, offset, heading, speed, sunny = true, stage = 'ruuhimaki') {
   return r
 }
 
-for (const stage of rallyStages) {
+for (const stage of rallyStages.filter(s => s.gravel)) {
   test(stage.name + ' driving heights, gravel edge and physical limits meet the rendered mesh', () => {
     selectCircuit(stage.id)
     const meshes = []

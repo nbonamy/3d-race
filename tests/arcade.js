@@ -25,6 +25,8 @@ try {
     const req = route.request()
     const url = new URL(req.url())
     if (url.hostname !== '127.0.0.1') return route.abort()
+    // Missing analytics must leave both offline and online play intact.
+    if (url.pathname.startsWith('/api/analytics')) return route.abort()
     if (url.pathname.startsWith('/api/')) {
       if (url.searchParams.get('action') === 'submit') {
         submissions.push(req.postDataJSON())

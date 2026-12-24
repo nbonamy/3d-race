@@ -1,4 +1,4 @@
-import { at, angle, bankForces, circuit, halfWidthAt, length, point } from './track.js'
+import { at, angle, isRally, bankForces, circuit, halfWidthAt, length, point } from './track.js'
 import { carGrip, carBrakes, carThrust, carResistance, cornerDrag, rsWing } from './dynamics.js'
 import { film, brakingTurnShare } from './tyres.js'
 
@@ -51,6 +51,9 @@ export function createCarGuide(car, sunny, baseline) {
   const tightTurnReserve = rs ? 0.06 : 0.18
   const curves = Float32Array.from(points, (p, i) => {
     const a = points[wrap(i - span)], b = points[wrap(i + span)]
+    // A clamped endpoint has no incoming or outgoing segment. Treating
+    // atan2(0, 0) as a bearing would call for a stop at the flying finish.
+    if (p === a || p === b) return 0
     const incoming = Math.atan2(p.x - a.x, a.z - p.z)
     const outgoing = Math.atan2(b.x - p.x, p.z - b.z)
     return 2 * angle(outgoing - incoming) / Math.max(0.1, p.distanceTo(a) + p.distanceTo(b))
@@ -113,7 +116,7 @@ export function createCarGuide(car, sunny, baseline) {
   if (circuit.stage) {
     for (let i = 1; i < runup.length; i++) runup[i] = Math.min(limit[0], accelerate(runup[i - 1], 0, 1))
     start = 0
-    speed2 = runup[48]
+    speed2 = isRally() ? 0 : runup[48]
   }
   for (let n = 0; n < length * (circuit.stage ? 1 : 2); n++) {
     const i = (start + n) % length

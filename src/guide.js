@@ -1,7 +1,7 @@
 import { Euler, Matrix4 } from 'three'
 import { poleLine } from './circuits/pole-lines.js'
 import lapTuning from './circuits/lap-tuning.json' with { type: 'json' }
-import { circuit, at, length, point, angle, bank, bankAssist, halfWidthAt } from './track.js'
+import { circuit, isRally, at, length, point, angle, bank, bankAssist, halfWidthAt } from './track.js'
 import { racingLine, roadHeight } from './pavement.js'
 import { lateralGrip, brakingGrip, straightMode, film } from './tyres.js'
 import { gtBrakes, thrust, topSpeed, gripFactor, resistance } from './race.js'
@@ -161,7 +161,7 @@ function roadGuide(sunny, overrides) {
       for (let i = 1; i < runup.length; i++)
         runup[i] = Math.min(limit[0], accelerate(runup[i - 1], 0, 1))
       start = 0
-      v2 = runup[48]
+      v2 = isRally() ? 0 : runup[48]
     }
     for (let n = 0; n < (circuit.stage ? length : length * 2); n++) {
       const i = (start + n) % length

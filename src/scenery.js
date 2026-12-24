@@ -1,7 +1,9 @@
 // The engine's section number travels with the material through batching.
 // Put thin trim, branches and fixings in section 1 so we can drop them at
-// distance as complete props. The road, cars and guide use section 0.
+// distance as complete props. Section 2 keeps the broad landscape together
+// at all settings. The road, cars and guide use section 0.
 export const sectionStride = 32
+export const landscapeSection = 2
 
 export function sceneryBuilder(b, reduced, rig) {
   const sides = r => !reduced ? Infinity : r < .18 ? 5 : r < .65 ? 8 : r < 2 ? 12 : Infinity

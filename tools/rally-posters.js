@@ -9,6 +9,7 @@ const shots = [
   { id: 'yaris', stage: 'ruuhimaki', s: 6118, eye: [-4.29, 1.37, -7.19], focus: [.055, .731, -.411], angle: 35.6 },
   { id: 'ruuhimaki', s: -11.91, eye: [-.66, 1.71, 0], focus: [-.354, 2.92, -18], angle: 50.6 },
   { id: 'argentiera', s: 5930, eye: [3.8, 3.4, 0], focus: [4, 1.9, -24], angle: 56 },
+  { id: 'turini', s: 8972, eye: [32, 55, 0], focus: [9, 0, -220], angle: 37 },
 ]
 const requested = process.argv[2]
 if (requested && !shots.some(({ id }) => id === requested)) throw Error('Unknown rally poster ' + requested)
@@ -29,7 +30,9 @@ try {
     const { world } = await import('/src/world.js')
     const { vehicle, positionCar, park } = await import('/src/car.js')
     const { Race } = await import('/src/race.js')
-    const { selectCircuit, point } = await import('/src/track.js')
+    const track = await import('/src/track.js')
+    const { selectCircuit, point } = track
+    const { loadVenue } = await import('/src/circuits/calendar.js')
     const { createGuide } = await import('/src/guide.js')
     const { stageInputs } = await import('/tools/rally-driver.js')
     const canvas = document.querySelector('canvas'), engine = createEngine(canvas)
@@ -38,7 +41,8 @@ try {
       if (stage !== active) {
         selectCircuit(stage)
         car = vehicle('yaris')
-        scene = await engine.load(world([car], [], { build() {} }, true))
+        const venue = await loadVenue(track.circuit)
+        scene = await engine.load(world([car], [], { build() {} }, true, venue))
         scene.resize(864, 1440, 1)
         active = stage
       }

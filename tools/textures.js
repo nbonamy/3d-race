@@ -1,7 +1,7 @@
 // Rebuild the linear material maps with "node tools/textures.js".
 import { PNG } from 'pngjs'
 import { writeFileSync } from 'node:fs'
-import { length, halfWidthAt, circuits, selectCircuit, shelter } from '../src/track.js'
+import { length, halfWidthAt, courses, selectCircuit, shelter } from '../src/track.js'
 import { racingLine, drainage } from '../src/pavement.js'
 
 const track = process.argv[2]
@@ -65,12 +65,13 @@ texture('mist', 256, (x, y) => {
 
 // One UV unwrap of the whole circuit. AsphaltWear uses linear channels for
 // tire rubber, drainage and roughness. The image origin is at the top left.
-for (const { id, stops, survey } of circuits) {
+for (const { id, stops, survey, gravel } of courses) {
+  if (gravel) continue
   if (track && id !== track) continue
   const initialSeed = seed
   if (survey) seed = [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0)
   selectCircuit(id)
-  const wear = new PNG({ width: id === 'brume' ? 384 : 256, height: 4096 })
+  const wear = new PNG({ width: id === 'brume' ? 384 : id === 'turini' ? 128 : 256, height: 4096 })
 
   for (let j = 0; j < wear.height; j++) {
     const s = length * (1 - (j + 0.5) / wear.height),

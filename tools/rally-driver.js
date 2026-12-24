@@ -9,7 +9,7 @@ export function stageInputs(r, guide) {
   const { s, speed: v, offset } = r
   const overJumps = circuit.id === 'ruuhimaki' && s > 5710 && s < 6220
   const ahead = s + Math.max(7, v * (overJumps ? 0.75 : 0.54))
-  const goal = point(ahead, guide.offset(ahead)).sub(point(s, offset))
+  const goal = point(ahead, guide.offset(ahead, r.carId)).sub(point(s, offset))
   const error = angle(Math.atan2(goal.x, -goal.z) - at(s).yaw - r.heading + 0.45 * slipAngle(r))
   const turn = 2 * v * Math.sin(error) / Math.max(1, Math.hypot(goal.x, goal.z))
   const feed = Math.atan((2.63 / Math.max(5, v) + 0.0032 * v) * turn) * 1.45
@@ -18,7 +18,10 @@ export function stageInputs(r, guide) {
   // against that neutral position and only press a key if a tap gets closer.
   const correction = target - .5 * r.steer
   const steer = correction > .18 ? 1 : correction < -.18 ? -1 : 0
-  const limit = guide.target(s + v * 0.17)
+  // The paved guide returns a flying profile rather than the gravel
+  // braking limit. Leave a small reserve for discrete steering inputs.
+  const look = s + v * .17
+  const limit = circuit.gravel ? guide.target(look) : Math.max(2, guide.speed(look, r.carId) * .94)
   const gas = v > limit + 0.1 ? -1 : v > limit - 0.55 ? 0 : 1
   return [gas, r.ride.air > 0.02 ? 0 : steer]
 }
@@ -29,7 +32,7 @@ export function driveStage(sunny, ticks = 6, stage = 'ruuhimaki') {
   const race = new Race(Infinity, 'yaris', sunny)
   const inputs = [], jumps = []
   let margin = Infinity, impact = 0, flight = 0, peak = 0
-  for (let i = 0; i < 420 * 120 / ticks && !race.finished; i++) {
+  for (let i = 0; i < Math.max(420, length / 15) * 120 / ticks && !race.finished; i++) {
     const input = stageInputs(race, guide)
     inputs.push(input)
     for (let n = 0; n < ticks && !race.finished; n++) {

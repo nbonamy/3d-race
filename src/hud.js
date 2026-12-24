@@ -2,7 +2,7 @@ import { isOffTrack } from './track-limits.js'
 import { frameAt } from './records.js'
 import { brakeNow } from './guide.js'
 import { outline } from './selection.js'
-import { circuit, length, at, isOther, point } from './track.js'
+import { isRally, circuit, length, at, isOther, point } from './track.js'
 import { formatTime, gear, rpm } from './race.js'
 import { formatDelta } from './timing.js'
 
@@ -10,8 +10,8 @@ export const el = (id) => document.getElementById(id)
 let map
 export function setupMap() {
   el('map').setAttribute('viewBox', '0 0 680 795')
-  el('dot').setAttribute('r', circuit.gravel ? 5 : circuit.stage ? 8 : 28)
-  el('ghostDot').setAttribute('r', circuit.gravel ? 4 : circuit.stage ? 7 : 24)
+  el('dot').setAttribute('r', isRally() ? 5 : circuit.stage ? 8 : 28)
+  el('ghostDot').setAttribute('r', isRally() ? 4 : circuit.stage ? 7 : 24)
   el('mapHeading').removeAttribute('transform')
   const result = outline(circuit)
   map = result.map
@@ -47,8 +47,8 @@ function timingHud(timing, practice) {
   if (!timing) return
   label('liveDelta', formatDelta(timing.delta))
   deltaTone('liveDelta', timing.delta)
-  label('deltaLabel', circuit.gravel ? timing.label.replace('a lap', 'a stage').replace('best lap', 'best stage') : timing.label)
-  const previous = timing.completed?.practice ? 'Practice sectors' : circuit.gravel ? 'Stage sectors' : 'Last lap sectors'
+  label('deltaLabel', isRally() ? timing.label.replace('a lap', 'a stage').replace('best lap', 'best stage') : timing.label)
+  const previous = timing.completed?.practice ? 'Practice sectors' : isRally() ? 'Stage sectors' : 'Last lap sectors'
   label('sectorLabel', timing.lastLap ? previous : practice ? 'Practice · No records' : 'Sector splits')
   for (let i = 0; i < 3; i++) {
     const sector = timing.sectors[i]
@@ -80,7 +80,7 @@ export function hud(race, brakeIn, frames, other, timing, throttle, driver = rac
   el('braking').classList.toggle('now', now)
   const pos = at(race.s)
   const [x, y] = map(isOther(circuit) ? pos : point(race.s, race.offset))
-  if (circuit.gravel) {
+  if (isRally()) {
     // Keep the road ahead in view as the stage winds east and west.
     el('mapHeading').setAttribute('transform', 'rotate(' + (-pos.yaw * 180 / Math.PI) + ' ' + x + ' ' + y + ')')
     el('map').setAttribute('viewBox', [x - 51, y - 86, 102, 119].join(' '))

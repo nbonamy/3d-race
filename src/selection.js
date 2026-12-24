@@ -1,4 +1,4 @@
-import { circuits, circuit, isOther, rallyStages } from './track.js'
+import { isRally, circuits, circuit, isOther, rallyStages } from './track.js'
 import { formatTime } from './race.js'
 import { getCar, carId, garage } from './vehicles.js'
 
@@ -200,20 +200,20 @@ export function setupPicker(start, choose) {
     heightCredit.hidden = !course.heightCredit
     heightCredit.textContent = course.heightCredit ?? ''
     form.querySelector('#position').textContent = selected() + 1 + ' / ' + ordered.length
-    if (course.gravel && info.dataset.stage !== track) {
+    if (isRally(course) && info.dataset.stage !== track) {
       info.dataset.stage = track
       info.innerHTML = stageProfile(course) +
         '<strong>' + course.country + ' · ' + course.surface + '</strong><span>Standing start · Pace notes</span>' +
         '<span class="lever-tip"><kbd>Shift</kbd> Handbrake</span>'
     }
-    if (course.gravel) info.querySelector('.lever-tip').hidden = !selectedCar.rally
+    if (isRally(course)) info.querySelector('.lever-tip').hidden = !selectedCar.rally
     if (carList.scrollHeight > carList.clientHeight) {
       const row = carList.querySelector(':checked').parentElement
       const top = row.getBoundingClientRect().top - carList.getBoundingClientRect().top
       carList.scrollTop += Math.min(top, 0) + Math.max(0, top + row.offsetHeight - carList.clientHeight)
     }
     if (dialog.open) reveal()
-    form.querySelector('#circuits h3').lastChild.textContent = course.gravel
+    form.querySelector('#circuits h3').lastChild.textContent = isRally(course)
       ? ' Rally stage' : course.stage ? ' Downhill' : ' Circuit'
     form.querySelector('#circuits .poster path').setAttribute('d', maps.get(track))
     const best =

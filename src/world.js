@@ -412,14 +412,15 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
   const street = circuit.id === 'monaco',
     original = circuit.id === 'brume'
   const stage = circuit.stage
+  const alpineLake = circuit.id === 'alpine'
   const gravel = circuit.gravel
   const coast = circuit.id === 'argentiera'
   const night = circuit.night
   // The HDR fragment shader has 16 texture slots on the Mac. Some street
-  // circuits have no grass at all. On the Yaris at Chicago, where the city,
-  // lake and grass all need maps, use the engine's procedural road grain.
+  // circuits have no grass at all. Use procedural road grain for Rally1
+  // where several scenery maps share the pass with its livery.
   const meadow = venue?.meadow !== false
-  const roadGrain = sports?.rally && meadow && venue?.surfaces?.length > 1
+  const roadGrain = sports?.rally && (meadow || stage) && venue?.surfaces?.length > 1
   const lamps = night || circuit.streetlights ? fixtures : tunnels.length ? galleryLights : []
   const spot = { direction: [0, -0.045, -1], inner: 6, outer: 17, range: [20, 40] }
   return {
@@ -444,7 +445,7 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
       const model = finishGrid(b, cars, sunny, rig)
       if (terrain) model.terrain = terrainTiles(terrain)
       if (sports) mapFittings(model.geometry)
-      if (stage && !gravel) weatherBanks(model.geometry)
+      if (alpineLake) weatherBanks(model.geometry)
       return model
     },
     textures: {
@@ -456,12 +457,12 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
       ...(sports && { trim: 'car-trim.webp' }),
       ...(sports?.rally && { wrap: 'yaris.webp' }),
       ...(coast && { lake: 'lake.png' }),
-      ...(gravel ? { signs: rallySigns(circuit), gravel: 'gravel.webp', cliff: 'granite.webp', meadow: 'meadow.webp' } : stage
+      ...(gravel ? { signs: rallySigns(circuit), gravel: 'gravel.webp', cliff: 'granite.webp', meadow: 'meadow.webp' } : alpineLake
         ? { sky: 'massif.webp', cliff: 'granite.webp', meadow: 'meadow.webp', lake: 'lake.png' }
-        : !original && { facades: 'facades.png' }),
+        : !stage && !original && { facades: 'facades.png' }),
       ...(venue && {
         ...(meadow && { meadow: 'meadow.webp' }),
-        event: eventTexture(venue.title ?? circuit.name, venue.colors),
+        event: venue.eventTexture ? venue.eventTexture() : eventTexture(venue.title ?? circuit.name, venue.colors),
         ...venue.textures,
       }),
       ...((gravel || !sunny) && { sprite: 'mist.png' }),
@@ -513,7 +514,7 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
         surfaces: [
           ...(sports ? finishes : []),
           ...(sports?.rally ? [{ id: 14, texture: 'wrap', roughness: 0.32, reflection: 0.04 }] : []),
-          ...(gravel ? gravelSurfaces(sunny) : stage
+          ...(gravel ? gravelSurfaces(sunny) : alpineLake
             ? [
                 { id: 20, texture: 'cliff', projection: 'triplanar', tileSize: 49, roughness: 1 },
                 { id: 21, texture: 'meadow', projection: 'triplanar', tileSize: 13, roughness: 1 },
@@ -527,7 +528,7 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
                 },
               ]
             : []),
-          ...(coast || stage && !gravel ? [{
+          ...(coast || alpineLake ? [{
             id: 31,
             texture: 'lake',
             projection: 'xz',

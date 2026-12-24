@@ -8,6 +8,7 @@ import { selectCircuit, tunnel } from '../src/track.js'
 import { createKerbSound } from '../src/sound.js'
 import { driveLap, inputStepMs } from './lap.js'
 import { formatTime } from '../src/race.js'
+import { stubAnalytics, activity } from './analytics.js'
 
 const server = await preview({
   build: { outDir: process.env.DRIVE_BUILD_DIR ?? 'dist' },
@@ -20,6 +21,7 @@ const args =
 const browser = await chromium.launch({ args, channel: process.env.PLAYWRIGHT_CHANNEL })
 try {
   const page = await browser.newPage({ viewport: { width: 1140, height: 680 } })
+  await stubAnalytics(page)
   // Keep the smoke suite independent of the optional local arcade server.
   await page.route('**/api/client.js*', (route) =>
     route.fulfill({
@@ -189,6 +191,7 @@ try {
     })
   }
   await load({ weather: 'rain' })
+  assert.deepEqual(await activity(page), [])
   await shot('grid')
   assert.ok((await page.getAttribute('#view', 'title')).endsWith('TV Pod'))
   // The rolling approach is untimed. Wait for the crossing before testing a paused lap.
@@ -322,6 +325,7 @@ try {
     // Reset after camera/setup checks so replay starts at the same approach pose.
     await page.keyboard.press('r')
     await page.evaluate(() => window.tick())
+    const beforeLap = (await activity(page)).length
     let peak = 0
     const held = new Set()
     assert.equal(await guideOn(), true)
@@ -397,6 +401,7 @@ try {
       return
     }
     assert.equal(await page.textContent('#lap'), 'LAP 02')
+    assert.deepEqual((await activity(page)).slice(beforeLap), [{ mode: 'time-trial', multiplayer: false }])
     await shot(prefix + (open ? 'finish-formula' : 'finish'))
     for (const key of held) await page.keyboard.up(key)
     await page.keyboard.press('Escape')
@@ -516,6 +521,7 @@ try {
   }
   await start({ car: 'gt', circuit: 'alpine', weather: 'rain' })
   await lap(false, 'alpine')
+  assert.deepEqual((await activity(page)).slice(-2), [{ mode: 'downhill', multiplayer: false }, 'finish'])
   await page.keyboard.press('t')
   await start({ car: 'gt', circuit: 'alpine', weather: 'rain' })
   assert.equal(await page.textContent('#best'), records.at(-1))

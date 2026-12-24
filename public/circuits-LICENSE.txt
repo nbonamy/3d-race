@@ -1,3 +1,21 @@
+Col de Turini · France
+----------------------
+Road geometry, bridge and tunnel locations, and building footprints
+© OpenStreetMap contributors, ODbL 1.0, extracted 24 December 2026.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+The map extract and adapted data are available under the same license.
+https://games.bonamy.fr/rainline/maps/turini-roads.json
+https://games.bonamy.fr/rainline/maps/turini.json
+https://github.com/nbonamy/3d-race/blob/main/src/circuits/layouts/turini.json
+
+Contains modified IGN France RGE ALTI data, Géoplateforme, 24 December 2026,
+under Licence Ouverte / Open Licence 2.0.
+https://www.data.gouv.fr/datasets/rge-alti-r
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+The game resamples the terrain and adjusts road profiles at bridges,
+the tunnel and junctions. See tools/import-turini.py and docs/rally-turini.md.
+
 Sassari – Argentiera · Italy
 ----------------------------
 © Regione Autonoma della Sardegna, CC BY 4.0, modified.

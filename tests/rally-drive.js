@@ -5,6 +5,7 @@ import { chromium } from 'playwright'
 import { build, preview } from 'vite'
 import { formatTime } from '../src/race.js'
 import { rallyStages } from '../src/track.js'
+import { stubAnalytics, activity } from './analytics.js'
 
 // Math functions differ by a few ulps between JS runtimes. Over a stage
 // identical keys can then carry the car off the road. Record on the same
@@ -29,6 +30,7 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } })
   const errors = []
+  await stubAnalytics(page)
   page.on('pageerror', e => errors.push(e.message))
   page.on('response', r => { if (!r.ok() && r.status() >= 400) errors.push(r.url()) })
   page.on('console', m => { if (m.type() === 'error' || m.text().includes('shader failure')) errors.push(m.text()) })
@@ -72,10 +74,8 @@ try {
     const choose = id => page.evaluate(id => document.querySelector(id).click(), id)
     await choose('#circuit-tab-2')
     assert.equal(await field('car'), 'formula')
-    if (rallyStages.length === 2) {
-      const tracks = page.locator('#circuits [role=tabpanel]:visible .circuit-tracks')
-      assert.ok(await tracks.evaluate(list => list.scrollHeight <= list.clientHeight + 1))
-    }
+    const tracks = page.locator('#circuits [role=tabpanel]:visible .circuit-tracks')
+    assert.ok(await tracks.evaluate(list => list.scrollHeight <= list.clientHeight + 1))
     await choose('#circuits input[value="' + stage.id + '"]')
     assert.ok(await page.isVisible('#heightCredit'))
     assert.equal(await page.textContent('#heightCredit'), stage.heightCredit)
@@ -114,10 +114,13 @@ try {
     await page.evaluate(() => window.drive([1, 0]))
     assert.ok(await revs() > idle)
     assert.equal(await page.textContent('#speed'), '0')
+    assert.deepEqual(await activity(page), [])
     await page.evaluate(() => window.drive([0, 0]))
     assert.equal(await revs(), idle)
     await page.keyboard.press('m')
     await tick(64)
+    const attempt = { mode: 'rally', multiplayer: false }
+    assert.deepEqual(await activity(page), [attempt])
     await page.evaluate(() => {
       for (let i = 0; i < 44; i++) window.drive([1, 0])
       window.drive([1, -1, true])
@@ -149,10 +152,12 @@ try {
     await tick(5)
     await page.keyboard.press('r')
     assert.equal(await page.textContent('#checkpointLabel'), 'Practice')
+    await tick(4)
     await page.keyboard.press('Shift+r')
     await tick(1)
     assert.ok(await page.isHidden('#checkpoint'))
     assert.match(await page.textContent('#signalText'), /Stage starts in 3/)
+    assert.deepEqual(await activity(page), [attempt, 'quit', attempt, 'quit'])
     if (await page.getAttribute('#guide', 'aria-pressed') !== 'true') await page.keyboard.press('l')
     assert.equal(await page.getAttribute('#guide', 'aria-pressed'), 'true')
     await tick(60)
@@ -187,11 +192,12 @@ try {
     assert.equal(await page.textContent('#lap'), '0 M')
     assert.ok(warned && braking, JSON.stringify({ weather, warned, braking }))
     assert.equal(jumped, stage.id === 'ruuhimaki')
-    assert.equal(hairpin, stage.id === 'argentiera')
+    assert.equal(hairpin, stage.id !== 'ruuhimaki')
     assert.ok(await page.isVisible('#finish'))
     assert.ok(await page.isHidden('#pace'))
     assert.equal(await page.evaluate(() => window.spoken), 0)
     assert.equal(await page.textContent('#finishTime'), formatTime(last))
+    assert.deepEqual(await activity(page), [attempt, 'quit', attempt, 'quit', attempt, 'finish'])
     assert.match(await page.textContent('#finishSectors'), /S1.*S2.*S3/)
     assert.ok(await page.isHidden('#checkpoint'))
     await page.keyboard.press('r')

@@ -1,16 +1,16 @@
 # Rainline
 
-Choose your car, course and weather, then select **Start race**. On paved courses solo runs begin with an automatic rolling approach. Speed reflects the preceding corners, acceleration, weather and braking ahead. You take control as the clock starts at the line. Press **T** or click the course name to set up another run.
+Choose your car, course and weather, then select **Start race**. Solo runs on **F1** and **Others** begin with an automatic rolling approach. Speed reflects the preceding corners, acceleration, weather and braking ahead. You take control as the clock starts at the line. Press **T** or click the course name to set up another run.
 
 Drive any of the six cars on any course. Switching between **F1**, **Others** and **Rally** keeps your selected car. Changing cars keeps your course. Each car has its own model, handling, braking guidance, ghosts and records. See [car specifications and modelling notes](docs/cars.md).
 
 On **F1** and **Rally** courses, the off-track warning waits until all four tyre treads clear the road and any kerb. You can use the runoff up to the visible barriers. On gravel, you can cross the ditch and steer back through open ground, with less grip on grass. Watch for trunks, rocks, logs and fences. **Others** keeps its original track limits.
 
-Try the Toyota GR Yaris Rally1 in [Finland](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris&weather=sunny) or [Sardinia](http://127.0.0.1:5187/?circuit=argentiera&car=yaris&weather=sunny). Rally stages start from rest after the three-second countdown. Press **N** to show or hide the on-screen pace notes. Read the arrows from left to right. A 1 is tight, a 6 is fast, and underlined numbers give distances in metres. The Yaris alone has a handbrake on every course. For a tight turn, brake before the junction, turn in, tap **Shift** to rotate, release and countersteer. On touchscreens use **Drift**. See [handling and the Finnish route](docs/rally.md) and [the Italian route](docs/rally-italy.md).
+Try the Toyota GR Yaris Rally1 on gravel in [Finland](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris&weather=sunny) or [Sardinia](http://127.0.0.1:5187/?circuit=argentiera&car=yaris&weather=sunny), or climb the paved [Col de Turini](http://127.0.0.1:5187/?circuit=turini&car=yaris&weather=rain). Rally stages start from rest after the three-second countdown. Press **N** to show or hide the on-screen pace notes. Read the arrows from left to right. A 1 is tight, a 6 is fast, and underlined numbers give distances in metres. The Yaris alone has a handbrake on every course. For a tight turn, brake before the junction, turn in, tap **Shift** to rotate, release and countersteer. On touchscreens use **Drift**. See [handling and the Finnish route](docs/rally.md), [the Italian route](docs/rally-italy.md) and [the French route](docs/rally-turini.md).
 
 For a two-player race, choose **Multiplayer** and **Create room**. Tap the room code to copy it. Your friend enters the six characters under **Join with a code**. Initials are optional.
 
-The host sets the car, course and weather for both drivers. Race one lap or the full downhill or gravel stage. Both drivers start from rest when the lights go out. Cars can pass through each other, and multiplayer times stay separate from solo records. Either driver can pause. The host can resume, start a rematch or change events in the same room.
+The host sets the car, course and weather for both drivers. Race one lap or a full point-to-point stage. Both drivers start from rest when the lights go out. Cars can pass through each other, and multiplayer times stay separate from solo records. Either driver can pause. The host can resume, start a rematch or change events in the same room.
 
 **Sunny** is the default and gives you a dry track with more grip and later braking points. Night races call this **Clear** and run under floodlights. **Rain** brings wet tarmac and tire spray. **Random** picks one when the race loads. Restarting keeps the same conditions. Your browser saves signed best times for each car, circuit and weather combination.
 
@@ -45,6 +45,7 @@ The host sets the car, course and weather for both drivers. Race one lap or the 
 | [Yas Marina](http://127.0.0.1:5187/?circuit=yas) | 5.281 km | A twilight sprint around the marina and under the luminous lattice of the hotel |
 | [Ruuhimäki](http://127.0.0.1:5187/?circuit=ruuhimaki&car=yaris) | 7.760 km | Finnish gravel, square junctions, a sequence of crests and a jump over the finish |
 | [Sassari – Argentiera](http://127.0.0.1:5187/?circuit=argentiera&car=yaris) | 6.960 km | Sardinian gravel, linked hairpins, a sandy climb and a fast coastal finish |
+| [Col de Turini](http://127.0.0.1:5187/?circuit=turini&car=yaris) | 14.800 km | French Alps, tarmac, a cliff tunnel and 17 hairpin calls on the climb to the pass |
 
 **Solo checkpoints.** Tap either **⌘ Command** key while driving to save a point on the current lap or stage. The game captures the moment you press it and confirms the save when you release it. Using Command for a shortcut leaves your existing checkpoint alone. Tap Command again to replace it. Press **R** to return as often as you like, with the same speed, steering, camera, time and splits. You can also tap the bookmark icon to save and the checkpoint time to return. **Shift+R** clears the point and restarts the entire run. Finishing a lap or stage clears it too.
 
@@ -115,7 +116,9 @@ Graphics settings leave the road shape, runoff, collisions and handling unchange
 
 Run `npm test` for handling, timing and vehicle geometry checks. Install Chromium with `npx playwright install chromium --only-shell`, then run `npm run build && npm run smoke` to drive all five paved cars in the production build. The browser test includes six laps, a complete downhill run and acceleration and braking checks at Monza. Set `CIRCUIT=spa` to include a full lap of another circuit by its URL identifier. Set `SHOTS` to an existing directory to save screenshots.
 
-After building, run `node tests/rally-drive.js` to drive both stages in dry and wet conditions using keyboard inputs in Chromium. Add `ruuhimaki` or `argentiera` to run a single stage. Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. The test stubs the arcade API to keep automated results private.
+After building, run `node tests/rally-drive.js` to drive all three stages in dry and wet conditions using keyboard inputs in Chromium. Add `ruuhimaki`, `argentiera` or `turini` to run a single stage. Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. The test stubs records and analytics to keep automated runs private.
+
+The shared analytics client counts each attempt from the start of driving and tracks active play time. Laps and reconnects continue the same attempt. Each multiplayer device counts its own participation. Rainline sends only the game mode and multiplayer flag to this client. The game works without it.
 
 For multiplayer and shared records, run the sibling `3d-games-server` on port 8787. After building, run `npm run multiplayer:test` to race two browser players through a full lap, rematch and connection recovery. Add `-- --stage` for the wet downhill and host recovery. Run `node tests/arcade.js` to exercise the local records API with a test lap.
 

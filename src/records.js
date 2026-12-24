@@ -1,4 +1,4 @@
-import { angle, length, barrier, circuit } from './track.js'
+import { isRally, angle, length, barrier, circuit } from './track.js'
 import { carId, getCar } from './vehicles.js'
 import { landHeight } from './rally/ground.js'
 
@@ -55,7 +55,7 @@ export function recorder(offset = 0, race) {
   }
 }
 
-export function checkedTrail(ghost, ms, car = circuit.gravel ? 'yaris' : 'gt') {
+export function checkedTrail(ghost, ms, car = isRally() ? 'yaris' : 'gt') {
   const frames = ghost?.frames
   const invalid = () => {
     throw Error('Invalid ghost')

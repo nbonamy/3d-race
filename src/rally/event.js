@@ -64,13 +64,13 @@ function fence({ b, solids }, a, end, x) {
     prev = p
   }
 }
-function fans({ b, solids }, s, x, count) {
+function fans({ b, solids, ground = root }, s, x, count) {
   let seed = s
   const position = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const rand = b?.random
   const colors = [blue, white, dark, red, yellow, [.067, .198, .471, 8], [.16, .37, .168, 8]]
   for (let i = 0; i < count; i++) {
-    const p = root(s + i * .79 + position() * .28, x + Math.sign(x) * (position() * 1.58 + (i % 2)))
+    const p = ground(s + i * .79 + position() * .28, x + Math.sign(x) * (position() * 1.58 + (i % 2)))
     if (solids) {
       solids.post(p, .22, 1.82)
       continue

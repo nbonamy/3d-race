@@ -1,5 +1,5 @@
 import { Race } from '../race.js'
-import { barrier, circuit, escapeAt, isOther, length } from '../track.js'
+import { isRally, barrier, circuit, escapeAt, isOther, length } from '../track.js'
 import { rallySnapshot, restoreRally, validRally } from '../rally/snapshot.js'
 import { steeringAt } from '../steering-input.js'
 
@@ -41,7 +41,7 @@ function advance(race, key) {
   race.time = race.last
   // A Rally1 may be airborne at the beam. Retain its crossing velocity
   // for the display-only landing on both clients.
-  if (!circuit.gravel || !race.spec.rally) race.speed = race.turn = 0
+  if (!isRally() || !race.spec.rally) race.speed = race.turn = 0
   race.finished = true
   race.newBest = false
 }

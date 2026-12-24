@@ -4,6 +4,9 @@ body:not(.rally) #pace,
 .finished #paceOption {
   display: none;
 }
+[data-track='turini'] .course i, .flag.turini {
+  background: linear-gradient(90deg, #193c89 33%, white 33% 67%, #e63842 67%);
+}
 [data-track='ruuhimaki'] .course i, .flag.ruuhimaki {
   background: linear-gradient(transparent 35%, #16458d 35% 64%, transparent 64%),
     linear-gradient(90deg, white 28%, #16458d 28% 46%, white 46%);
@@ -18,8 +21,8 @@ body:not(.rally) #pace,
 .circuit-group:has(#rallyInfo) {
   container: stages / size;
 }
-.circuit-group:has(#rallyInfo) .circuit-tracks {
-  grid-auto-rows: clamp(30px, 50% - 1px, 44px);
+#circuits .circuit-group:has(#rallyInfo) .circuit-tracks {
+  grid-auto-rows: clamp(26px, (100% - 4px) / 3, 44px);
   gap: 2px;
 }
 #rallyInfo {
@@ -55,25 +58,33 @@ body:not(.rally) #pace,
   color: var(--acid);
   padding: 1px 5px;
 }
-@container stages (height < 228px) {
-  .stage-profile, #rallyInfo strong + span { display: none; }
+@container stages (height < 267px) {
+  #rallyInfo strong + span { display: none; }
   #rallyInfo {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     padding: 4px 3% 0;
     font-size: 12px;
   }
+  .stage-profile { flex: 0 0 100%; }
   #rallyInfo strong { font-size: 16px; }
 }
-@container stages (width < 255px) and (height < 228px) {
+@container stages (height < 201px) {
+  .stage-profile { display: none; }
+}
+@container stages (width < 255px) and (height < 267px) {
   #rallyInfo .lever-tip { display: none; }
 }
 @container stages (width < 255px) {
   #setup #circuits label { font-size: 16px; padding-inline: 3%; gap: 5px; }
 }
-@container stages (height < 92px) {
+@container stages (height < 104px) {
   #rallyInfo { display: none; }
+}
+@media (max-width: 560px) {
+  #circuits #heightCredit:not([hidden]) { display: block; margin-left: 0; }
 }
 #paceOption b {
   font-size: 0.8em;

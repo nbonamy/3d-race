@@ -1,5 +1,5 @@
 import { Box3, DynamicDrawUsage, Frustum, Matrix4, Vector3 } from 'three'
-import { sectionStride } from './scenery.js'
+import { sectionStride, landscapeSection } from './scenery.js'
 
 // Keep the world's shared vertex buffers and a single draw. Group just the
 // static triangles by location once, including scenery emitted out of order.
@@ -11,19 +11,22 @@ function partition(geometry, first, end) {
   const groups = new Map()
   const cellIds = new Uint32Array((end - first) / 3)
   const p = new Vector3()
-  const size = 80
   for (let i = first; i < end; i += 3) {
     const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3
+    // A single mountainside can be kilometres wide. Testing it in the
+    // same small cells as the track wastes thousands of frustum checks.
+    const material = pigment?.getW(index[i])
+    const landscape = material >= landscapeSection * sectionStride
+    const size = landscape ? 640 : 80
     const x = Math.floor((positions[a] + positions[b] + positions[c]) / (3 * size))
     const z = Math.floor((positions[a + 2] + positions[b + 2] + positions[c + 2]) / (3 * size))
-    const material = pigment?.getW(index[i])
     // Both triangles in a crossed vegetation plane span its full height.
     // Keep tree canopies, large cutouts and all of the ground at any range.
     const brush = material === 25 &&
       Math.max(positions[a + 1], positions[b + 1], positions[c + 1]) -
       Math.min(positions[a + 1], positions[b + 1], positions[c + 1]) < 1.6
-    const detail = material >= sectionStride || brush
-    const key = (x * 65536 + z) * 2 + Number(detail)
+    const detail = (material >= sectionStride && !landscape) || brush
+    const key = (x * 65536 + z) * 3 + (landscape ? 2 : Number(detail))
     let cell = groups.get(key)
     if (!cell) {
       cell = { id: groups.size, bounds: new Box3(), count: 0, detail }

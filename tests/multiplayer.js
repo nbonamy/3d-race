@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { stubAnalytics, activity } from './analytics.js'
 
 // Use separate seats, a real WebSocket relay and the production bundle. The
 // other browser drives with touch. No test hooks in the game or simulated time.
@@ -89,6 +90,7 @@ async function observe(p) {
     }
     return route.continue()
   })
+  await stubAnalytics(p)
   await p.goto(server.resolvedUrls.local[0])
   await p.click('#multiplayer')
 }
@@ -142,6 +144,7 @@ try {
     await p.waitForSelector('#rival:visible')
   })
   await pictures('countdown')
+  await both(async p => assert.deepEqual(await activity(p), []))
   await host.keyboard.down('w')
   await gas(true)
   await green()
@@ -209,6 +212,9 @@ try {
     )
   })
   await pictures('finish')
+  const attempt = config => ({ mode: config === sprint ? 'race' : 'downhill', multiplayer: true })
+  const completed = [attempt(first), 'pause', 'resume', 'finish']
+  await both(async p => assert.deepEqual(await activity(p), completed))
   console.log('Agreed finish', times[0], frames)
   await host.click('#continueRace')
   await waitGrid()
@@ -224,6 +230,7 @@ try {
   assert.equal(await guest.getAttribute('body', 'data-track'), second.circuit)
   assert.equal(await guest.getAttribute('body', 'data-weather'), second.weather)
   await pictures('second-grid')
+  await both(async p => assert.deepEqual(await activity(p), completed))
   await host.keyboard.down('ArrowUp')
   await gas(true)
   await green()
@@ -245,6 +252,12 @@ try {
   await guest.tap('#quitRace')
   await host.waitForSelector('#picker[open] #start:disabled')
   await guest.waitForSelector('#picker[open] #start:enabled')
+  await both(async p => {
+    const log = await activity(p)
+    assert.deepEqual(log.slice(0, -1).filter(x => x !== 'pause' && x !== 'resume'), [attempt(first), 'finish', attempt(second)])
+    assert.equal(log.at(-1), 'quit')
+    assert.deepEqual(log.slice(completed.length + 1, completed.length + 3), ['pause', 'resume'])
+  })
   await guest.tap('#multiplayer')
   await guest.fill('#roomInput', code)
   await guest.tap('#joinRoom')

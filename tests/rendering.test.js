@@ -51,12 +51,13 @@ test('culling includes the whole first capture, visible terrain, shadow casters 
   assert.equal(geometry.drawRange.start + geometry.drawRange.count, index.count)
 })
 
-test('distant trim disappears on reduced settings while the road and larger structures stay visible', () => {
+test('distant trim disappears on reduced settings while the road, structures and ridges stay visible', () => {
   const b = createModelBuilder(1, { sectionStride })
   const scenery = sceneryBuilder(b, false)
   scenery.box(0, 0, -600, .1, 3, .1, [1, 1, 1, 9])
   scenery.box(0, 0, -600, 4, 3, 5, [1, 1, 1, 8])
   b.box(0, 0, -600, .1, 3, .1, [1, 1, 1, 29])
+  b.section(2, () => b.box(0, -12, -960, 320, 40, 100, [1, 1, 1, 22]))
   const model = b.finish()
   const { geometry } = model
   const update = trackVisibility(model)
@@ -66,11 +67,12 @@ test('distant trim disappears on reduced settings while the road and larger stru
     const active = geometry.index.array.slice(geometry.drawRange.start)
     return new Set([...active].map(i => geometry.attributes.pigment.getW(i)))
   }
-  const all = new Set([sectionStride + 9, 8, 29])
+  const landscape = new Set([8, 29, 2 * sectionStride + 22])
+  const all = new Set([...landscape, sectionStride + 9])
   assert.deepEqual(materials(true), all) // Capture
-  assert.deepEqual(materials(true), new Set([8, 29]))
+  assert.deepEqual(materials(true), landscape)
   assert.deepEqual(materials(false), all)
-  assert.deepEqual(materials(true), new Set([8, 29]))
+  assert.deepEqual(materials(true), landscape)
   camera.position.z = -250
   assert.deepEqual(materials(true), all)
 })
