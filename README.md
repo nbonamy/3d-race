@@ -100,13 +100,14 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 
 Touch controls appear on small screens and touch devices.
 
-Choose **Graphics quality** in setup or while paused. You can switch mid-lap and your browser remembers the setting.
+Set **Graphics quality** and **Resolution** before starting or while paused. Your browser remembers both settings, including in multiplayer.
 
-- **High** keeps the most detail and a fixed resolution for driving.
+- **High** keeps the most detail.
 - **Medium** lowers the resolution, skips distant small decorations and simplifies faraway rally terrain. It keeps shadows, reflections and motion blur.
 - **Low** also thins undergrowth, simplifies round scenery, freezes moving landmarks and uses fewer rain and spray particles. It keeps the sky, car materials and weather while disabling shadows, ambient occlusion, scene reflections and motion blur.
+- **Auto** adjusts 3D resolution during play. Choose **100%**, **85%**, **70%** or **50%** to lock it relative to the selected quality. The HUD stays sharp. Saved photos always use the full resolution of your quality preset.
 
-On Medium and Low, the game can temporarily lower driving resolution during sustained frame drops. It brings the resolution back gradually when the frame rate stabilizes. The HUD stays sharp and photo mode uses the selected preset's normal resolution. Graphics settings leave the road shape, runoff, collisions and handling unchanged.
+Graphics settings leave the road shape, runoff, collisions and handling unchanged.
 
 ## Checks
 

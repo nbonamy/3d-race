@@ -172,14 +172,7 @@
       <button id="restartLap" hidden aria-keyshortcuts="Shift+R">Full restart (Shift+R)</button>
       <button class="rally-only" id="paceOption" aria-pressed="true" aria-keyshortcuts="N">Pace notes <b>On</b></button>
       <button id="guideOption" aria-pressed="false">Racing line <b>Off</b></button>
-      <div class="graphics-setting">
-        <label for="pauseQuality">Graphics quality</label>
-        <select id="pauseQuality" data-graphics-quality>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
-      </div>
+      <div class="graphics-setting" data-graphics="pause"></div>
       <button id="showRecords" title="Records (B)">Records &amp; ghosts</button>
       <button id="tracks">New game</button>
       <a id="selection" href="/">Game selection</a>
@@ -313,17 +306,7 @@
           <div id="roster" role="status" hidden>
             <b id="myName"></b><span>vs</span><b id="theirName"></b>
           </div>
-          <div class="graphics-setting setup-graphics">
-            <div>
-              <span id="graphicsLabel">Graphics quality</span>
-              <small id="graphicsHint">Low and Medium adapt resolution for smoother play.</small>
-            </div>
-            <select id="setupQuality" data-graphics-quality aria-labelledby="graphicsLabel" aria-describedby="graphicsHint">
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
-          </div>
+          <div class="graphics-setting setup-graphics" data-graphics="setup"></div>
           <button id="start" type="submit">
             <span id="startLabel">Start race</span> <svg viewBox="0 0 30 18"><path d="M1 9h27M20 1l8 8-8 8" /></svg>
           </button>
@@ -358,19 +341,32 @@
         <li><b></b><span></span><time></time></li>
       </ol>
       <button id="continueRace" class="primary">Resume</button>
-      <div class="graphics-setting">
-        <label for="duelQuality">Graphics quality</label>
-        <select id="duelQuality" data-graphics-quality>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
-      </div>
+      <div class="graphics-setting" data-graphics="duel"></div>
       <div class="duelActions">
         <button id="changeEvent">Change event</button>
         <button id="quitRace">Leave room</button>
       </div>
     </dialog>
+    <template id="graphicsOptions">
+      <label>
+        <span><span class="graphics-prefix">Graphics </span>quality</span>
+        <select data-graphics-quality aria-label="Graphics quality">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+      <label>
+        Resolution
+        <select data-resolution>
+          <option value="auto">Auto</option>
+          <option value="1">100%</option>
+          <option value="0.85">85%</option>
+          <option value="0.7">70%</option>
+          <option value="0.5">50%</option>
+        </select>
+      </label>
+    </template>
     <div id="loading">
       <strong
         ><svg viewBox="0 0 42 25" aria-hidden="true"><use href="#stripes" /></svg>Rainline</strong
