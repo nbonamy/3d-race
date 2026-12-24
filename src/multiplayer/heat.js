@@ -6,6 +6,7 @@ export const rate = 120
 const step = 1 / rate
 const batch = 2 * rate
 const validKey = (key) => Number.isInteger(key) && key >= 0 && key <= 8
+const pedal = (key) => Math.floor(key / 3) - 1
 
 function grid(left, open, sunny) {
   const race = new Race(Infinity, open, sunny)
@@ -17,7 +18,7 @@ function grid(left, open, sunny) {
 // Each tick is one of nine possible pedal and steering combinations.
 function advance(race, key) {
   if (race.finished) return
-  const gas = Math.floor(key / 3) - 1
+  const gas = pedal(key)
   // The shared clock includes reaction time. Keep a stationary car on the grid.
   if (!race.started && gas <= 0) {
     race.time += step
@@ -98,6 +99,10 @@ export class Heat {
     this.me = grid(host, open, sunny)
     this.other = grid(!host, open, sunny)
     this.preview = grid(!host, open, sunny)
+  }
+
+  get peerGas() {
+    return this.other.finished ? 0 : pedal(this.peerKey)
   }
 
   step(target, gas, steer) {

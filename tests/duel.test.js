@@ -37,6 +37,26 @@ test('both lanes start together, including reaction time, and face the same way 
   assert.ok(Math.abs(host.me.time - 2) < 1e-8)
 })
 
+test('rival sound follows the last received pedal input even while the car is still accelerating', () => {
+  selectCircuit('monza')
+  const host = new Heat(true, 'tr010', true)
+  const guest = new Heat(false, 'tr010', true)
+  assert.equal(guest.peerGas, 0)
+  host.step(60, 1, -1)
+  guest.step(60, 1, 1)
+  host.accept(guest.inputs())
+  guest.sync(host.snapshot(false))
+  assert.equal(host.peerGas, 1)
+  assert.equal(guest.peerGas, 1)
+  host.step(61, 0, 1)
+  guest.step(61, -1, 0)
+  host.accept(guest.inputs())
+  guest.sync(host.snapshot(false))
+  assert.ok(guest.other.acceleration > 0)
+  assert.equal(guest.peerGas, 0)
+  assert.equal(host.peerGas, -1)
+})
+
 test('the host consumes only valid, contiguous driver inputs once and never drives into the future', () => {
   selectCircuit('brume')
   const host = new Heat(true, false, false)

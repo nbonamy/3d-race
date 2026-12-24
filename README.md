@@ -54,6 +54,8 @@ Open **Records & ghosts** from pause or the finish screen. Select **Race ghost**
 
 Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits. All five cars have separate paths and braking points in dry and wet conditions. The GT 27 and Formula 53 use [calibrated clean laps](docs/lap-calibration.md). The [AMG, Porsche and Toyota](docs/cars.md#guidance-and-validation) predict braking from their own grip, drag and cornering load. The guide never steers or brakes for you during a timed lap.
 
+Each car has its own engine sound, mixed live from original Sound-generated samples. Listen for the brief cut on upshifts and the throttle blip as you brake through the gears. Above 190 km/h under power, the Toyota's front motor keeps climbing in pitch as the V6 shifts.
+
 Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
 
 Try [Formula 53 at Monaco in the sun](http://127.0.0.1:5187/?car=formula&circuit=monaco&weather=sunny). TV Pod is the default camera; press **C** to cycle views. Watch the gear display and shift lights on the steering wheel. At [Monaco](https://www.formula1.com/en/latest/article/the-risk-perspective-how-f1-drivers-engineers-and-strategists-tackle-the-monaco-grand-prix.2GImf5MWJqGNRgUx7ZhNh8), the wings stay in corner mode for the whole lap. At Monza and Col de Brume they flatten on fast straights and return to corner mode when you lift, brake or steer.
@@ -94,6 +96,8 @@ Run `npm test` for handling, timing and vehicle geometry checks. Install Chromiu
 For multiplayer and shared records, run the sibling `3d-games-server` on port 8787. After building, run `npm run multiplayer:test` to race two browser players through a full lap, rematch and connection recovery. Add `-- --stage` for the wet downhill and host recovery. Run `node tests/arcade.js` to exercise the local records API with a test lap.
 
 `npm run grid:test` checks independent brake lights and moving contact shadows for every two-car grid in HDR and basic mode.
+
+`npm run audio:test` checks engine playback, lift-off, muting and rival positioning for all five cars in Chromium. Add `-- --webkit` to run it in Playwright WebKit.
 
 Run `node tools/textures.js` to regenerate the original road, terrain, tunnel and spray textures. Run `node tools/atlas.js` with Playwright Chromium installed to regenerate the foliage and lettering. Run `node tools/facades.js` to regenerate the window and grandstand textures.
 

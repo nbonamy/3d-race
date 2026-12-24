@@ -57,7 +57,6 @@ function roomChanged(next) {
   match = next
   if (!match || match.phase === 'lobby') {
     generation++
-    if (race) audio?.(race, 0, false)
     scene = heat = rival = loadingRound = null
     changeMode('setup')
     loading.remove()
@@ -145,6 +144,7 @@ async function loadCircuit(token, initial = false) {
 }
 async function startRace(config) {
   const token = ++generation
+  if (race) audio?.(race, 0, false)
   picker.close()
   boards.reset()
   mode = 'loading'
@@ -161,6 +161,8 @@ async function startRace(config) {
   updateCourse(weather)
   setupMap()
   const selectedCar = getCar(config.car).id
+  wakeAudio()
+  if (!muted) audio?.prepare(selectedCar)
   if (match) {
     heat = match.prepare()
     race = heat.me
@@ -268,6 +270,7 @@ let azimuth = 0.5,
 function changeMode(next) {
   const wasPhoto = mode === 'photo'
   mode = next
+  if (mode !== 'drive' && race) audio?.(race, 0, false)
   if (wasPhoto !== (mode === 'photo')) resize()
   document.body.classList.toggle('paused', mode === 'pause')
   document.body.classList.toggle('photo', mode === 'photo')
@@ -296,9 +299,28 @@ function photo() {
     changeMode('photo')
   } else changeMode('drive')
 }
+// Unlock playback on a gesture, including for guests whose start arrives over the network.
+function wakeAudio() {
+  if (muted) return
+  try {
+    audio ??= createSound()
+    audio.resume()
+  } catch (error) {
+    // Audio hardware may be unavailable. Let the race start and M retry.
+    muted = true
+    el('sound').setAttribute('aria-pressed', 'false')
+    console.warn('Could not start audio', error)
+  }
+}
+el('multiplayer').addEventListener('click', wakeAudio)
 function sound() {
   muted = !muted
   el('sound').setAttribute('aria-pressed', String(!muted))
+  if (muted) audio?.(race, 0, false)
+  else {
+    wakeAudio()
+    audio?.prepare(race.carId)
+  }
 }
 let guidance = false
 const guideKey = 'rainline:guide'
@@ -339,7 +361,6 @@ function newGame() {
   if (mode === 'photo' || picker.open) return
   const previousMode = mode
   changeMode('pause')
-  audio?.(race, 0, false)
   setup.show(soloSettings(), () => {
     changeMode(previousMode)
     applyQuality()
@@ -407,7 +428,7 @@ const inputs = {
 function press(code) {
   if (mode !== 'drive') return
   keys.add(code)
-  if (!audio && window.AudioContext) audio = createSound()
+  wakeAudio()
 }
 addEventListener('keydown', (e) => {
   if (el('records').open || el('invite').open || el('duelMenu').open) return
@@ -454,7 +475,10 @@ addEventListener('blur', () => {
   if (!match && race?.started && mode === 'drive') changeMode('pause')
 })
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) match?.pause()
+  if (document.hidden) {
+    if (race) audio?.(race, 0, false)
+    match?.pause()
+  }
 })
 addEventListener('pagehide', () => match?.room.leave())
 function bindPhotoControls() {
@@ -608,7 +632,8 @@ function frame(now) {
     document.body.classList.add('finished')
     changeMode('pause')
   }
-  audio?.(race, throttle, mode === 'drive' && !muted, other)
+  const audible = mode === 'drive' && !muted && !document.hidden && !loading.isConnected
+  audio?.(race, throttle, audible, { view, other, otherGas: heat?.peerGas })
   follow(dt)
   if (match && mode === 'drive') raceDisplay(match, race, other, camera, view)
   if (!match) drawGhost(scene, car, race, mode === 'photo' || race.rolling ? null : boards.frames)

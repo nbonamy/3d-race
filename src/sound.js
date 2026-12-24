@@ -1,39 +1,5 @@
 import { shelter } from './track.js'
-import { rpm } from './race.js'
-import { motorEngaged } from './dynamics.js'
-
-// Each cylinder fires once per two crank revolutions. Mix the firing
-// frequency with the off-beat V8 pulses or the sixes' higher harmonics.
-export function engineNote(race, throttle) {
-  const revs = rpm(race.speed, race.carId, throttle)
-  const setup = race.spec.performance
-  if (!setup) {
-    const hz = revs / (race.open ? 49 : 60)
-    return { frequencies: [hz, hz * 2.01, hz * 3, hz * 6.03], gains: [0.36, 0.18, 0.17, 0.045], cutoff: 990 }
-  }
-  const fire = (revs * setup.cylinders) / 120
-  if (setup.cylinders === 8) {
-    return {
-      frequencies: [fire * 0.375, fire * 0.625, fire, fire * 2],
-      gains: [0.225, 0.17, 0.31, 0.038],
-      cutoff: 690 + revs * 0.067,
-    }
-  }
-  if (setup.hybrid) {
-    // The front motor has a fixed reduction and never follows a V6 shift.
-    const motor = motorEngaged(race.spec, race.speed) && throttle > 0
-    return {
-      frequencies: [fire / 2, fire, fire * 2, Math.abs(race.speed) * 21],
-      gains: [0.186, 0.335, 0.078, motor ? 0.026 : 0],
-      cutoff: 620 + revs * 0.11,
-    }
-  }
-  return {
-    frequencies: [fire / 2, fire, fire * 2, fire * 3],
-    gains: [0.18, 0.35, 0.13, 0.041],
-    cutoff: 720 + revs * 0.16,
-  }
-}
+import { createMotor } from './engine-sound.js'
 
 // Sixteen ridges in ten metres. Replaying a short physical knock per
 // ridge keeps the rhythm continuous even when frames arrive unevenly.
@@ -67,75 +33,88 @@ export function createKerbSound(ctx, output) {
   }
 }
 
-// Cross-fade firing harmonics, intake growl and filtered tyre noise.
-export function createSound() {
-  const ctx = new AudioContext()
+async function loadBank(ctx, id) {
+  const response = await fetch(new URL(`./audio/${id}.flac`, import.meta.url))
+  if (!response.ok) throw new Error(`Engine audio unavailable (${response.status})`)
+  return ctx.decodeAudioData(await response.arrayBuffer())
+}
+
+export function createSound(ctx = new AudioContext()) {
   const master = ctx.createGain(),
-    tone = ctx.createBiquadFilter()
+    engines = ctx.createGain(),
+    tyres = ctx.createGain()
   master.gain.value = 0
   master.connect(ctx.destination)
-  tone.connect(master)
+  tyres.gain.value = 0.6
+  tyres.connect(master)
+  engines.connect(master)
   const delay = ctx.createDelay(),
     echo = ctx.createGain()
   delay.delayTime.value = 0.089
   echo.gain.value = 0
-  tone.connect(delay).connect(echo).connect(master)
+  engines.connect(delay).connect(echo).connect(master)
   echo.connect(delay)
-  const voices = ['triangle', 'sawtooth', 'triangle', 'sine'].map((type) => {
-    const source = ctx.createOscillator(),
-      amp = ctx.createGain()
-    source.type = type
-    source.connect(amp).connect(tone)
-    amp.gain.value = 0
-    source.start()
-    return { source, amp }
-  })
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
   const data = buffer.getChannelData(0)
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   const road = ctx.createBufferSource(),
     filter = ctx.createBiquadFilter(),
     hiss = ctx.createGain()
+  hiss.gain.value = 0
   road.buffer = buffer
   road.loop = true
-  road.connect(filter).connect(hiss).connect(master)
+  road.connect(filter).connect(hiss).connect(tyres)
   road.start()
-  const kerbs = createKerbSound(ctx, master)
-  let rival
-  return (race, gas, enabled, other) => {
+  const kerbs = createKerbSound(ctx, tyres)
+
+  const banks = new Map()
+  let selected, bank, driver, rival, playing = false
+  function release() {
+    driver?.stop()
+    rival?.stop()
+    driver = rival = null
+  }
+
+  async function prepare(id) {
+    if (selected !== id) {
+      selected = id
+      release()
+      bank = null
+    }
+    if (!banks.has(id)) banks.set(id, loadBank(ctx, id))
+    try {
+      const decoded = await banks.get(id)
+      // A late download must never replace a newer car selection.
+      if (selected === id) bank = decoded
+    } catch (error) {
+      banks.delete(id)
+      console.warn('Could not load engine audio for', id, error)
+    }
+  }
+
+  function update(race, gas, enabled, { view, other, otherGas = 0 } = {}) {
+    const active = enabled && !!(race.started || race.rolling || other?.started)
+    if (active !== playing) {
+      playing = active
+      master.gain.setTargetAtTime(active ? 0.45 : 0, ctx.currentTime, active ? 0.045 : 0.014)
+      if (!active) release()
+    }
+    if (!active) return
+    if (bank && selected === race.carId) {
+      driver ??= createMotor(ctx, engines, selected, bank)
+      driver.update(race, gas, view)
+      if (other) {
+        // Both players race the same car. Share samples, not playback state.
+        rival ??= createMotor(ctx, engines, selected, bank, true)
+        rival.update(other, otherGas, view, race)
+      } else if (rival) {
+        rival.stop()
+        rival = null
+      }
+    }
     const set = (p, v) => p.setTargetAtTime(v, ctx.currentTime, 0.045)
     const cover = shelter(race.s)
     set(echo.gain, cover * 0.39)
-    set(master.gain, enabled && (race.started || race.rolling || other?.started) ? 0.27 : 0)
-    const { frequencies, gains, cutoff } = engineNote(race, gas)
-    set(tone.frequency, gas > 0 ? cutoff : 360)
-    for (const [i, { source, amp }] of voices.entries()) {
-      set(source.frequency, frequencies[i])
-      set(amp.gain, gains[i])
-    }
-    if (other && !rival) {
-      const motor = ctx.createOscillator(),
-        gain = ctx.createGain(),
-        pan = ctx.createStereoPanner()
-      motor.type = 'sawtooth'
-      gain.gain.value = 0
-      motor.connect(gain).connect(pan).connect(tone)
-      motor.start()
-      rival = { motor, gain, pan }
-    }
-    if (rival) {
-      if (other) {
-        const side = other.offset - race.offset,
-          gap = other.s - race.s
-        const distance = Math.hypot(gap, side, 2)
-        const closing = ((race.speed - other.speed) * gap) / distance
-        const cylinders = other.spec.performance?.cylinders
-        const pitch = rpm(other.speed, other.carId) * (cylinders ? cylinders / 120 : 1 / (other.open ? 46 : 57))
-        set(rival.motor.frequency, pitch * (1 + closing / 343))
-        set(rival.pan.pan, side / distance)
-        set(rival.gain.gain, 0.19 / (1 + (distance / 12) ** 2))
-      } else set(rival.gain.gain, 0)
-    }
     const speed = Math.abs(race.speed)
     kerbs(speed, race.ride.kerbs)
     set(filter.frequency, 900 + speed * 24)
@@ -146,4 +125,9 @@ export function createSound() {
         race.impact * 0.63,
     )
   }
+  update.prepare = prepare
+  update.resume = () => {
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {})
+  }
+  return update
 }
