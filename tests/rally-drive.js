@@ -108,6 +108,14 @@ try {
     assert.match(await page.getAttribute('#view', 'title'), /Chase/)
     assert.equal(await page.getAttribute('body', 'data-track'), stage.id)
     assert.equal(await page.getAttribute('body', 'data-weather'), weather)
+    // The stage countdown holds the car still, but the driver controls the revs.
+    const revs = () => page.evaluate(() => [...document.querySelectorAll('#ticks path')].filter(t => t.style.opacity === '1').length)
+    const idle = await revs()
+    await page.evaluate(() => window.drive([1, 0]))
+    assert.ok(await revs() > idle)
+    assert.equal(await page.textContent('#speed'), '0')
+    await page.evaluate(() => window.drive([0, 0]))
+    assert.equal(await revs(), idle)
     await page.keyboard.press('m')
     await tick(64)
     await page.evaluate(() => {

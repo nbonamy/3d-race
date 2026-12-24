@@ -775,7 +775,8 @@ function frame(now) {
     }
   }
   const brakeIn = guide.update(scene.model, race, guidance && !race.finished && mode !== 'photo' && race.speed >= 0)
-  const throttle = runout ? 0 : race.rolling ? Number(!race.braking) : gas
+  // Standing starts hold the car still but leave the revs to the driver.
+  const throttle = runout ? 0 : race.rolling && !circuit.gravel ? Number(!race.braking) : gas
   if (mode === 'drive') hud(race, brakeIn, match ? null : boards.frames, other, match ? null : trial.timing.view(race), throttle, driver)
   if (!match) {
     const disabled = !race.started || race.finished

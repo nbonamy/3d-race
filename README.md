@@ -66,7 +66,7 @@ Open **Records & ghosts** from pause or the finish screen. Select **Race ghost**
 
 Press **L** or select **Racing line** in the pause menu to see the suggested path. Green arrows turn amber as you approach a braking zone. Brake at the red bars. The countdown above the speedometer adapts to your speed, car and grip. Your browser remembers the setting across circuits. Each car has its own path and weather-specific braking predictions. The GT 27 and Formula 53 use [calibrated clean laps](docs/lap-calibration.md). The [AMG, Porsche and TR010](docs/cars.md#guidance-and-validation) predict braking from their own grip, drag and cornering load. The Yaris guide also accounts for gravel grip and for time spent airborne. The guide never steers or brakes for you during a timed run.
 
-The five circuit cars use separate sets of Sound-generated engine samples. The Yaris retains its four-cylinder engine model on every surface. Listen for the brief cut on upshifts and the throttle blip as you brake through the gears. Above 190 km/h under power, the TR010’s front motor keeps climbing in pitch as the V6 shifts.
+Each car has its own set of engine samples generated with Sound. Listen for the Yaris Rally1’s turbo flutter as you lift off, the brief cut on upshifts and the throttle blip as you brake through the gears. Above 190 km/h under power, the TR010’s front motor keeps climbing in pitch as the V6 shifts.
 
 Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
 

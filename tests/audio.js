@@ -22,6 +22,8 @@ try {
     const report = await page.evaluate(async (id) => {
       const { createSound } = await import('/src/sound.js')
       const { Race, gear } = await import('/src/race.js')
+      const { selectCircuit } = await import('/src/track.js')
+      selectCircuit(id === 'yaris' ? 'ruuhimaki' : 'monza')
       const rate = 44100
       const ctx = new OfflineAudioContext(2, 3 * rate, rate)
       const player = new Race(Infinity, id, true)
@@ -77,7 +79,7 @@ try {
     assert.ok(idle > 0.01 && power > idle * 1.4 && lift > 0.01 && lift < power, details)
     assert.ok(muted < 0.00001 && peak < 0.95, details)
     assert.ok(duel[1] > duel[0] * 1.2 && Math.abs(solo[0] - solo[1]) < 0.0001, details)
-    assert.deepEqual(requests.splice(0), id === 'yaris' ? [] : [`/src/audio/${id}.flac`])
+    assert.deepEqual(requests.splice(0), [`/src/audio/${id}.flac`])
     console.log(id, 'passed, peak', (20 * Math.log10(peak)).toFixed(1), 'dBFS')
   }
 } finally {

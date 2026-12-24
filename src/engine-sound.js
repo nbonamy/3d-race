@@ -1,7 +1,7 @@
 import { clamp, gear, rpm } from './race.js'
 import { motorEngaged } from './dynamics.js'
 
-// Each mono bank has four loaded loops, an overrun loop and (on the Toyota)
+// Each mono bank has four loaded loops, an overrun loop and (on the TR010)
 // a front motor. Roots are reference firing frequencies in Hz, cut is in seconds.
 export const engines = {
   gt:       { roots: [55, 135, 235, 375, 270], cut: 0.091 },
@@ -9,6 +9,7 @@ export const engines = {
   'amg-gt3': { roots: [1450 / 15, 200, 340, 440, 354], cut: 0.067 },
   'gt3-rs': { roots: [47.5, 132.5, 245, 400, 335], cut: 0.047 },
   tr010:    { roots: [102.5, 185, 290, 395, 287.5, 974], cut: 0.055 },
+  yaris:    { roots: [1700 / 30, 110, 160, 7100 / 30, 180], cut: 0.072 },
 }
 const smooth = (x) => x * x * (3 - 2 * x)
 

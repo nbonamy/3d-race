@@ -7,6 +7,7 @@ import { downforce } from '../src/dynamics.js'
 import { steeringAt } from '../src/steering-input.js'
 import { film } from '../src/tyres.js'
 import { engineNote, engines } from '../src/engine-sound.js'
+import { garage } from '../src/vehicles.js'
 
 // Run the actual game step on one level, unbanked tangent. No grade,
 // kerbs, run-up or drag-strip rollout in the measured interval.
@@ -257,7 +258,7 @@ test('RS rear wing changes angle under load, then becomes an airbrake', () => {
 })
 
 test('engine pitch follows firing rate, launch revs and upshifts', () => {
-  for (const id of ['amg-gt3', 'gt3-rs', 'tr010']) {
+  for (const [id, firings] of [['amg-gt3', 4], ['gt3-rs', 3], ['tr010', 3], ['yaris', 2]]) {
     const race = new Race(Infinity, id, true)
     const setup = race.spec.performance
     const dominant = (gas) => {
@@ -265,7 +266,6 @@ test('engine pitch follows firing rate, launch revs and upshifts', () => {
       const i = gains.indexOf(Math.max(...gains))
       return rates[i] * engines[id].roots[i]
     }
-    const firings = id === 'amg-gt3' ? 4 : 3
     near(dominant(0), setup.idle * firings / 60, 0.01)
     near(dominant(1), setup.launch * firings / 60, 0.01)
     race.speed = setup.shifts[1] * 0.98
@@ -290,7 +290,7 @@ test('front motor whine follows road speed across a Toyota upshift and fades on 
 })
 
 test('engine loops track the tachometer, blend through the gears and change timbre on lift', () => {
-  for (const id of ['gt', 'formula', 'amg-gt3', 'gt3-rs', 'tr010']) {
+  for (const { id, performance } of garage) {
     const race = new Race(Infinity, id, true)
     const { roots } = engines[id]
     for (let speed = -9; speed <= topSpeed(id); speed += 0.1) {
@@ -303,7 +303,7 @@ test('engine loops track the tachometer, blend through the gears and change timb
       assert.ok(gains.every((g) => Number.isFinite(g) && g >= 0))
       assert.ok(gains[4] === 0)
       assert.ok(Math.hypot(...gains) > 0.2 && Math.hypot(...gains) < 1.2)
-      const target = rpm(speed, id, gas) * (id === 'amg-gt3' ? 4 : 3) / 60
+      const target = rpm(speed, id, gas) * (performance?.cylinders ?? 6) / 120
       for (let i = 0; i < 4; i++) if (gains[i] > 0.05) near(roots[i] * rates[i], target, 0.01)
     }
     race.speed = 48

@@ -1,4 +1,3 @@
-import { rpm } from './race.js'
 import { circuit, shelter } from './track.js'
 import { createMotor } from './engine-sound.js'
 
@@ -71,65 +70,6 @@ function gravelAudio(ctx, output) {
   }
 }
 
-// The Rally1 uses its existing four-cylinder model instead of a sample bank.
-function rallyMotor(ctx, output) {
-  const tone = ctx.createBiquadFilter()
-  tone.connect(output)
-  const voices = ['triangle', 'sawtooth', 'triangle', 'sine'].map((type) => {
-    const source = ctx.createOscillator(),
-      amp = ctx.createGain()
-    source.type = type
-    source.connect(amp).connect(tone)
-    amp.gain.value = 0
-    source.start()
-    return { source, amp }
-  })
-  let rival
-  function update(race, gas, other, otherGas) {
-    const set = (p, v) => p.setTargetAtTime(v, ctx.currentTime, 0.045)
-    const revs = rpm(race.speed, race.carId, gas)
-    const fire = (revs * race.spec.performance.cylinders) / 120
-    const frequencies = [fire / 2, fire, fire * 2.013, fire * 4]
-    const gains = [.261, .397, .116, gas > 0 ? .074 : .035]
-    // Match the loaded and coasting levels of the sampled cars.
-    const power = race.speed < -0.05 ? gas < 0 : gas > 0
-    const level = (0.66 + 0.34 * revs / race.spec.redline) * (power ? 1 : 0.7)
-    set(tone.frequency, power ? 710 + revs * .205 : 360)
-    for (const [i, { source, amp }] of voices.entries()) {
-      set(source.frequency, frequencies[i])
-      set(amp.gain, gains[i] * level)
-    }
-    if (other && !rival) {
-      const motor = ctx.createOscillator(),
-        gain = ctx.createGain(),
-        pan = ctx.createStereoPanner()
-      motor.type = 'sawtooth'
-      gain.gain.value = 0
-      motor.connect(gain).connect(pan).connect(tone)
-      motor.start()
-      rival = { motor, gain, pan }
-    }
-    if (rival) {
-      if (other) {
-        const side = other.offset - race.offset,
-          gap = other.s - race.s
-        const distance = Math.hypot(gap, side, 2)
-        const closing = ((race.speed - other.speed) * gap) / distance
-        const cylinders = other.spec.performance.cylinders
-        const pitch = rpm(other.speed, other.carId, otherGas) * cylinders / 120
-        set(rival.motor.frequency, pitch * (1 + closing / 343))
-        set(rival.pan.pan, side / distance)
-        set(rival.gain.gain, (otherGas > 0 ? 0.36 : 0.24) / (1 + (distance / 12) ** 2))
-      } else set(rival.gain.gain, 0)
-    }
-  }
-  function stop() {
-    for (const { source } of voices) source.stop(ctx.currentTime + 0.06)
-    rival?.motor.stop(ctx.currentTime + 0.06)
-  }
-  return { update, stop }
-}
-
 async function loadBank(ctx, id) {
   const response = await fetch(new URL(`./audio/${id}.flac`, import.meta.url))
   if (!response.ok) throw new Error(`Engine audio unavailable (${response.status})`)
@@ -178,7 +118,6 @@ export function createSound(ctx = new AudioContext()) {
       release()
       bank = null
     }
-    if (id === 'yaris') return
     if (!banks.has(id)) banks.set(id, loadBank(ctx, id))
     try {
       const decoded = await banks.get(id)
@@ -194,14 +133,11 @@ export function createSound(ctx = new AudioContext()) {
     const active = enabled && !!(race.started || race.rolling || other?.started)
     if (active !== playing) {
       playing = active
-      master.gain.setTargetAtTime(active ? (race.spec.rally ? 0.27 : 0.45) : 0, ctx.currentTime, active ? 0.045 : 0.014)
+      master.gain.setTargetAtTime(active ? 0.45 : 0, ctx.currentTime, active ? 0.045 : 0.014)
       if (!active) release()
     }
     if (!active) return
-    if (race.carId === 'yaris' && selected === race.carId) {
-      driver ??= rallyMotor(ctx, engines)
-      driver.update(race, gas, other, otherGas)
-    } else if (bank && selected === race.carId) {
+    if (bank && selected === race.carId) {
       driver ??= createMotor(ctx, engines, selected, bank)
       driver.update(race, gas, view)
       if (other) {

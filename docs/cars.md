@@ -43,7 +43,7 @@ The keyboard setup favours tighter turns. It lets the RS sustain loads closer to
 
 Race mass and power vary with Balance of Performance. [FIA WEC's 2026 Le Mans practice speed traps](https://fiawec.alkamelsystems.com/Results/15_2026/03_LE%20MANS/657_FIA%20WEC/202606111445_Free%20Practice%203/14_BestTopSpeed_Free%20Practice%203.PDF#page=1) recorded 292.3 km/h for the number 62 Mercedes and 344.1 and 348.5 km/h for the two Toyotas. Those figures provide a reference for straight-line pace. Race gearing, intermediate torque values, aerodynamic drag, wet grip and suspension response are game estimates.
 
-The in-game models are built from original geometry. Engine notes are synthesised from revs and firing harmonics. The racing line uses each car's footprint and available traction to position apexes and predict braking distances. Rain changes grip across the width of the road.
+The in-game models are built from original geometry. Each car blends its own engine samples according to revs and throttle position. The racing line uses each car's footprint and available traction to position apexes and predict braking distances. Rain changes grip across the width of the road.
 
 ## Braking and steering
 
