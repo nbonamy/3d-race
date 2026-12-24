@@ -185,11 +185,14 @@ function fence(b, s, side, rect) {
 }
 
 function arch(b, s, exit) {
+  const post = barrier(s, 1) + 0.13
+  const width = 2 * post + 0.69
+  const height = (width - 0.07) * start[3] / start[2]
   place(b, s, 0, () => {
-    b.box(0, 4.79, 0, 8.35, 1.05, 0.72, navy)
-    print(b, exit ? finish : start, 0, 4.79, 0.397, 8.28, 0.97)
+    b.box(0, 4.79, 0, width, height + 0.08, 0.72, navy)
+    print(b, exit ? finish : start, 0, 4.79, 0.397, width - 0.07, height)
     for (const side of sides) {
-      const x = side * 3.83
+      const x = side * post
       b.box(x, 2, 0, 0.68, 4.85, 0.69, navy)
       b.box(x, 3.98, 0, 0.69, 0.07, 0.7, red)
       b.box(x, 1.16, 0, 0.69, 0.08, 0.7, white)
@@ -246,9 +249,8 @@ function flag(b, map, s, side, french) {
 // vertices on the switchbacks, where road height changes quickly.
 function spectators(b, map) {
   const ground = (s, x) => {
-    const side = Math.sign(x)
-    const p = bankPoint(map, s, side)
-    return p.lerp(point(s, side * 4.42, p.y - at(s).y), Math.abs(x) - 4.5)
+    const p = bankPoint(map, s, Math.sign(x))
+    return p.lerp(point(s, x, p.y - at(s).y), 0.35)
   }
   for (const [s, side, n] of [
     [1, -1, 12],
@@ -274,7 +276,7 @@ function spectators(b, map) {
     [14782, -1, 20],
     [14800, 1, 7],
   ])
-    b.section(1, () => fans({ b, ground }, s, side * 4.5, n))
+    b.section(1, () => fans({ b, ground }, s, side * (map.rimWidth - 0.6), n))
 }
 
 export function event(b, map) {

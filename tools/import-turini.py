@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = Path(sys.argv[1])
 CACHE.mkdir(exist_ok=True, parents=True)
 LENGTH = 14800
+RIM_WIDTH = 6.2  # Centreline to the seam behind the wall, in metres
 START, END, STEP = -48, LENGTH + 116, 4
 ORIGIN = np.array([1047000, 6331000])
 OSM_URL = 'https://api.openstreetmap.org/api/0.6/map?bbox=7.319,43.972,7.408,44.013'
@@ -153,7 +154,7 @@ def terrain(road):
     vec = np.gradient(xy, axis=0)[s]
     center = xy[s] + vec * (stations - s)[:, None]
     right = np.c_[-vec[:, 1], vec[:, 0]] / np.linalg.norm(vec, axis=1)[:, None]
-    offset = right * 4.7
+    offset = right * RIM_WIDTH
     rim = np.vstack((center - offset, (center + offset)[::-1]))
     polygon = shapely.Polygon(rim)
     assert polygon.is_valid
@@ -215,6 +216,7 @@ def terrain(road):
     print('Terrain vertices', len(vertices), 'faces', len(triangles), 'max height', round(height.max()))
     return {
         'rim': len(center),
+        'rimWidth': RIM_WIDTH,
         'vertices': np.rint(packed * 10).astype(int).ravel().tolist(),
         'triangles': triangles[:, ::-1].ravel().tolist(),
     }
@@ -235,7 +237,7 @@ def village(houses, road):
             continue
         v, w = np.diff(np.array(box.exterior.coords)[:3], axis=0)
         width, depth = np.linalg.norm(v), np.linalg.norm(w)
-        if max(width, depth) > 50 or tree.query([x, z])[0] < np.hypot(width, depth) * 0.5 + 5.2:
+        if max(width, depth) > 50 or tree.query([x, z])[0] < np.hypot(width, depth) * 0.5 + RIM_WIDTH + 0.5:
             continue
         result.append(
             [

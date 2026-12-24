@@ -207,7 +207,7 @@ function rocks(b, map) {
   for (const [i, s] of circuit.tunnels[0].entries()) {
     const out = i ? 1 : -1
     for (let n = 0; n < 42; n++) {
-      const x = b.random() * 12 - 6
+      const x = (2 * b.random() - 1) * (map.rimWidth + 1.3)
       const y = 6.8 + (n % 6) * 1.76
       if (y > Math.max(7, edge(map, s, Math.sign(x)).h)) continue
       limestone(
@@ -221,14 +221,15 @@ function rocks(b, map) {
     }
     for (const side of sides) {
       for (let k = 0; k < 8; k++) {
-        limestone(s, side * (5 + 0.34 * b.random()), 1.69 + k * 1.18, 1.21, 0.91, 1.33 + b.random() * 0.86)
+        const x = side * (map.rimWidth + 0.3 + 0.34 * b.random())
+        limestone(s, x, 1.69 + k * 1.18, 1.21, 0.91, 1.33 + b.random() * 0.86)
       }
     }
     // Buttresses fan out into the gorge. Spread their seams across the
     // junction between the stone arch and the natural face of the ridge.
     for (let k = 0; k < 17; k++) {
       for (let j = 0; j < 4; j++) {
-        const x = 6 + j * 2.35
+        const x = map.rimWidth + 1.3 + j * 2.35
         const y = k * 2.12 - 3.1
         const depth = 1.65 + j * 0.36 + noise(x, y) * 1.5
         limestone(s - out * (k * 0.33 + j * 0.77), x, y, 1.96 + b.random(), 1.42 + b.random(), depth)
@@ -242,12 +243,12 @@ function rocks(b, map) {
     [10700, 11450],
   ]) {
     for (let s = a; s < end; s += 2.6 + 4 * b.random()) {
-      const { top, h } = edge(map, s, -1)
+      const { top, h, x } = edge(map, s, -1)
       if (h < top + 1.7) continue
       for (let y = top + 1.32; y < h; y += 1.3 + 2 * b.random())
         limestone(
           s,
-          -5.27 - 0.13 * b.random(),
+          x - 2.12 - 0.13 * b.random(),
           y,
           1.38 + b.random() * 0.34,
           1.23 + b.random(),
@@ -261,9 +262,10 @@ function rocks(b, map) {
 // Recess the vaulted lining behind a pale cut-stone portal at each end.
 function tunnel(b, map) {
   const [a, z] = circuit.tunnels[0]
-  const span = 3.4
+  const span = edge(map, a, 1).x
+  // The vault widens with the road. Keep its crown below the lintel.
   const band = (s, u, r = span) =>
-    point(s, -r * Math.cos(Math.PI * u), 2.4 + r * 0.82 * Math.sin(Math.PI * u))
+    point(s, -r * Math.cos(Math.PI * u), 2.4 + (2.8 + (r - span) * 0.82) * Math.sin(Math.PI * u))
   b.patch(18, z - a, (u, v) => band(a + (z - a) * v, u).toArray(), [0.24, 0.23, 0.22, 23])
   b.patch(
     5,
@@ -288,7 +290,7 @@ function tunnel(b, map) {
         const rise = p.y - at(s).y
         const shelf = 0.97 + 1.73 * noise(u * 15, rise * 2.7) + 0.62 * noise(u * 61, rise * 15)
         const reach = direction * smooth((rise - 5.8) / 4) * shelf
-        return p.lerp(point(s + reach, (2 * u - 1) * 4.7, rise), Math.min(1, 7 * v * (1 - v))).toArray()
+        return p.lerp(point(s + reach, (2 * u - 1) * map.rimWidth, rise), Math.min(1, 7 * v * (1 - v))).toArray()
       },
       bedrock,
     )
@@ -310,7 +312,7 @@ function tunnel(b, map) {
           base
             .clone()
             .lerp(outer, u)
-            .lerp(point(s, side * 4.7, 0), v)
+            .lerp(point(s, side * map.rimWidth, 0), v)
             .toArray(),
         bedrock,
       )
@@ -340,11 +342,11 @@ function tunnel(b, map) {
       return [p, x, p.y - at(s).y, k ? 0.93 : 0.61]
     })
     const lintel = point(s + direction * 0.24, 0, 6.05)
-    b.box(lintel.x, lintel.y, lintel.z, 8.05, 0.26, 0.68, [0.4, 0.37, 0.31, 8], 0, [0, -at(s).yaw, 0])
+    b.box(lintel.x, lintel.y, lintel.z, span * 2 + 1.25, 0.26, 0.68, [0.4, 0.37, 0.31, 8], 0, [0, -at(s).yaw, 0])
   }
   for (let i = a + 4; i < z; i += 8) {
     for (const side of sides) {
-      const p = point(i, side * 3.35, 0.76)
+      const p = point(i, side * (span - 0.05), 0.76)
       b.box(p.x, p.y, p.z, 0.12, 0.19, 0.09, [1.1, 0.64, 0.19, 5], 0, [0, -at(i).yaw, 0])
     }
   }
@@ -377,7 +379,7 @@ export function roadFurniture(b, map) {
       const s = 1944 + v * 44
       return point(
         s,
-        (u * 2 - 1) * 4.7,
+        (u * 2 - 1) * map.rimWidth,
         -15.1 + 14 * Math.sqrt(Math.max(0, 1 - ((s - 1966) / 19) ** 2)),
       ).toArray()
     },

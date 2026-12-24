@@ -13,6 +13,9 @@ function road() {
   return path
 }
 
+// Preserve the variation along the road and give both lanes another
+// 1.12 m of tarmac. The walls follow this same profile.
+const extra = 1.12
 const widths = [
   [0, 3.2],
   [62, 2.8],
@@ -40,7 +43,7 @@ const widths = [
   [13990, 2.88],
   [14690, 3],
   [length, 3.2],
-]
+].map(([s, width]) => [s, width + extra])
 const stops = [0]
 for (const [s, , , detail] of layout.notes) {
   if (detail !== 'Hairpin') continue
@@ -50,7 +53,8 @@ for (const [s, , , detail] of layout.notes) {
   const [a, u] = widths[i - 1],
     [b, v] = widths[i]
   const shoulder = (d) => [d, u + ((v - u) * (d - a)) / (b - a)]
-  widths.splice(i, 0, shoulder(apex - 55), [apex - 8, 3.39], [apex + 8, 3.39], shoulder(apex + 47))
+  // Open the road under braking and keep it open until the car unwinds.
+  widths.splice(i, 0, shoulder(apex - 70), [apex - 16, 4.7], [apex + 16, 4.7], shoulder(apex + 62))
 }
 
 export default {
@@ -73,8 +77,10 @@ export default {
   length,
   stops,
   widths,
-  halfWidth: 3.2,
-  rail: 3.82,
+  halfWidth: widths[0][1],
+  rail: widths[0][1] + 0.62,
+  // Keep the guide off the walls so a late turn-in still has an exit.
+  lineReserve: 0.85,
   pavedVerge: true,
   roadColumns: 6,
 }

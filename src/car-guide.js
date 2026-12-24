@@ -1,10 +1,11 @@
-import { at, angle, isRally, bankForces, circuit, halfWidthAt, length, point } from './track.js'
+import { at, angle, isRally, bankForces, circuit, length, point } from './track.js'
+import { racingHalfWidth } from './pavement.js'
 import { carGrip, carBrakes, carThrust, carResistance, cornerDrag, rsWing } from './dynamics.js'
 import { film, brakingTurnShare } from './tyres.js'
 
 export function racingPath(car, baseline, wrap) {
   const edge = Float32Array.from(baseline, (_, i) =>
-    Math.max(0, (halfWidthAt(i) - car.width / 2 - 0.86) * car.performance.lineWidth))
+    Math.max(0, (racingHalfWidth(i) - car.width / 2 - 0.86) * car.performance.lineWidth))
   const path = Float32Array.from(baseline, (x, i) => Math.max(-edge[i], Math.min(edge[i], x)))
   // Minimise changes of curvature along the usable tarmac. The stencil
   // averages the two neighbouring second derivatives, first over an entire

@@ -34,12 +34,15 @@ const stations = [
   [circuits[0].length, 0],
 ]
 const wrap = (s) => ((s % length) + length) % length
+export function racingHalfWidth(s) {
+  return halfWidthAt(s) - (circuit.lineReserve ?? 0)
+}
 export function racingLine(s) {
   const pos = circuit.stage ? Math.max(0, Math.min(length - 1, s)) : wrap(s)
   const line = circuit.id === 'brume' ? stations : circuit.line
   if (!line || pos < line[0][0] || pos >= line.at(-1)[0]) {
     const bend = (d) => Math.tanh(48 * at(pos + d).curve)
-    return (bend(0) - 0.69 * bend(27) - 0.31 * bend(-29)) * halfWidthAt(s) * 0.42
+    return (bend(0) - 0.69 * bend(27) - 0.31 * bend(-29)) * racingHalfWidth(s) * 0.42
   }
   const i = line.findIndex(([end]) => end > pos)
   const [a, x] = line[i - 1],
