@@ -1,8 +1,10 @@
+import { halo } from './halo.js'
+import { wingMirror } from './onboard.js'
 import { bell, mix, section } from '../bodywork.js'
 import { frontSuspension, rearSuspension } from '../formula.js'
 import { decal, white, yellow } from '../livery.js'
 
-const blue = [.004, .076, .423, 27], pink = [.922, .119, .412, 27]
+const blue = [.008, .106, .476, 19], pink = [.957, .32, .553, 27]
 const navy = [.004, .009, .042, 27], carbon = [1, 1, 1, 16], mesh = [1, 1, 1, 17]
 const black = [.003, .004, .007, 8], rubber = [.012, .015, .02, 8]
 const alloy = [.443, .509, .597, 24], steel = [.112, .128, .159, 24]
@@ -55,8 +57,13 @@ function nose(b, paint, contrast, number) {
   label('eni', .102, .066, -2.237, navy)
   label('MSC', .122, .078, -2.095, navy)
   label('BWT', .172, .107, -1.834, navy)
-  label(number, .202, .291, -1.219, navy)
-  label('ALPINE', .229, .039, -.779, navy)
+  label(number, .187, .229, -1.479, navy)
+  // Pair of upright marks, one either side of the centre pylon.
+  for (const side of sides) decal(b, 'BWT',(u,v) => {
+    const z = -.647 - (v-.5)*.088 + .028*(u-.5)*side
+    const x = (side*.11 + (u-.5)*.111) / section(tub,z)[1]
+    return cell(Math.asin(pow(x,1/.605)), z, .011)
+  }, [.011,.026,.097,8])
   for (const z of [-2.018, -1.647, -.907])
     b.tube(path(22, u => cell((u - .5) * 2.82, z - .026 * Math.sin(pi * u), .007)), .0017, black)
   for (const [z, h] of [[-1.026, .099], [-.948, .125], [-.826, .087]]) {
@@ -65,7 +72,7 @@ function nose(b, paint, contrast, number) {
     b.rod([0, y + h, z + .01], [0, y + h, z - .035], .003, steel, .002, 6)
   }
   b.patch(44, 58, (u, v) => cell(.923 + (2 * pi - 1.846) * u, mix(-.481, 1.81, v)), carbon)
-  b.round(0, .419, -.018, .53, .392, 1.278, .08, black, null, 1)
+  b.round(0, .419, -.018, .53, .316, 1.278, .08, black, null, 1)
   panel(b, u => cell((u - .5) * 1.93, -.481), u => [(u - .5) * .449, .511, -.463], black)
   b.patch(24, 26, (u, v) => cell((u - .5) * 2.071, mix(.288, 1.784, v)), carbon)
   for (const s of sides) {
@@ -185,15 +192,8 @@ function engineCover(b, s, paint, contrast) {
 function cockpit(b, paint, contrast, alternate) {
   // Halo, wind deflector, instrument column and mirror stays. Leave the
   // steering gear and articulated arms open to the on-board camera.
-  const arch = [
-    [-.285, .736, .314], [-.321, .88, -.112], [-.239, .942, -.32],
-    [0, .968, -.429], [.239, .942, -.32], [.321, .88, -.112], [.285, .736, .314],
-  ]
-  b.tube(arch, .032, contrast, false, 64)
-  b.tube(arch.map(([x, y, z]) => [x, y - .03, z]), .005, navy, false, 64)
-  b.rod([0, .691, -.538], [0, .969, -.427], .021, contrast, .015)
+  halo(b, true, alternate)
   b.round(0, .704, -.534, .088, .038, .105, .017, contrast, null, 1)
-  b.rod([0, .624, -.569], [0, .817, -.356], .031, steel)
   const screen = (u, v) => {
     const a = pi * (u - .5)
     return [.267 * Math.sin(a), .644 + .091 * v, -.429 - .132 * Math.cos(a) + .03 * v]
@@ -202,25 +202,9 @@ function cockpit(b, paint, contrast, alternate) {
   b.tube(path(28, u => screen(u, 1)), .003, navy)
   b.oval(0, .651, .134, .252, .142, .243, rubber)
   b.round(0, .739, .299, .453, .196, .154, .071, navy, null, 1)
-  const helmet = alternate ? yellow : [.016, .598, .912, 27]
-  b.oval(0, .864, .11, .16, .177, .167, helmet, null, 36)
-  b.oval(0, .885, .044, .167, .084, .156, navy, null, 32)
-  b.oval(0, .881, .02, .158, .063, .147, [.029, .077, .113, 24], null, 32)
   for (const s of sides) {
-    for (const [t, w, mat] of [[.323, .112, white], [.451, .139, contrast], [.617, .188, navy]]) {
-      b.patch(5, 28, (u, v) => {
-        const x = t + w * u, r = Math.sqrt(1 - x * x)
-        return [s * .161 * x, .864 + .179 * r * Math.sin(pi * v), .11 + .168 * r * Math.cos(pi * v)]
-      }, mat)
-    }
-    b.oval(s * .157, .889, .095, .01, .033, .033, steel, null, 12)
     b.rod([s * .172, .659, .113], [s * .2, .624, -.052], .055, navy)
-    b.rod([s * .237, .643, -.457], [s * .616, .733, -.533], .012, carbon)
-    b.rod([s * .602, .608, -.52], [s * .605, .734, -.526], .008, carbon)
-    const mirror = [-.126, -s * .246, 0]
-    b.round(s * .635, .751, -.536, .211, .071, .096, .022, navy, mirror, 1)
-    b.round(s * .628, .755, -.491, .185, .052, .017, .008, alloy, mirror, 1)
-    b.rod([s * .534, .771, -.55], [s * .736, .771, -.516], .006, paint)
+    wingMirror(b, s, paint, true)
     b.tube([[s * .24, .69, .117], [s * .235, .789, .265], [s * .157, .85, .345]], .056, paint, false, 18)
   }
   // Recessed roll-hoop inlet and twin ducts either side of the web.

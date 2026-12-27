@@ -48,13 +48,23 @@ fill(1536, 512, (u, v) => {
 })
 
 const browser = await chromium.launch()
+const open = process.argv.includes('--open')
+let output = atlas
 try {
   const page = await browser.newPage()
   const font = readFileSync(new URL('../node_modules/@fontsource/barlow/files/barlow-latin-900-italic.woff2', import.meta.url)).toString('base64')
   await page.evaluate(async (data) => {
     document.fonts.add(await new FontFace('Barlow', 'url(data:font/woff2;base64,' + data + ')').load())
   }, font)
-  for (const [i, id] of ['amg-gt3', 'gt3-rs', 'tr010'].entries()) {
+  if (open) {
+    const { formulaTrim } = await import('./formula-trim.js')
+    const url = await page.evaluate(formulaTrim)
+    const strip = PNG.sync.read(Buffer.from(url.split(',')[1], 'base64'))
+    const stride = 2048 * 4
+    atlas.data.set(strip.data.subarray(0, 1536 * stride))
+    // The open cars use half the twill strip for the four helmet crowns.
+    atlas.data.set(strip.data.subarray(1536 * stride), 2048 * stride)
+  } else for (const [i, id] of ['amg-gt3', 'gt3-rs', 'tr010'].entries()) {
     const url = await page.evaluate((id) => {
       const canvas = document.createElement('canvas')
       const w = canvas.width = 2048, h = 128
@@ -134,12 +144,20 @@ try {
     const strip = PNG.sync.read(Buffer.from(url.split(',')[1], 'base64'))
     atlas.data.set(strip.data, strip.data.length * i)
   }
+  if (!open) {
+    output = new PNG({ width: 2048, height: 4096 })
+    const { cockpitTrim } = await import('./cockpit-trim.js')
+    const url = await page.evaluate(cockpitTrim)
+    const panels = PNG.sync.read(Buffer.from(url.split(',')[1], 'base64'))
+    output.data.set(panels.data)
+    output.data.set(atlas.data, panels.data.length)
+  }
 } finally {
   await browser.close()
 }
 
-const packed = execFileSync('cwebp', ['-quiet', '-lossless', '-o', '-', '--', '-'], {
-  input: PNG.sync.write(atlas, { colorType: 2 }),
+const packed = execFileSync('cwebp', ['-quiet', ...(open ? ['-q', '91', '-m', '6'] : ['-lossless']), '-o', '-', '--', '-'], {
+  input: PNG.sync.write(output, { colorType: 2 }),
   maxBuffer: 8 * 1024 * 1024,
 })
-writeFileSync(new URL('../public/car-trim.webp', import.meta.url), packed)
+writeFileSync(new URL(open ? '../public/open-trim.webp' : '../public/closed-trim.webp', import.meta.url), packed)

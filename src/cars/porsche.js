@@ -1078,6 +1078,13 @@ function wing(b, car, paint) {
   }
 }
 
+export function porscheCover(b, car, alternate) {
+  greenhouse(b, alternate ? shark : ice)
+  interior(b)
+  driver(b)
+  for (const s of sides) mirrors(b, s, alternate ? shark : ice)
+}
+
 export function porsche(b, car, alternate, led) {
   const paint = alternate ? shark : ice
   b.box(0, .125, 0, 1.21, .049, 3.73, rubber)
@@ -1085,7 +1092,6 @@ export function porsche(b, car, alternate, led) {
     arches(b, car, s, paint)
     doors(b, s, paint, alternate ? lacquer : guards)
     sideBlades(b, car, s)
-    mirrors(b, s, paint)
     bonnet(b, s, paint)
     headlights(b, s, paint)
     front(b, s, paint)
@@ -1095,9 +1101,6 @@ export function porsche(b, car, alternate, led) {
     rearTrim(b, s, paint)
     tailpipe(b, s)
   }
-  greenhouse(b, paint)
-  interior(b)
-  driver(b)
   badge(b)
   badging(b)
   wing(b, car, paint)

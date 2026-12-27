@@ -1,4 +1,5 @@
 import { PlaneGeometry } from 'three'
+import { crowd, print, wireUV } from './grandstand.js'
 import { length, point, at, circuit, rail, barrier, escapeAt } from '../track.js'
 import { lettering, wrapLettering } from '../lettering.js'
 export const ink = [0.026, 0.036, 0.056, 8],
@@ -62,7 +63,8 @@ export function stand(b, s, side, n, roof = true, offset = rail + 1) {
           if (!italy && !flag) b.box(0, 2.46, 5.55, 4.5, 0.73, 0.05, red)
         } else b.box(0, 2.27, 5.5, 12, 0.1, 0.07, steel)
         b.box(0, 5.9, -4.88, 12, 7, 0.54, ink)
-        panel(b, 3, 0, 6.1, 0.07, 12, 12, 8, 8, [1.72, 1.71, 1.64], -0.98)
+        if (b.trackside) crowd(b, roof)
+        else panel(b, 3, 0, 6.1, 0.07, 12, 12, 8, 8, [1.72, 1.71, 1.64], -0.98)
         for (const x of [-5.87, 5.87]) {
           b.rod([x, 2.82, 5.1], [x, 9.5, -4.87], 0.065, steel)
           b.box(x, 7, -4.87, 0.2, 10, 0.21, steel)
@@ -156,10 +158,11 @@ export function fence(b, start, end, side, h = 3.15) {
       const d = Math.min(end, s + 5 * u)
       const p = point(d, side * (barrier(d, side) + 0.19), 0.8 + (h - 0.8) * v)
       position.setXYZ(i, p.x, p.y, p.z)
-      uv.setXY(i, (2912 + 144 * u) / 3072, (16 + 96 * v) / 1024)
+      if (b.trackside) uv.setXY(i, ...wireUV(u, v, h))
+      else uv.setXY(i, (2912 + 144 * u) / 3072, (16 + 96 * v) / 1024)
     }
     wire.computeVertexNormals()
-    b.emit(wire, [0.19, 0.21, 0.23, 25])
+    b.emit(wire, b.trackside ? [.78, .82, .88, 6] : [0.19, 0.21, 0.23, 25])
     b.rod(a.toArray(), top.toArray(), 0.049, steel, 0.045, 5)
     b.rod(top.toArray(), point(s, edge - side * 0.42, h + 0.63).toArray(), 0.047, steel, 0.04, 5)
   }
@@ -181,7 +184,8 @@ export function fence(b, start, end, side, h = 3.15) {
 export function boards(b, start, end, side, color, label, tint = ivory) {
   const height = circuit.id === 'monaco' ? 1.07 : 1.16
   const face = (s, y, d) => point(s, side * (barrier(s, side) - d), y).toArray()
-  b.patch(
+  if (b.trackside) print(b, start, end, side, face, height, color)
+  else b.patch(
     1,
     Math.ceil((end - start) * 2),
     (u, v) => face(start + (end - start) * v, -0.035 + u * (height + 0.035), 0.165),

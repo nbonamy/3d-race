@@ -244,6 +244,18 @@ test('rivals cast their own shadow and clear their overlap effect when out of vi
     other.offset = 8
     positionRival(scene, car, other, me)
     assert.deepEqual(copies, [])
+    // A following car must remain in the live mirrors even when it leaves
+    // the chase frustum or follows directly in our slipstream.
+    other.offset = me.offset
+    for (const gap of [8, 41, 126]) {
+      other.s = me.s - gap
+      assert.equal(positionRival(scene, car, other, me), null)
+      assert.ok(positionRival(scene, car, other, me, true))
+      assert.deepEqual(copies, [])
+    }
+    other.s = me.s - 2
+    assert.equal(positionRival(scene, car, other, me, true), null)
+    assert.ok(copies.some((part) => part.item === car.body))
     other.s = 900
     positionRival(scene, car, other, me)
     assert.deepEqual(copies, [])

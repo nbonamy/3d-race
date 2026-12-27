@@ -1,3 +1,4 @@
+import { spectators } from '../grandstand.js'
 import { PlaneGeometry } from 'three'
 import map from './mexico.json' with { type: 'json' }
 import { edgeBands, event, scarlet, green, white, yellow, terrace, crane, videoWall } from '../gp.js'
@@ -35,16 +36,19 @@ function bowl(b, p) {
       [0.37, 0.68, 11.8, 18.48],
       [0.68, 1, 18.48, 25.25],
     ]) {
-      const g = new PlaneGeometry(1, 1)
-      const { position, uv } = g.attributes
-      for (let k = 0; k < 4; k++) {
-        const u = uv.getX(k),
-          v = uv.getY(k)
-        position.setXYZ(k, ...pos(u, a + (end - a) * v, h + (H - h) * v))
-        uv.setXY(k, 0.505 + 0.49 * u, 0.006 + 0.488 * v)
+      if (b.trackside) spectators(b, (u, v, y) => pos(u, a + (end - a) * v, h + (H - h) * v + y), false)
+      else {
+        const g = new PlaneGeometry(1, 1)
+        const { position, uv } = g.attributes
+        for (let k = 0; k < 4; k++) {
+          const u = uv.getX(k),
+            v = uv.getY(k)
+          position.setXYZ(k, ...pos(u, a + (end - a) * v, h + (H - h) * v))
+          uv.setXY(k, 0.505 + 0.49 * u, 0.006 + 0.488 * v)
+        }
+        g.computeVertexNormals()
+        b.emit(g, [1.87, 1.66, 1.43, 31])
       }
-      g.computeVertexNormals()
-      b.emit(g, [1.87, 1.66, 1.43, 31])
       b.rod(pos(0, a, h), pos(0, end, H), 0.22, steel, 0.22, 4)
       if (a === 0 && i % 4 === 0)
         for (let j = 0; j < 3; j++) {

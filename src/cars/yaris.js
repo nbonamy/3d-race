@@ -490,10 +490,12 @@ function wing(b) {
     b.rod([s * .341, 1.184, 2.034], [s * .316, 1.37, 2.02], .008, steel)
   }
 }
+export function yarisCover(b, spec, alternate) {
+  greenhouse(b, alternate)
+}
 export function yarisBody(b, spec, alternate, led) {
   shell(b, spec)
   front(b)
-  greenhouse(b, alternate)
   rear(b, led)
   wing(b)
 }

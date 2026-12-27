@@ -1,3 +1,4 @@
+import { spectators } from './grandstand.js'
 import { apronEdge, apronWidth, returnEdge, roadHeight } from '../pavement.js'
 import { masts } from './night.js'
 import { PlaneGeometry } from 'three'
@@ -230,7 +231,7 @@ export function terrace(
     b.patch(1, n * 5, (u, v) => pt(a + v * (end - a), u ? x2 : x, u ? y2 : y), mat)
   const top = base + rise
   edge(0, -3, 0, base, steel)
-  edge(0, base, depth, top, ink)
+  if (!b.trackside) edge(0, base, depth, top, ink)
   if (bracing) {
     // Open scaffolding keeps the view through adjacent temporary stands.
     edge(depth, top, depth, top - 1.1, trim)
@@ -247,7 +248,9 @@ export function terrace(
   for (const s of [a, end]) b.patch(1, 1, (u, v) => pt(s, depth * u, -3 + v * (base + 3 + rise * u)), ink)
   for (let i = 0; i <= n; i++) {
     const s = a + ((end - a) * i) / n
-    if (i < n) {
+    if (i < n && b.trackside) {
+      spectators(b, (u, v, h) => pt(s + (end - a) * u / n, depth * v, base + rise * v + h), roof)
+    } else if (i < n) {
       const bays = Math.ceil(depth / 10)
       for (let j = 0; j < bays; j++) {
         const g = new PlaneGeometry(1, 1, 6, 2)

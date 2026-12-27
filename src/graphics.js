@@ -24,6 +24,8 @@ export function graphicsWorld(course, quality) {
       reflections: false,
       environmentReflections: false,
       mirrors: undefined,
+      cameraFeed: undefined,
+      sunMask: undefined,
       volumetrics: false,
     },
   }

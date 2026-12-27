@@ -27,7 +27,7 @@ function shower(reduced) {
   }))
   const velocity = new Vector3()
   const visible = []
-  return (camera, time, base, speed) => {
+  return (camera, time, base, speed, inside) => {
     const eye = camera.position
     camera.updateMatrixWorld()
     const m = camera.matrixWorldInverse.elements
@@ -46,7 +46,7 @@ function shower(reduced) {
       const z = wrap(drop.w - eye.z, 19)
       const depth = -(m[2] * x + m[6] * y + m[10] * z)
       const r2 = x * x + y * y + z * z
-      if (depth < 0.42 || r2 > 90) continue
+      if (depth < (inside ? 1.18 : 0.42) || r2 > 90) continue
       const xView = m[0] * x + m[4] * y + m[8] * z
       const yView = m[1] * x + m[5] * y + m[9] * z
       if (Math.abs(xView) > width * depth + 0.1 || Math.abs(yView) > height * depth + 0.1) continue
@@ -170,11 +170,11 @@ export function spray(gravel = false, sunny = false, reduced = false) {
   const source = gravel ? gravelSpray : wake
   const local = source(reduced), rival = source(reduced)
   const sprites = []
-  function update(scene, base, race, dt, time, remoteBase, other) {
+  function update(scene, base, race, dt, time, remoteBase, other, inside = false) {
     const cover = shelter(race.s ?? 0)
     const particles = local(base, race, dt)
     const secondary = rival(other && other.s - race.s < 85 ? remoteBase : null, other, dt)
-    const falling = !rain || cover === 1 ? [] : rain(scene.camera, time, base, race.speed)
+    const falling = !rain || cover === 1 ? [] : rain(scene.camera, time, base, race.speed, inside)
     if (cover > 0) for (const d of falling) d.opacity *= 1 - cover
     sprites.length = 0
     for (const group of [particles, secondary, falling]) {

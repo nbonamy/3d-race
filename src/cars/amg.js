@@ -1012,10 +1012,13 @@ function bonnet(b) {
   }
 }
 
+export function amgCover(b, car, alternate) {
+  cockpit(b, alternate ? orange : emerald)
+}
+
 export function amg(b, car, alternate, led) {
   const paint = alternate ? orange : emerald
   shell(b, car, paint)
-  cockpit(b, paint)
   rear(b, paint, led)
   wing(b, car, paint)
   panamericana(b, paint)

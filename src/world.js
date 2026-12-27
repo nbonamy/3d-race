@@ -7,13 +7,17 @@ import { capacity } from './spray.js'
 import { sky } from './horizon.js'
 import { fixtures } from './circuits/night.js'
 import { lettering } from './lettering.js'
+import { PlaneGeometry } from 'three'
 import { createModelBuilder } from '@nbonamy/3d'
 import { grove } from './grove.js'
 import { monaco, galleryLights } from './circuits/harbour.js'
 import { alpine, weatherBanks } from './circuits/alpine.js'
+import { tracksideMaterials, wireUV } from './circuits/grandstand.js'
 import { monza } from './circuits/park.js'
 import { ribbon as strip } from './circuits/raceway.js'
 import { circuit, length, at, point, halfWidth, halfWidthAt, barrier, tunnels } from './track.js'
+import { daylight, sunMask } from './daylight.js'
+import { feedSettings } from './cars/onboard.js'
 import { rivalLED } from './car.js'
 import { createRig, finishGrid } from './car-rig.js'
 import { sceneryBuilder, sectionStride } from './scenery.js'
@@ -300,6 +304,17 @@ function trackside(b) {
     const x = side * 11.16
     for (let i = 0; i <= 16; i++) {
       const s = start + i * 6
+      if (i < 16 && b.trackside) {
+        const mesh = new PlaneGeometry(1, 1, 4, 1)
+        const { uv, position } = mesh.attributes
+        for (let j = 0; j < uv.count; j++) {
+          const u = uv.getX(j), v = uv.getY(j)
+          position.setXYZ(j, ...point(s + 6 * u, x, .8 + 2.75 * v).toArray())
+          uv.setXY(j, ...wireUV(u, v, 3.55))
+        }
+        mesh.computeVertexNormals()
+        b.emit(mesh, [0.78, 0.82, 0.88, 6])
+      }
       const top = point(s, x, 3.55)
       b.rod(point(s, x, 0.1).toArray(), top.toArray(), 0.048, zinc, 0.038, 6)
       b.rod(top.toArray(), point(s, x - side * 0.55, 4.07).toArray(), 0.037, zinc, 0.033, 6)
@@ -407,8 +422,12 @@ function hills(b, rotors) {
 }
 export function world(cars, rotors, guide, sunny = false, venue, reduced = false) {
   const duel = cars.some((car) => car.remote)
+  const openWheel = cars.some(car => car.open)
   const sports = cars.find((car) => car.spec?.performance)?.spec
   const contact = { size: sports ? [sports.width + 0.21, sports.length] : [2.22, 4.7], opacity: 0.93 }
+  const light = daylight(circuit, venue, sunny)
+  const mask = !reduced && sunMask(circuit, sunny)
+  const detailedStands = !reduced && !circuit.stage
   const street = circuit.id === 'monaco',
     original = circuit.id === 'brume'
   const stage = circuit.stage
@@ -427,7 +446,7 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
     build() {
       const b = createModelBuilder(1, { seed: 67, sectionStride })
       const rig = createRig()
-      const scenery = sceneryBuilder(b, reduced, rig)
+      const scenery = sceneryBuilder(b, reduced, rig, detailedStands)
       const moving = reduced ? [] : rotors
       // The road and both verges occupy the start of the static index.
       const terrain = gravel && (coast ? sardegna(scenery, sunny) : finland(scenery, sunny))
@@ -444,22 +463,26 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
       guide.build(b)
       const model = finishGrid(b, cars, sunny, rig)
       if (terrain) model.terrain = terrainTiles(terrain)
-      if (sports) mapFittings(model.geometry)
+      mapFittings(model.geometry, openWheel)
       if (alpineLake) weatherBanks(model.geometry)
       return model
     },
     textures: {
+      ...(mask && { sunMask: mask.texture }),
       cutout: stage && !coast || venue?.firs ? 'spruce.webp' : 'atlas.png',
       stone: street ? 'concrete.png' : 'ground.png',
       // The coast also needs a water sampler. Do not bind unused tarmac
       // maps on gravel courses, where WebGL can otherwise exceed 16 units.
-      ...(!gravel && { asphalt: roadGrain ? undefined : 'aggregate.png', asphaltWear: original ? 'wear.png' : circuit.id + '.png' }),
-      ...(sports && { trim: 'car-trim.webp' }),
+      ...(!gravel && {
+        asphalt: roadGrain ? undefined : sunny ? 'aggregate.png' : 'aggregate-wet.png',
+        asphaltWear: original ? 'wear.png' : circuit.id + '.png',
+      }),
+      trim: openWheel ? 'open-trim.webp' : 'closed-trim.webp',
       ...(sports?.wrap && { wrap: sports.wrap }),
       ...(coast && { lake: 'lake.png' }),
       ...(gravel ? { signs: rallySigns(circuit), gravel: 'gravel.webp', cliff: 'granite.webp', meadow: 'meadow.webp' } : alpineLake
         ? { sky: 'massif.webp', cliff: 'granite.webp', meadow: 'meadow.webp', lake: 'lake.png' }
-        : !stage && !original && { facades: 'facades.png' }),
+        : detailedStands ? { facades: 'trackside.webp' } : !stage && !original && { facades: 'facades.png' }),
       ...(venue && {
         ...(meadow && { meadow: 'meadow.webp' }),
         event: venue.eventTexture ? venue.eventTexture() : eventTexture(venue.title ?? circuit.name, venue.colors),
@@ -477,26 +500,10 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
       far: venue?.far ?? 500,
     },
     lighting: {
-      sun:
-        venue?.sun?.(sunny) ??
-        (gravel ? [-.64, .793, -.58] : stage ? [-0.97, 0.63, -0.52] : sunny ? [-0.71, 0.83, -0.44] : [-0.48, 0.074, -1]),
-      sunlight:
-        venue?.sunlight?.(sunny) ??
-        (night
-          ? [0.48, 0.503, 0.596]
-          : gravel && !sunny
-            ? [.392, .359, .325]
-          : stage && !sunny
-            ? [1.16, 0.94, 0.62]
-            : sunny
-              ? [2.48, 2.23, 1.81]
-              : [0.24, 0.151, 0.121]),
-      ambient: night ? 0.58 : gravel ? (sunny ? .712 : .638) : stage ? 0.56 : sunny ? (original ? 0.79 : 0.61) : street ? 0.62 : 0.405,
-      skyTint: night ? [0.54, 0.59, 0.79] : sunny || stage ? [0.82, 0.91, 1.14] : [0.57, 0.608, 0.74],
-      exposure: sunny ? 0.88 : 0.9,
+      ...light.lighting,
       lamps: Array.from({ length: 4 + lamps.length }, () => [0, 0, 0]),
       lampRange: [0.85, 4],
-      shadowRadius: 96,
+      shadowRadius: sunny && !night ? 78 : 96,
       shadowCenter: [0, 0, 0],
     },
     rendering: {
@@ -507,12 +514,21 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
       lighting: {
         fixtures: { roughness: 0.36, lights: [{ cone: 1 }, { cone: 1 }, { spot }, { spot }, ...lamps] },
       },
-      hemisphere: 0.55,
+      ...(!reduced && { cameraFeed: feedSettings }),
+      ...(mask && { sunMask: mask.field }),
+      hemisphere: light.hemisphere,
       glassOpacity: 0.49,
       materials: {
         ...(duel && { leds: [rivalLED] }),
         surfaces: [
-          ...(sports ? finishes : []),
+          ...(detailedStands ? tracksideMaterials : []),
+          ...finishes,
+          { id: 10, texture: 'trim', roughness: .92, relief: .00014 },
+          { id: 12, texture: 'trim', roughness: .56, emission: .63 },
+          ...(openWheel ? [
+            { id: 1, texture: 'trim', roughness: .25, reflection: .055 },
+            { id: 11, texture: 'trim', roughness: sunny ? .76 : .61, relief: .00036, reflection: sunny ? .018 : .046 },
+          ] : []),
           ...(sports?.wrap ? [{ id: 14, texture: 'wrap', roughness: 0.32, reflection: 0.04 }] : []),
           ...(gravel ? gravelSurfaces(sunny) : alpineLake
             ? [
@@ -567,29 +583,15 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
         },
       },
       ...(stage && !gravel && { cliff: { tileSize: 6.7, relief: 1.75 } }),
-      haze: venue?.haze?.(sunny) ?? (night
-        ? { color: venue?.hazeColor ?? [0.015, 0.021, 0.047], density: sunny ? 0.00169 : 0.00253, sunGlow: 0 }
-        : coast
-          ? { color: sunny ? [.478, .679, .851] : [.154, .19, .228], density: sunny ? .00119 : .00266, sunGlow: .083 }
-        : gravel
-          ? { color: sunny ? [.53, .676, .752] : [.154, .19, .228], density: sunny ? .00254 : .00432, sunGlow: .083 }
-        : stage
-          ? { color: sunny ? [0.158, 0.225, 0.266] : [0.083, 0.117, 0.142], density: 0.00055, sunGlow: 0.041 }
-          : sunny
-            ? { color: [0.569, 0.746, 0.93], density: original ? 0.00195 : 0.00118, sunGlow: 0.18 }
-            : {
-                color: [0.044, 0.066, 0.108],
-                density: street ? 0.00365 : original ? 0.0066 : 0.0047,
-                sunGlow: 0.27,
-              }),
+      haze: light.haze,
       groundShadow: contact,
       ...(duel && { groundShadows: [contact] }),
       lens: sunny ? undefined : { capacity: lensCapacity },
-      reflections: { distance: 52, ripple: 1.42, scatter: true },
+      reflections: { distance: 52, ripple: alpineLake ? .9 : .66, scatter: true },
       sprites: sunny && !gravel ? undefined : { capacity, sharp: true, color: [0.54, 0.66, 0.82] },
       volumetrics: false,
-      occlusion: { strength: 1.05, temporal: true },
-      asphalt: { tileSize: 4.7, wetness: sunny ? 0 : 1, relief: night ? 0.59 : 0.87 },
+      occlusion: { strength: sunny && !night ? 1.2 : 1.05, temporal: true },
+      asphalt: { tileSize: sunny ? 3 : 3.1, wetness: sunny ? 0 : alpineLake ? .865 : 1, relief: sunny ? .58 : alpineLake ? .7 : .56 },
     },
   }
 }

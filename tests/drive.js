@@ -139,7 +139,8 @@ try {
     if (process.env.SHOTS)
       await page.screenshot({ path: process.env.SHOTS + '/' + label + '.jpg', quality: 94 })
   }
-  // Measure the circuit draw itself, not the final upscale or a square shadow map.
+  // Both the main pass and the 4:1 rear feed draw the circuit. Only the main
+  // pass follows the canvas aspect, rounded down to whole pixels.
   async function checkResolution(width, height, scale, capture = false) {
     const sizes = await page.locator('canvas').evaluate((canvas, capture) => {
       const gl = canvas.getContext('webgl2')
@@ -148,7 +149,7 @@ try {
       gl.drawElements = function (mode, count, ...rest) {
         if (count > largest) {
           const [, , w, h] = gl.getParameter(gl.VIEWPORT)
-          if (w !== h) {
+          if (Math.abs(w * canvas.height - h * canvas.width) <= Math.max(canvas.width, canvas.height)) {
             largest = count
             viewport = [w, h]
           }
@@ -205,6 +206,9 @@ try {
   })
   await page.keyboard.up('w')
   await page.evaluate(() => { for (let i = 0; i < 12; i++) window.tick() })
+  await page.evaluate(() => { document.querySelector('#view').click(); window.tick() })
+  assert.match(await page.getAttribute('#view', 'title'), /Cockpit$/)
+  await shot('cockpit')
   await page.keyboard.press('c')
   await page.keyboard.press('p')
   assert.ok(await page.isHidden('#checkpoint'))
@@ -303,7 +307,7 @@ try {
   await page.evaluate(() => window.tick())
   assert.equal(await guideOn(), true)
   await shot('grid-guide')
-  for (const view of ['Chase', 'Wide', 'Hood', 'TV Pod']) {
+  for (const view of ['Cockpit', 'Chase', 'Wide', 'Hood', 'TV Pod']) {
     await page.keyboard.press('c')
     await page.evaluate(() => {
       for (let i = 0; i < 6; i++) window.tick()
@@ -551,7 +555,9 @@ try {
     assert.notEqual(await page.textContent('#time'), '0:00.000')
     const before = Number(await page.textContent('#speed'))
     assert.ok(before > 150, name + ' rolling start')
-    await shot(id + '-chase')
+    const view = id === 'a526' ? 'Chase' : 'Cockpit'
+    assert.ok((await page.getAttribute('#view', 'title')).endsWith(view))
+    await shot(id + '-' + view.toLowerCase())
     await page.keyboard.down('ArrowDown')
     await page.evaluate(() => { for (let i = 0; i < 7; i++) window.tick() })
     await page.keyboard.up('ArrowDown')
@@ -637,7 +643,7 @@ try {
   await shot('basic')
   assert.deepEqual(errors, [])
   console.log(
-    'Verified loading progress, TV Pod, racing line and braking cues, setup, weather, seven keyboard laps on three circuits and a full downhill stage, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
+    'Verified loading progress, TV Pod, Cockpit, racing line and braking cues, setup, weather, seven keyboard laps on three circuits and a full downhill stage, pause, restart, photo download, on-screen accelerator, saved bests and basic mode',
     records,
   )
 } finally {

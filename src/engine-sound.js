@@ -115,8 +115,8 @@ export function createMotor(ctx, output, id, bank, remote = false) {
       level = 0.6 / (1 + (distance / 12) ** 2)
       pan.pan.setTargetAtTime(side / distance, t, 0.04)
     }
-    const close = !remote && camera === 3 && !race.open
-    const cutoff = (1550 + note.fraction * 4100 + note.load * 5500) * (close ? 0.62 : remote ? 0.47 : 1)
+    const close = !remote && (camera === 3 || camera === 4) && !race.open
+    const cutoff = (1550 + note.fraction * 4100 + note.load * 5500) * (close ? (camera === 4 ? 0.46 : 0.62) : remote ? 0.47 : 1)
     tone.frequency.setTargetAtTime(cutoff, t, 0.035)
     volume.gain.setTargetAtTime(level, t, 0.025)
     for (let i = 0; i < loops.length; i++) {

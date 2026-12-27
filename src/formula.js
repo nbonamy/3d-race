@@ -1,4 +1,6 @@
-import { CatmullRomCurve3, LatheGeometry, Vector2, Vector3 } from 'three'
+import { halo } from './cars/halo.js'
+import { LatheGeometry, PlaneGeometry, Vector2 } from 'three'
+import { wingMirror } from './cars/onboard.js'
 import { tyreRadius, tyreWidth } from './ride.js'
 import { lettering, wrapLettering } from './lettering.js'
 import { section } from './bodywork.js'
@@ -13,69 +15,55 @@ const flame = [1.14, 0.103, 0.015, 27],
 const sides = [-1, 1],
   axle = [0, 0, Math.PI / 2]
 
+// The inner wall matters most from the onboard camera. The two sets of
+// markings share one profile and swap at the same speed as the outer spokes.
+function tyreBand(b, profile, top, height, face, tint, slices = 80) {
+  const shape = profile.map(([x, r]) => new Vector2(r, x))
+  const g = new LatheGeometry(shape, slices).rotateZ(-Math.PI / 2)
+  const { uv } = g.attributes
+  for (let i = 0; i < uv.count; i++) {
+    const row = i % profile.length
+    const v = profile[row][2]
+    uv.setXY(i, face * uv.getX(i) + .25, 1 - (top + 3 + v * (height - 6)) / 3072)
+  }
+  b.emit(g, tint)
+}
+
+export function sideMarks(b, front, sunny, moving) {
+  const h = tyreWidth(front) / 2, r = tyreRadius(front)
+  const strip = 768 + (sunny ? 0 : 128) + (moving ? 256 : 0)
+  for (const s of sides) {
+    const rows = [
+      [s * (h - .018), .224, 1], [s * (h - .005), .246, .8],
+      [s * h, .278, .555], [s * (h - .001), .301, .347],
+      [s * (h - .006), r - .028, .129], [s * (h - .013), r - .015, 0],
+    ]
+    tyreBand(b, s < 0 ? rows : rows.reverse(), strip, 128, -s, [1.32, 1.28, 1.25, 15], 64)
+  }
+}
+
 export function slick(b, s, front, sunny, alternate) {
-  const h = tyreWidth(front) / 2,
-    r = tyreRadius(front)
-  const rubber = sunny ? [0.022, 0.023, 0.025, 8] : [0.019, 0.021, 0.024, 9]
-  const sidewall = [0.018, 0.019, 0.021, 8]
-  const compound = sunny ? [0.95, 0.67, 0.035, 8] : [0.035, 0.29, 0.8, 8]
-  // Rounded shoulders and a convex sidewall, within the original physical
-  // width/radius. The crown is almost flat; dry slicks have no drainage cuts.
+  const h = tyreWidth(front) / 2, r = tyreRadius(front)
   const edge = [
-    [0.015 - h, 0.229], [0.008 - h, 0.24],
-    [0.003 - h, 0.26], [-h, 0.282], [0.001 - h, 0.302],
-    [0.005 - h, 0.322], [0.012 - h, r - 0.014],
-    [0.022 - h, r - 0.005], [0.033 - h, r - 0.001],
+    [.013 - h, r - .015, 0], [.019 - h, r - .008, .035],
+    [.028 - h, r - .003, .072], [.038 - h, r - .001, .111],
   ]
   const profile = [...edge]
-  if (sunny) profile.push([-h * 0.45, r - 0.0004], [0, r], [h * 0.45, r - 0.0004])
-  else
+  if (sunny) profile.push([-h * .4, r - .0003, .3], [0, r, .5], [h * .4, r - .0003, .7])
+  else {
     for (let i = -2; i <= 2; i++) {
-      const x = i * h * 0.31
-      profile.push([x - 0.005, r - 0.0005], [x - 0.002, r - 0.005], [x + 0.002, r - 0.005], [x + 0.005, r - 0.0005])
+      const t = i * 52 / 378, x = t * (2 * h - .036)
+      for (const [k,d] of [[-.0045,.0002],[-.002,.005],[.002,.005],[.0045,.0002]])
+        profile.push([x + k, r - d, .5 + t + k / (2 * h - .036)])
     }
-  profile.push(...edge.toReversed().map(([x, y]) => [-x, y]))
-  b.emit(new LatheGeometry(profile.map(([x, radius]) => new Vector2(radius, x)), 96).rotateZ(-Math.PI / 2), rubber)
-  // Narrow, low-contrast rubber scrub marks, not the old shiny tread bands.
-  if (sunny)
-    for (let i = -3; i <= 3; i++) {
-      const x = i * (h - 0.037) / 4
-      b.patch(64, 1, (u, v) => {
-        const a = u * Math.PI * 2
-        const d = x + (v - 0.5) * 0.0011 + 0.0007 * Math.sin(9 * a + i)
-        const radius = r - 0.0004 * Math.abs(d) / (h * 0.45) + 0.00025
-        return [d, radius * Math.cos(a), radius * Math.sin(a)]
-      }, [0.028, 0.029, 0.031, 8])
-    }
-  if (!sunny)
-    for (const side of sides)
-      for (let i = 0; i < 38; i++) {
-        b.patch(
-          6,
-          1,
-          (u, v) => {
-            const a = ((i + 0.65 * u * u + 0.14 * v) * Math.PI * 2) / 38
-            return [side * (0.014 + u * (h - 0.046)), (r + 0.0008) * Math.cos(a), (r + 0.0008) * Math.sin(a)]
-          },
-          [0.006, 0.008, 0.01, 8],
-        )
-      }
-  // Raised bead/mould seams stay black. Compound colour belongs to the
-  // printed lettering and two short shoulder marks, rather than a neon ring.
-  for (const radius of [0.247, 0.319])
-    b.ring(s * (h - (radius > 0.3 ? 0.004 : 0.005)), 0, 0, radius, 0.0008, sidewall, [0, Math.PI / 2, 0], 64)
-  for (const [text, centre, span] of [['PIRELLI', 0, 1.48], [sunny ? 'P ZERO' : 'CINTURATO', Math.PI, sunny ? 1.55 : 1.98]]) {
-    decal(b, text, (u, v) => {
-      const a = centre - s * (u - 0.5) * span
-      const radius = 0.272 + v * 0.032
-      return [s * (h + 0.0006 - 0.001 * ((radius - 0.282) / 0.022) ** 2), radius * Math.cos(a), radius * Math.sin(a)]
-    }, compound)
   }
-  for (const a of [-Math.PI / 2, Math.PI / 2])
-    b.patch(10, 1, (u, v) => {
-      const t = a + (u - 0.5) * 0.43, radius = 0.299 + v * 0.002
-      return [s * h, radius * Math.cos(t), radius * Math.sin(t)]
-    }, compound)
+  profile.push(...edge.toReversed().map(([x, y, t]) => [-x,y,1-t]))
+  tyreBand(b, profile, sunny ? 0 : 384, 384, s, [1, .998, .984, 11], 96)
+  for (const k of sides) {
+    b.ring(k * (h - .0055), 0, 0, .246, .0012, black, [0, Math.PI / 2, 0], 48)
+    b.ring(k * (h - .007), 0, 0, .324, .0012, carbon, [0, Math.PI / 2, 0], 56)
+    b.ring(k * (h - .013), 0, 0, .223, .005, [.042,.055,.064,24], [0, Math.PI / 2, 0], 64)
+  }
   // Recessed 18-inch magnesium wheel, brake disc and ten slim spokes.
   const rim = [0.14, 0.17, 0.22, 24]
   b.cyl(0, 0, 0, 0.229, 2 * h - 0.052, black, 0.229, axle, 48)
@@ -133,6 +121,25 @@ function sidepod(b, s, paint) {
 const mixPod = (a,b,t) => a+(b-a)*t
 
 export function frontSuspension(b, s, z) {
+  // Carbon brake duct and the vertical wheel shroud fill the inboard rim.
+  // Leave the upper portion of the sidewall visible above the steering arm.
+  const shroud = [1, 1, 1, 16]
+  b.cyl(s * .686, .352, z, .184, .078, carbon, .184, axle, 30)
+  b.cyl(s * .655, .352, z, .125, .043, shroud, .149, axle, 28)
+  b.patch(30, 8, (u, v) => {
+    const a = (u - .38) * 2.71, r = .166 + .056 * v
+    return [s * (.66 - .011 * Math.sin(v * Math.PI)), .352 + r * Math.cos(a), z + r * Math.sin(a)]
+  }, shroud)
+  b.patch(28, 8, (u, v) => {
+    const a = (u - .38) * 2.71
+    return [s * (.66 + .034 * v), .352 + .222 * Math.cos(a), z + .222 * Math.sin(a)]
+  }, carbon)
+  for (const t of [-1, 1]) {
+    const y = .37 + .118 * t
+    b.rod([s * .58, y, z + .046], [s * .652, y, z], .016, [.047,.054,.072,24], .024, 8)
+  }
+  b.round(s * .614, .401, z + .094, .066, .142, .136, .021, shroud, [0,.16*s,0], 1)
+  b.patch(8, 1, (u,v) => [s*(.582+.059*u), .342+.119*v, z+.155+.009*Math.sin(u*Math.PI)], [1,1,1,17])
   // Taper both wishbones to the upright, with pickups inside the nose.
   for (const level of [0, 1]) {
     const upright = [s * 0.675, 0.244 + level * 0.205, z]
@@ -151,12 +158,12 @@ export function frontSuspension(b, s, z) {
       const collar = root.map((v, i) => v + 0.16 * (upright[i] - v))
       b.rod(root, collar, 0.026, graphite)
     }
-    b.oval(...upright, 0.05, 0.034, 0.033, graphite, null, 10)
+    b.oval(...upright, 0.05, 0.034, 0.033, carbon, null, 10)
   }
   const pushrod = [s * 0.111, 0.536, z + 0.16]
   b.rod(pushrod, [s * 0.67, 0.246, z], 0.017, graphite)
-  b.rod(pushrod, [s * 0.193, 0.497, z + 0.138], 0.024, chrome)
-  b.rod([s * 0.133, 0.388, z + 0.256], [s * 0.67, 0.345, z + 0.07], 0.011, chrome)
+  b.rod(pushrod, [s * 0.193, 0.497, z + 0.138], 0.024, carbon)
+  b.rod([s * 0.133, 0.388, z + 0.256], [s * 0.67, 0.345, z + 0.07], 0.011, carbon)
 }
 
 export function rearSuspension(b) {
@@ -317,81 +324,20 @@ export function formula(b, alternate, led = 28) {
   // The number sits on the sloping centre fin.
   b.round(0, 1.014, 1.003, 0.174, 0.087, 0.171, 0.01, carbon, [0.502, 0, 0])
   lettering(b, '53', 0, 1.056, 1.026, 0.082, [2.8, 2.6, 2.35], -1.068)
-  b.round(0, 0.687, -0.012, 0.507, 0.178, 0.794, 0.088, black)
+  b.round(0, 0.595, -0.012, 0.507, 0.148, 0.794, 0.069, black)
   b.oval(0, 0.749, 0.08, 0.23, 0.118, 0.254, carbon)
-  b.oval(0, 0.856, 0.115, 0.165, 0.191, 0.167, white)
-  b.oval(0, 0.892, 0.058, 0.173, 0.089, 0.16, [0.006, 0.032, 0.052, 27])
-  b.oval(0, 0.996, 0.112, 0.127, 0.063, 0.133, paint, null, 48)
-  // Pinstripes over the driver's crown, visible under the T-cam.
-  for (const side of sides) {
-    for (const [a, width, material] of [
-      [0.15, 0.27, red],
-      [0.44, 0.08, yellow],
-    ]) {
-      b.patch(
-        5,
-        32,
-        (u, v) => {
-          const x = side * (a + u * width)
-          const r = Math.sqrt(1 - x * x)
-          return [
-            0.127 * x,
-            0.996 + 0.064 * r * Math.sin(Math.PI * v),
-            0.112 + 0.134 * r * Math.cos(Math.PI * v),
-          ]
-        },
-        material,
-      )
-    }
-  }
   b.oval(0, 1.058, 0.426, 0.138, 0.100, 0.082, yellow)
   b.oval(0, 1.058, 0.398, 0.113, 0.077, 0.074, black)
   for(const s of sides)b.patch(20,5,(u,v)=>[s*(.12+.15*u),1.02+.025*Math.sin(v*Math.PI),.50+.11*v+.07*u],carbon)
-  // Curved cockpit guard and centre support.
-  b.rod([0, 0.66, -0.533], [0, 0.989, -0.41], 0.019, carbon, 0.015)
+  halo(b, false, alternate)
   // Small curved wind deflector ahead of the cockpit, with a sealed rim.
   const screen=(u,v)=>{const a=(u-.5)*Math.PI;return[.225*Math.sin(a),.695+.083*v,-.45-.075*Math.cos(a)+.018*v]}
   b.patch(32,6,screen,[.004,.012,.02,30])
   b.tube(Array.from({length:32},(_,i)=>screen(i/31,0)),.005,carbon,false,32)
-  const guard = [
-    [-0.306, 0.762, 0.306],
-    [-0.315, 0.925, -0.17],
-    [-0.195, 0.972, -0.353],
-    [0, 0.989, -0.41],
-    [0.195, 0.972, -0.353],
-    [0.315, 0.925, -0.17],
-    [0.306, 0.762, 0.306],
-  ]
-  b.tube(guard, 0.034, carbon, false, 64)
-  b.tube(
-    guard.map(([x, y, z]) => [x, y + 0.032, z]),
-    0.004,
-    blue,
-    false,
-    64,
-  )
-  const arch = new CatmullRomCurve3(guard.map((p) => new Vector3(...p)))
-  decal(
-    b,
-    'ORACLE',
-    (u, v) => {
-      const { x, y, z } = arch.getPointAt(0.5 + (u - 0.5) * 0.178)
-      const a = 0.46 + (v - 0.5) * 0.92
-      return [x, y + 0.036 * Math.sin(a), z + 0.036 * Math.cos(a)]
-    },
-    white,
-  )
   // Reinforced mounting foot and instrument binnacle below the halo.
   b.round(0, 0.708, -0.51, 0.104, 0.05, 0.108, 0.022, carbon)
-  b.rod([0, 0.68, -0.54], [0, 0.816, -0.347], 0.033, graphite)
   for (const s of sides) {
-    // Two-piece stalks, a dark bevel and an inset, angled mirror face.
-    b.rod([s * 0.24, 0.651, -0.452], [s * 0.495, 0.79, -0.49], 0.017, carbon)
-    b.rod([s * 0.495, 0.79, -0.49], [s * 0.515, 0.862, -0.49], 0.013, graphite)
-    const mirror = [-0.16, -s * 0.23, 0]
-    b.round(s * 0.535, 0.873, -0.49, 0.214, 0.084, 0.093, 0.028, alternate ? yellow : red, mirror)
-    b.round(s * 0.526, 0.88, -0.449, 0.217, 0.088, 0.018, 0.009, carbon, mirror)
-    b.round(s * 0.523, 0.882, -0.438, 0.199, 0.071, 0.009, 0.004, [0.65, 0.73, 0.84, 24], mirror)
+    wingMirror(b, s, alternate ? yellow : red, false)
     b.rod([s * 0.043, 1.263, 0.548], [s * 0.101, 1.256, 0.554], 0.012, ivory)
     frontSuspension(b, s, -1.8)
     b.round(s * 0.925, 0.195, -2.53, 0.018, 0.19, 0.45, 0.008, carbon, [0.12, 0, 0])
@@ -494,116 +440,50 @@ export function wingFlaps(b, car) {
 }
 
 export function steeringWheel(b) {
-  b.round(0, 0, 0, 0.302, 0.134, 0.042, 0.018, carbon)
-  b.round(0, 0.026, 0.022, 0.184, 0.092, 0.012, 0.006, graphite)
-  b.round(0, 0.023, 0.03, 0.175, 0.083, 0.012, 0.006, black)
-  b.round(0, 0.071, 0.022, 0.027, 0.009, 0.02, 0.004, ivory)
-  for (const s of sides) {
-    b.round(s * 0.139, 0.002, 0, 0.052, 0.17, 0.062, 0.025, black)
-    for (let i = 0; i < 3; i++)
-      b.cyl(
-        s * (0.096 + i * 0.016),
-        0.046 - i * 0.022,
-        0.029,
-        0.009,
-        0.009,
-        [ivory, flame, chrome][i],
-        0.009,
-        [1.57, 0, 0],
-        10,
-      )
-    // Fingers curl behind the grip. Stitching runs from the index knuckle to the cuff.
-    const fabric = [0.019, 0.022, 0.028, 8],
-      orange = [0.75, 0.012, 0.031, 8],
-      seam = [0.93, 0.84, 0.74, 8]
-    b.oval(s * 0.165, -0.006, 0.019, 0.044, 0.058, 0.052, fabric)
-    for (let i = 0; i < 4; i++) {
-      const y = 0.035 - 0.025 * i,
-        x = 0.172 - 0.002 * (i - 1) ** 2
-      b.tube(
-        [
-          [s * x, y, 0.042],
-          [s * (x + 0.021), y, 0.017],
-          [s * (x + 0.016), y, -0.019],
-          [s * 0.148, y, -0.032],
-        ],
-        0.013,
-        fabric,
-        false,
-        9,
-      )
-      b.oval(s * (x + 0.02), y, 0.021, 0.015, 0.011, 0.021, orange)
-    }
-    b.oval(s * 0.17, -0.007, 0.054, 0.03, 0.046, 0.017, orange, [0, 0, -s * 0.2])
-    b.tube(
-      [
-        [s * 0.152, -0.041, 0.062],
-        [s * 0.159, -0.008, 0.071],
-        [s * 0.186, 0.026, 0.057],
-      ],
-      0.0025,
-      seam,
-      false,
-      10,
-    )
-    b.tube(
-      [
-        [s * 0.156, -0.023, 0.045],
-        [s * 0.136, 0.008, 0.057],
-        [s * 0.119, 0.022, 0.048],
-        [s * 0.117, 0.035, 0.027],
-      ],
-      0.016,
-      fabric,
-      false,
-      12,
-    )
-    b.oval(s * 0.118, 0.028, 0.041, 0.016, 0.018, 0.018, fabric)
-    b.tube(
-      [
-        [s * 0.142, -0.014, 0.063],
-        [s * 0.129, 0.007, 0.071],
-        [s * 0.117, 0.022, 0.063],
-      ],
-      0.003,
-      orange,
-      false,
-      8,
-    )
+  const fibre = [1,1,1,16]
+  const gunmetal = [.062, .069, .081, 24]
+  const keys = [[.014,.21,.067,27], [.02,.12,.65,27], [.72,.05,.024,27], [.94,.59,.008,27]]
+  const face = (x,y,z,r,h,mat,n=12) => b.cyl(x,y,z,r,h,mat,r,[Math.PI/2,0,0],n)
+  b.round(0,.001,0,.291,.153,.046,.017,fibre,null,2)
+  b.round(0,-.053,0,.217,.078,.044,.019,fibre,null,1)
+  b.round(0,.022,.021,.162,.097,.022,.009,gunmetal,null,1)
+  b.round(0,.023,.028,.159,.094,.012,.006,black,null,1)
+  const lcd = new PlaneGeometry(.144,.064)
+  const uv = lcd.attributes.uv
+  for(let i=0;i<4;i++) uv.setXY(i, uv.getX(i) * 576/2048, 1 - (1280 + 256*(1-uv.getY(i)))/3072)
+  b.emit(lcd.translate(0, .017, .0346), [.88,.95,1,12])
+  for(let i=-6;i<=6;i++) {
+    face(i * .0108, .058, .034, .0045, .002, gunmetal, 8)
+    face(i * .0108, .058, .0352, .0035, .001, [.017,.015,.017,8], 8)
   }
-}
-
-export function sleeve(b) {
-  // Local origin at the wrist, forearm extending towards the driver.
-  b.cyl(0, 0.162, 0, 0.039, 0.324, [0.009, 0.025, 0.1, 8], 0.057)
-  b.cyl(0, 0.04, 0, 0.041, 0.084, [0.014, 0.017, 0.024, 8], 0.046)
-  b.cyl(0, 0.068, 0, 0.046, 0.012, red)
-  b.cyl(0, 0.096, 0, 0.046, 0.006, carbon)
-}
-
-export function gearDisplay(b, segments) {
-  const white = [1.05, 1.42, 1.51, 5]
-  const centres = [
-    [0, 1],
-    [1, 0.5],
-    [1, -0.5],
-    [0, -1],
-    [-1, -0.5],
-    [-1, 0.5],
-    [0, 0],
-  ]
-  segments.forEach((segment, i) => {
-    const [x, y] = centres[i]
-    b.movable(segment, () =>
-      b.box(0.011 * x, 0.017 + 0.02 * y, 0.037, x ? 0.005 : 0.02, x ? 0.017 : 0.005, 0.002, white),
-    )
-  })
-}
-
-// A recessed row of shift lights along the top of the instrument panel.
-export function shiftLights(b, lights) {
-  lights.forEach((light, i) => {
-    const colour = i < 5 ? [0.02, 1.35, 0.51, 5] : i < 10 ? [2, 0.038, 0.013, 5] : [0.2, 0.64, 2.1, 5]
-    b.movable(light, () => b.oval((i - 6) * 0.012, 0.052, 0.038, 0.0045, 0.0045, 0.0045, colour, null, 8))
-  })
+  for(const s of sides) {
+    b.round(s*.148, -.003, 0, .039,.159,.052,.018,black,null,1)
+    // Thumb guards and paddle tips sit behind the white print on the grips.
+    b.round(s*.125,.024,-.032,.073,.087,.013,.005,gunmetal,null,1)
+    for (const [i,[x,y]] of [[.094,.056],[.108,.033],[.09,.016],[.088,-.007]].entries()) {
+      face(s*x,y,.024,.0097,.007,gunmetal)
+      face(s*x,y,.029,.0072,.006,keys[(i+(s>0?2:0))%4])
+      face(s*x,y,.0327,.003,.001,i===0 ? ivory : black, 6)
+    }
+    for (const y of [-.018,.061]) {
+      face(s*.075,y,.034,.0021,.001,chrome,6)
+      face(s*.075,y,.035,.001,.001,black,6)
+    }
+    for (let j=0;j<3;j++)
+      face(s*.091,.025-.0093*j,.026,.0026,.001,ivory,7)
+    // Rotary brake balance and differential controls. Colour-coded sectors
+    // are painted on their surrounds and the raised tabs cast their own shade.
+    for(const [x,y,r] of [[.071,-.049,.016],[.029,-.05,.019]]) {
+      face(s*x,y,.026,r+.007,.004,black)
+      for(let j=0;j<12;j++) {
+        const a = j*Math.PI/6
+        b.box(s*x+(r+.003)*Math.sin(a),y+(r+.003)*Math.cos(a),.029,.0038,.005,.002,
+          j%4===0 ? ivory : keys[Math.floor(j/3)],0,[0,0,-a])
+      }
+      face(s*x,y,.031,r,.012,gunmetal,14)
+      face(s*x,y,.038,r-.003,.004,black,14)
+      b.box(s*x,y,.043,.007,1.3*r,.006,keys[x>.04?3:1],0,[0,0,s*.52])
+      face(s*x,y,.0465,.002,.001,ivory,7)
+    }
+  }
 }

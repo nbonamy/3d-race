@@ -9,6 +9,8 @@ import { Vector3 } from 'three'
 import { setupPicker, bestLap, resolveWeather, updateCourse } from './selection.js'
 import { isRally, selectCircuit, circuit, shelter, at, point, angle, barrier, bank, project, tunnels } from './track.js'
 import { world } from './world.js'
+import { mountCockpit } from './cars/cockpit.js'
+import { rearView } from './cars/onboard.js'
 import { trackVisibility } from './visibility.js'
 import { vehicle, positionCar, positionRival, mountPod } from './car.js'
 import { shutterFraction } from './ride.js'
@@ -194,7 +196,7 @@ async function startRace(config) {
     await loadCircuit(token, true)
     if (token !== generation) return
     if (match) {
-      if (isRally()) setView(0)
+      setView(isRally() ? 0 : view)
       heading = at(0).yaw
       changeMode('drive')
     } else {
@@ -282,8 +284,13 @@ const steeringChanges = [], handbrakeChanges = []
 const leverKey = code => code === 'ShiftLeft' || code === 'ShiftRight'
 const lever = () => Number(keys.has('ShiftLeft') || keys.has('ShiftRight'))
 const direction = () => steeringDirection(keys, race?.spec.rally)
-const views = ['Chase', 'Wide', 'Hood', 'TV Pod']
+const views = ['Chase', 'Wide', 'Hood', 'TV Pod', 'Cockpit']
+const rear = rearView()
 const defaultView = 3
+function startingView() {
+  if (options.get('view') === 'cockpit' && !car.open) return 4
+  return isRally() ? 0 : defaultView
+}
 let muted = false,
   audio,
   view = defaultView,
@@ -325,7 +332,7 @@ function restart() {
   trial.restart(isRally() ? stageStart() : rollingStart(race.carId, race.sunny), bestLap(circuit.id, car.carId, weather))
   showCheckpoint()
   heading = at(race.s).yaw + race.heading
-  setView(isRally() ? 0 : defaultView)
+  setView(startingView())
   changeMode('drive')
 }
 function showCheckpoint() {
@@ -435,14 +442,14 @@ function toggleGuide() {
   scene.reset()
 }
 function setView(index) {
-  view = index
+  view = car.open && index === 4 ? defaultView : index
   const label = 'Change camera (C) · ' + views[view]
   el('view').title = label
   el('view').setAttribute('aria-label', label)
 }
-setView(defaultView)
+setView(startingView())
 function cycle() {
-  setView((view + 1) % views.length)
+  setView((view + 1) % (car.open ? 4 : views.length))
   stillFrames = 0
   scene.reset()
 }
@@ -650,6 +657,7 @@ function follow(dt, race) {
   const trail = race.spec.rally ? target - 0.53 * clamp(slipAngle(race), -0.85, 0.85) : target
   if (mode === 'drive') heading += angle(trail - heading) * (1 - Math.exp(-dt * 8))
   if (view === 3 && !orbit) return mountPod(camera, car)
+  if (view === 4 && !orbit) return mountCockpit(camera, car)
   const yaw = orbit ? target + azimuth : hood ? target : heading - intro * (0.32 - portrait * 0.18)
   const { ride } = race
   const d = orbit
@@ -773,10 +781,13 @@ function frame(now) {
   }
   const driver = runout ?? race
   const opponent = rivalRunout ?? other
-  if (mode === 'drive' || landing || !base) {
+  const inside = view === 4 && mode !== 'photo'
+  const mirrors = scene.mode === 'hdr' && quality === 'high' && mode !== 'photo' &&
+    (inside || (car.open && view === 3))
+  if (mode === 'drive' || landing || !base || (car.cabin && car.cabin.active !== inside)) {
     if (mode === 'drive') seconds += dt
-    base = positionCar(scene, car, driver)
-    remoteBase = opponent && positionRival(scene, rival, opponent, driver)
+    base = positionCar(scene, car, driver, inside, seconds)
+    remoteBase = opponent && positionRival(scene, rival, opponent, driver, mirrors)
     if (scene.mode === 'hdr') {
       if (tunnels.length) lightGallery(scene, race.s)
       if (circuit.night || circuit.streetlights) floodlights(scene, race.s)
@@ -808,12 +819,14 @@ function frame(now) {
   follow(dt, driver)
   if (match && mode === 'drive') raceDisplay(match, race, other, camera, view)
   if (!match) drawGhost(scene, car, race, mode === 'photo' || race.rolling || race.finished ? null : boards.frames)
-  if (base && plume) plume(scene, base, driver, mode === 'drive' ? dt : 0, seconds, remoteBase, opponent)
-  beads?.(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99)
+  if (base && plume) plume(scene, base, driver, mode === 'drive' ? dt : 0, seconds, remoteBase, opponent, inside)
+  beads?.(scene, race.speed, mode === 'drive' ? dt : 0, mode !== 'photo' && shelter(race.s) < 0.99, inside ? car.cabin : null)
   scene.uniforms.motionBlur.value =
     mode === 'drive' && graphicsPreset(quality).motionBlur ? shutterFraction(race.speed, dt) : 0
   const shadow = scene.uniforms.shadowAtlas?.value && scene.uniforms.lightMatrix.value
-  updateVisibility(camera, shadow, quality !== 'high' && mode !== 'photo', seconds)
+  const mirror = mirrors ? rear(car.pose) : null
+  scene.setCameraFeed?.(mirror)
+  updateVisibility(camera, shadow, quality !== 'high' && mode !== 'photo', seconds, mirror)
   // Keep the grid, countdown, paused views and photo previews out of GPU timing.
   const playing = mode === 'drive' && race.started && !race.finished && (!match || heat.tick > match.base)
   // The timed start belongs to the local driver. Laps, recovery, opponents

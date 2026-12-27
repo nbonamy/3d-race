@@ -1,3 +1,4 @@
+import { spectators } from '../grandstand.js'
 import { PlaneGeometry } from 'three'
 import { at, barrier, point } from '../../track.js'
 import { lettering, wrapLettering } from '../../lettering.js'
@@ -59,6 +60,10 @@ function line(a, end, n) {
 
 // Keep the window and spectator atlas cells upright on the sloping tiers.
 function tier(b, p, front, bottom, back, top, crowd) {
+  if (b.trackside && crowd) {
+    spectators(b, (u, v, h) => p(u, front + (back - front) * v, bottom + (top - bottom) * v + h), true)
+    return
+  }
   const g = new PlaneGeometry(1, 1)
   const { position, uv } = g.attributes
   const rows = crowd ? Math.min(12, Math.round((back - front) * 1.2)) : Math.round((top - bottom) / 4)

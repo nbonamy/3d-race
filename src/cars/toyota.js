@@ -1,3 +1,5 @@
+import { CircleGeometry } from 'three'
+import { feedSettings, mirrorUV } from './onboard.js'
 import { section, mix, clamp01, bell } from '../bodywork.js'
 import { decal, white, yellow } from '../livery.js'
 
@@ -544,7 +546,16 @@ function frontVane(b, s, f, number, accent) {
     return [x + s * .003, y, z]
   }, accent === pearl ? ink : white)
   bridge(b, 18, u => shell(u, 1), u => [s * .818, .813, -.591], smoke)
-  oval(b, 18, (u, v) => [s * (.818 + .084 * u), .814 + .036 * v, -.589 + .011 * u], alloy)
+  // On wide screens both wheel-pod mirrors share the dash monitor's feed.
+  const lens = new CircleGeometry(1, 36)
+  const { position, uv } = lens.attributes
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i)
+    position.setXYZ(i, s * .818 + .084 * x, .814 + .036 * y, -.589 + s * .011 * x)
+    uv.setXY(i, ...mirrorUV(s, uv.getX(i), uv.getY(i)))
+  }
+  lens.computeVertexNormals()
+  b.emit(lens, [.095, .139, .193, feedSettings.material])
 }
 
 function headlights(b, s, f) {
@@ -925,11 +936,14 @@ function wing(b, led) {
   }
 }
 
+export function toyotaCover(b, car, alternate) {
+  bodyCore(b)
+  cockpit(b, alternate ? pearl : red)
+}
+
 export function toyota(b, car, alternate, led) {
   const number = alternate ? '8' : '7', accent = alternate ? pearl : red
   floor(b)
-  bodyCore(b)
-  cockpit(b, accent)
   nose(b, number)
   for (const s of sides) {
     const front = fender(b, car, s, true)

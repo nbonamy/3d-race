@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { graphicsProfile, graphicsPreset, graphicsWorld } from '../src/graphics.js'
 import { world } from '../src/world.js'
-import { selectCircuit } from '../src/track.js'
+import { existsSync } from 'node:fs'
+import { courses, selectCircuit } from '../src/track.js'
+import { sunMask, daylight } from '../src/daylight.js'
 import { vehicle } from '../src/car.js'
 
 test('multiplayer brake lights have their own material, separate from metallic bodywork', () => {
@@ -25,7 +27,7 @@ test('Low preserves the HDR scene design while removing shadow and reflection pa
     assert.equal(rendering.reflections, false)
     assert.equal(rendering.environmentReflections, false)
     assert.equal(rendering.occlusion.strength, 0)
-    for (const effect of ['groundShadow', 'groundShadows', 'contacts', 'mirrors'])
+    for (const effect of ['groundShadow', 'groundShadows', 'contacts', 'mirrors', 'cameraFeed', 'sunMask'])
       assert.equal(rendering[effect], undefined, effect)
     for (const key of ['build', 'sky', 'environment', 'lighting', 'atmosphere']) assert.equal(low[key], course[key], key)
     for (const key of ['camera', 'haze', 'hemisphere', 'lighting', 'materials', 'sprites', 'lens', 'asphalt'])
@@ -56,4 +58,22 @@ test('graphics profiles preserve each preset’s density and pixel limits for th
 test('high quality photos still supersample 1× displays up to 6.1 megapixels', () => {
   assert.equal(graphicsProfile('high', 1280, 720, true), 2)
   assert.equal(graphicsProfile('high', 1920, 1080, true), Math.sqrt(6_100_000 / (1920 * 1080)))
+})
+
+test('daylight maps cover the entire route and mountain haze follows elevation', () => {
+  for (const track of courses) {
+    for (const sunny of [true, false]) {
+      const field = sunMask(track, sunny)
+      if (track.night || (!track.stage && !sunny)) {
+        assert.equal(field, undefined, track.id)
+        continue
+      }
+      assert.ok(existsSync(new URL('../public/' + field.texture, import.meta.url)), track.id)
+      const { origin: [x0, z0], size: [width, depth] } = field.field
+      for (const { x, z } of track.route.getSpacedPoints(100)) {
+        assert.ok(x > x0 && x < x0 + width && z > z0 && z < z0 + depth, track.id)
+      }
+      if (track.stage) assert.ok(daylight(track, null, sunny).haze.height.falloff > 0, track.id)
+    }
+  }
 })

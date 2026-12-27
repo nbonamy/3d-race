@@ -72,7 +72,7 @@ function face(z, f, y, lift = 0) {
   return [w * span(f), y, station(z, f) + Math.sign(z) * (lift + end * (z === nose ? front : rear))]
 }
 function shell(b, color) {
-  b.patch(68, 96, (u, v) => deck(Math.sin(pi * (u - .5)), mix(tail, nose, v)), color)
+  b.patch(68, 26, (u, v) => deck(Math.sin(pi * (u - .5)), mix(-1.02, nose, v)), color)
   for (const z of [nose, tail]) {
     const cap = (f, t) => face(z, f, mix(floor(z), deck(f, z)[1], t))
     b.patch(64, 21, (u, v) => cap(2 * u - 1, v), color)
@@ -143,10 +143,6 @@ function doors(b, stripe, number, print) {
     const [x] = panel(.398, .746)
     b.oval(x, .745, .398, .006, .042, .054, ink, null, 12)
     b.round(x + s * .011, .748, .396, .031, .022, .193, .011, blue, null, 1)
-    b.rod([s * .733, .841, -.65], [s * .877, .913, -.564], .029, blue, .019)
-    b.oval(s * .902, .945, -.571, .088, .063, .083, ink)
-    b.oval(s * .902, .942, -.518, .078, .041, .035, alloy)
-    b.oval(s * .901, .92, -.569, .089, .041, .08, blue)
     decal(b, 'Alpine A', (u, v) => panel(-.819 - s * (u - .5) * .091, .649 + v * .055, .004), alloy)
   }
 }
@@ -179,6 +175,13 @@ function pillar(s, z, t, lift = 0) {
   return [s * (mix(sill, w, t) + .019 * Math.sin(pi * t) + lift), mix(bottom, y, t), z]
 }
 function cabin(b, color) {
+  b.patch(68, 70, (u, v) => deck(Math.sin(pi * (u - .5)), mix(tail, -1.02, v)), color)
+  for (const s of sides) {
+    b.rod([s * .733, .841, -.65], [s * .877, .913, -.564], .029, blue, .019)
+    b.oval(s * .902, .945, -.571, .088, .063, .083, ink)
+    b.oval(s * .902, .942, -.518, .078, .041, .035, alloy)
+    b.oval(s * .901, .92, -.569, .089, .041, .08, blue)
+  }
   const screen = (f, z, d = 0) => roof(f, z + f * f * (.133 * bell(z + .814, .573) - .075 * bell(z - 1.15, .55)), d)
   for (const [a, end, mat] of [[-1.03, -.889, ink], [-.889, -.315, glass], [-.315, -.19, ink],
     [-.19, .824, color], [.824, .886, rubber], [.886, 1.511, glass], [1.511, 1.723, ink]]) {
@@ -408,13 +411,15 @@ function wing(b) {
     - .016 * (2 * u - 1) ** 2, 1.88 + .113 * Math.cos(2 * pi * v)], carbon)
 }
 
+export function a110Cover(b, spec, alternate) {
+  b.group(0, 0, (spec.axles[0] + spec.axles[1]) / 2, 0, () => cabin(b, alternate ? white : blue))
+}
 export function a110Body(b, spec, alternate, led) {
   const color = alternate ? white : blue, stripe = alternate ? blue : white
   const number = alternate ? '37' : '36', print = alternate ? white : ink
   b.group(0, 0, (spec.axles[0] + spec.axles[1]) / 2, 0, () => {
     shell(b, color)
     doors(b, stripe, number, print)
-    cabin(b, color)
     front(b, color, number, alternate ? ink : white)
     rear(b, stripe, number, print, led)
   })

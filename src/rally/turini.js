@@ -23,7 +23,7 @@ export default {
   },
   surfaces: [
     { id: 21, texture: 'canopy', projection: 'triplanar', tileSize: 9.4, roughness: 1 },
-    { id: 22, texture: 'canopy', projection: 'triplanar', tileSize: 143, roughness: 1 },
+    { id: 22, texture: 'canopy', projection: 'triplanar', tileSize: 36, roughness: 1 },
     { id: 31, texture: 'masonry', relief: 0.009, roughness: 0.92 },
   ],
   build(b, sunny, rotors, map) {

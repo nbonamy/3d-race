@@ -5,7 +5,7 @@
 export const sectionStride = 32
 export const landscapeSection = 2
 
-export function sceneryBuilder(b, reduced, rig) {
+export function sceneryBuilder(b, reduced, rig, trackside = false) {
   const sides = r => !reduced ? Infinity : r < .18 ? 5 : r < .65 ? 8 : r < 2 ? 12 : Infinity
   const trim = (small, mat, draw) => {
     if (small && (mat[3] === 8 || mat[3] === 9)) b.section(1, draw)
@@ -13,6 +13,16 @@ export function sceneryBuilder(b, reduced, rig) {
   }
   return {
     ...b,
+    trackside,
+    emit(geometry, material, ...rest) {
+      // The circuit atlas on Medium and High includes the original window
+      // texture in its top 2048 rows. Stages use this slot for water.
+      if (trackside && material[3] === 31) {
+        const { uv } = geometry.attributes
+        for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (1 - uv.getY(i)) * 2048 / 3584)
+      }
+      b.emit(geometry, material, ...rest)
+    },
     reduced,
     motion: reduced ? undefined : rig,
     box(x, y, z, w, h, d, mat, density, rotation) {

@@ -71,11 +71,11 @@ export function trackVisibility(model, rotors = []) {
   const pose = new Matrix4(), next = new Box3()
   const { index } = geometry
   index.setUsage(DynamicDrawUsage)
-  const view = new Frustum(), light = new Frustum(), clip = new Matrix4()
-  let first = true, previousDetail
+  const view = new Frustum(), rear = new Frustum(), light = new Frustum(), clip = new Matrix4()
+  let first = true, previousDetail, previousRear = false
   // Cache a slightly wider view than the one drawn. Check every frame for
   // newly visible cells, but avoid rewriting the index on small movements.
-  function frusta(camera, shadow, padding) {
+  function frusta(camera, shadow, padding, mirror) {
     clip.copy(camera.projectionMatrix)
     clip.elements[0] /= 1 + padding
     clip.elements[5] /= 1 + padding
@@ -84,15 +84,19 @@ export function trackVisibility(model, rotors = []) {
     // At long draw distances even a slight turn sweeps the far corners
     // through hundreds of metres of terrain.
     view.planes[4].constant += camera.far * padding
+    if (mirror) {
+      rear.setFromProjectionMatrix(clip.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse))
+      for (const plane of rear.planes) plane.constant += 120 * padding
+    }
     if (shadow) {
       light.setFromProjectionMatrix(shadow)
       for (const plane of light.planes) plane.constant += 120 * padding
     }
   }
-  return (camera, shadow, reduced = false, seconds = 0) => {
+  return (camera, shadow, reduced = false, seconds = 0, mirror = null) => {
     camera.updateMatrixWorld()
-    frusta(camera, shadow, .01) // Includes subpixel projection jitter.
-    const visible = box => view.intersectsBox(box) || (!!shadow && light.intersectsBox(box))
+    frusta(camera, shadow, .01, mirror) // Includes subpixel projection jitter.
+    const visible = box => view.intersectsBox(box) || (!!shadow && light.intersectsBox(box)) || (!!mirror && rear.intersectsBox(box))
     for (const { item, rest, placed } of landmarks) {
       if (item.position) item.position(seconds, pose)
       else pose.makeRotationZ(seconds * .57 + item.offset).setPosition(item.x, item.y, item.z)
@@ -110,14 +114,15 @@ export function trackVisibility(model, rotors = []) {
     }
     const draw = (cell, margin) => visible(cell.bounds) &&
       (!reduced || !cell.detail || cell.bounds.distanceToPoint(camera.position) < 400 + margin)
-    if (previousDetail === reduced) {
+    if (previousDetail === reduced && previousRear === !!mirror) {
       const needsUpdate = cell => cell.active
         ? cell.active === cell.distant && cell.bounds.distanceToPoint(camera.position) < 300
         : draw(cell, 0)
       if (!cells.some(needsUpdate)) return
     }
-    frusta(camera, shadow, .18)
+    frusta(camera, shadow, .18, mirror)
     previousDetail = reduced
+    previousRear = !!mirror
     // Pack backwards against the fixed movable suffix. Its offsets must stay
     // intact for moving markers, rotors, the cars and replay copies.
     let start = traceCount

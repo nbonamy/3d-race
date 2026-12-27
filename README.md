@@ -73,7 +73,9 @@ Each car has its own set of engine samples generated with Sound. Listen for the 
 
 Listen for the kerb rumble on the side of the car that touches the red and white strips. The faster you drive, the faster it pulses.
 
-Try [Formula 53 at Monaco in the sun](http://127.0.0.1:5187/?car=formula&circuit=monaco&weather=sunny). TV Pod is the default camera; press **C** to cycle views. Watch the gear display and shift lights on the steering wheel. At [Monaco](https://www.formula1.com/en/latest/article/the-risk-perspective-how-f1-drivers-engineers-and-strategists-tackle-the-monaco-grand-prix.2GImf5MWJqGNRgUx7ZhNh8), the wings stay in corner mode for the whole lap. At Monza and Col de Brume they flatten on fast straights and return to corner mode when you lift, brake or steer.
+Try [Formula 53 at Monaco in the sun](http://127.0.0.1:5187/?car=formula&circuit=monaco&weather=sunny). Watch the gear display and shift lights on the steering wheel. At [Monaco](https://www.formula1.com/en/latest/article/the-risk-perspective-how-f1-drivers-engineers-and-strategists-tackle-the-monaco-grand-prix.2GImf5MWJqGNRgUx7ZhNh8), the wings stay in corner mode for the whole lap. At Monza and Col de Brume they flatten on fast straights and return to corner mode when you lift, brake or steer.
+
+Press **C** or tap the camera to change views. On circuits you start in TV Pod, above the helmet or on the roof. Rally stages start in Chase. In all six closed cars, **Cockpit** follows TV Pod. Try the [911 GT3 RS on Lac des Cimes](http://127.0.0.1:5187/?car=gt3-rs&circuit=alpine&weather=sunny&view=cockpit) or the [GR Yaris in the rain at Turini](http://127.0.0.1:5187/?car=yaris&circuit=turini&weather=rain&view=cockpit). Both links start you in the driver's seat.
 
 ## Local play
 
@@ -92,7 +94,7 @@ For development with live reload, use `npm run dev` on [port 5188](http://127.0.
 | Hold brake after stopping, with the throttle released | Reverse |
 | T | Set up a new game |
 | V | Switch cars on the grid |
-| C | Cycle chase, wide, hood and TV Pod views |
+| C | Cycle Chase, Wide, Hood, TV Pod and, in closed cars, Cockpit |
 | L | Toggle the racing line and braking points |
 | B | Open records and ghosts |
 | Z | Recover on the centreline at 0 km/h |
@@ -107,7 +109,7 @@ Touch controls appear on small screens and touch devices.
 
 Set **Graphics quality** and **Resolution** before starting or while paused. Your browser remembers both settings, including in multiplayer.
 
-- **High** keeps the most detail.
+- **High** keeps the most detail, with live rear views in the open cars’ TV Pod and the closed cars’ Cockpit on HDR-capable devices.
 - **Medium** lowers the resolution, skips distant small decorations and simplifies faraway rally terrain. It keeps shadows, reflections and motion blur.
 - **Low** also thins undergrowth, simplifies round scenery, freezes moving landmarks and uses fewer rain and spray particles. It keeps the sky, car materials and weather while disabling shadows, ambient occlusion, scene reflections and motion blur.
 - **Auto** adjusts 3D resolution during play. Choose **100%**, **85%**, **70%** or **50%** to lock it relative to the selected quality. The HUD stays sharp. Saved photos always use the full resolution of your quality preset.

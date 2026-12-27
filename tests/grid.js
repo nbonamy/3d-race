@@ -31,7 +31,9 @@ try {
       async ({ engineUrl, mode }) => {
         const { createEngine } = await import(engineUrl)
         const { world } = await import('/src/world.js')
-        const { positionCar, positionRival, vehicle } = await import('/src/car.js')
+        const { positionCar, positionRival, vehicle, mountPod, ghostParts } = await import('/src/car.js')
+        const { rearView } = await import('/src/cars/onboard.js')
+        const { mountCockpit } = await import('/src/cars/cockpit.js')
         const track = await import('/src/track.js')
         const { point } = track
         const { racingGuide } = await import('/src/guide.js')
@@ -61,8 +63,8 @@ try {
             positionRival(scene, peer, other, me)
           }
           const gl = scene.renderer.getContext()
-          function pixels() {
-            scene.render(1)
+          function pixels(time = 1) {
+            scene.render(time)
             const data = new Uint8Array(w * h * 4)
             gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data)
             return data
@@ -107,6 +109,40 @@ try {
           me.s += 3
           other.s += 3
           const ahead = contacts()
+          if (open === 'a526' || open === 'amg-gt3') {
+            // Moving a car behind the camera should only change the live
+            // mirrors. Basic keeps the static glass. Both support ghosts.
+            me.s = 88
+            me.offset = 0
+            positionCar(scene, car, me, !car.open)
+            if (car.open) mountPod(camera, car)
+            else mountCockpit(camera, car)
+            scene.setCameraFeed?.(rearView()(car.pose))
+            other.s = me.s - 240
+            positionRival(scene, peer, other, me, true)
+            scene.reset()
+            pixels(2)
+            const clear = pixels(2.1)
+            other.s = me.s - 9
+            other.offset = -1.3
+            positionRival(scene, peer, other, me, true)
+            const behind = pixels(2.2)
+            const changed = (a, b) => {
+              let n = 0
+              for (let i = 0; i < a.length; i += 4)
+                if (Math.abs(a[i] - b[i]) + Math.abs(a[i+1] - b[i+1]) + Math.abs(a[i+2] - b[i+2]) > 50) n++
+              return n
+            }
+            const reflected = changed(clear, behind)
+            if (mode === 'hdr' ? reflected < 6 : reflected > 0) throw Error(open + ' mirror pixels in ' + mode + ': ' + reflected)
+            other.s = me.s + 13
+            other.steer = -.66
+            scene.setTranslucentCopies(ghostParts(car, other), {opacity: .56, color: [.25,.85,1]})
+            const replay = changed(behind, pixels(2.3))
+            if (replay < 30) throw Error(open + ' missing ghost in ' + mode)
+            scene.setTranslucentCopies([])
+            scene.setCameraFeed?.(null)
+          }
           const result = { mode: scene.mode, open, left, right, here, ahead, error: gl.getError() }
           reports.push(result)
         }

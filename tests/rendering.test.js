@@ -180,7 +180,13 @@ test('the GPU poses both cars without touching the shared vertex buffers or movi
   assert.equal(normal.version, 0)
   assert.deepEqual(geometry.index.array, indices)
   assert.deepEqual(copyParts(cars[0].body)[0].attributes.position.array, local.array)
-  const second = (position.count - first) / 2
+  // Only the local Yaris has an articulated cabin. Count the exterior parts
+  // from the end so we still test the first vertex of both distinct bodies.
+  const rival = cars[1]
+  const parts = [rival.body, ...rival.wheels.flatMap(w => [w, w.face, w.blur, w.caliper])]
+  const rivalCount = parts.flatMap(copyParts).reduce((n, g) => n + g.attributes.position.count, 0)
+  const second = position.count - first - rivalCount
+  assert.ok(second > rivalCount)
   for (const [i, offset] of [0, second].entries()) {
     const matrix = new Matrix4().fromArray(poses, joint[offset * 8] * 16)
     const p = new Vector3().fromBufferAttribute(position, first + offset)
