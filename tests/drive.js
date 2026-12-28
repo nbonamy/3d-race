@@ -122,7 +122,8 @@ try {
     assert.equal(await page.textContent('#car'), name)
   }
   const load = async (config = {}) => {
-    await page.goto(server.resolvedUrls.local[0])
+    // The draw counts and resolution probes below inspect WebGL viewports.
+    await page.goto(server.resolvedUrls.local[0] + '?webgl2')
     await page.waitForFunction(() => document.querySelector('#picker').open, null, { polling: 20 })
     assert.equal(await page.locator('#setup input:checked').count(), 3)
     assert.equal(await page.inputValue('#weather input:checked'), 'sunny')

@@ -39,7 +39,7 @@ try {
         const { racingGuide } = await import('/src/guide.js')
         const { Heat } = await import('/src/multiplayer/heat.js')
         const canvas = document.querySelector('canvas')
-        const engine = createEngine(canvas, { mode: mode === 'hdr' ? 'auto' : mode })
+        const engine = createEngine(canvas, { backend: 'webgl2', mode: mode === 'hdr' ? 'auto' : mode })
         const reports = []
         const { garage } = await import('/src/vehicles.js')
         for (const { id: open } of garage) {

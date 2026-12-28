@@ -420,7 +420,7 @@ function hills(b, rotors) {
     })
   }
 }
-export function world(cars, rotors, guide, sunny = false, venue, reduced = false) {
+export function world(cars, rotors, guide, sunny = false, venue, reduced = false, nativeSky) {
   const duel = cars.some((car) => car.remote)
   const openWheel = cars.some(car => car.open)
   const sports = cars.find((car) => car.spec?.performance)?.spec
@@ -435,6 +435,7 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
   const gravel = circuit.gravel
   const coast = circuit.id === 'argentiera'
   const night = circuit.night
+  const skyline = venue?.sky ?? (night ? 'night' : venue || gravel && !coast ? 'monza' : circuit.id)
   // The HDR fragment shader has 16 texture slots on the Mac. Some street
   // circuits have no grass at all. Use procedural road grain for Rally1
   // where several scenery maps share the pass with its livery.
@@ -490,7 +491,8 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
       }),
       ...((gravel || !sunny) && { sprite: 'mist.png' }),
     },
-    sky: sky(sunny, venue?.sky ?? (night ? 'night' : venue || gravel && !coast ? 'monza' : circuit.id)),
+    sky: sky(sunny, skyline),
+    skyWGSL: nativeSky?.(sunny, skyline),
     aperture: 0,
     atmosphere: { cover: sunny ? 0.14 : 0.67, offset: 0.26 },
     environment: {
@@ -509,6 +511,7 @@ export function world(cars, rotors, guide, sunny = false, venue, reduced = false
     rendering: {
       sections: { stride: sectionStride },
       basicSky: true,
+      horizonCache: !!nativeSky && !sunny && !night && !alpineLake,
       camera: { near: 0.19, far: venue?.far ?? (coast ? 2070 : gravel ? 830 : stage ? 2450 : venue ? 1480 : 1000), fov: 48 },
       shadow: { size: 2048, distance: 700, far: 2600 },
       lighting: {

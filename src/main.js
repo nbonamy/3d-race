@@ -42,6 +42,7 @@ if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
 const cars = garage.map((spec) => vehicle(spec.id))
 const picker = el('picker')
 const options = new URLSearchParams(location.search)
+const backend = !options.has('webgl2') && navigator.gpu ? 'webgpu' : 'webgl2'
 const initialCar = getCar(options.get('car') ?? (isRally() ? 'yaris' : 'gt'))
 let car = cars.find((item) => item.carId === initialCar.id)
 let engine, engineMode, scene, camera, race, venue, guide, plume, beads, updateVisibility
@@ -94,7 +95,7 @@ function selectCar() {
   el('car').textContent = car.spec.name
 }
 const loading = el('loading')
-const canvas = document.querySelector('canvas')
+let canvas = document.querySelector('canvas')
 function progress(percent, stage) {
   loading.querySelector('progress').value = percent
   el('percent').textContent = percent + '%'
@@ -114,10 +115,18 @@ async function loadCircuit(token, initial = false) {
     if (token !== generation) return
     venue = nextVenue
   }
-  const grid = match ? [car, rival] : [car]
+  // Building the cockpit installs new joints. The live scene keeps its
+  // original rig until the replacement pipelines are ready.
+  const drivers = match ? [car, rival] : [car]
+  const grid = initial ? drivers : drivers.map((item) => vehicle(item.carId, item))
   const nextGuide = racingGuide()
   const nextRotors = []
-  const course = graphicsWorld(world(grid, nextRotors, nextGuide, race.sunny, venue, preset.scene === 'reduced'), selected)
+  const reduced = preset.scene === 'reduced'
+  const sky = backend === 'webgpu' && !reduced
+    ? await import('./horizon.wgsl.js').then((m) => m.skyWGSL, () => undefined)
+    : undefined
+  if (token !== generation) return
+  const course = graphicsWorld(world(grid, nextRotors, nextGuide, race.sunny, venue, reduced, sky), selected)
   if (initial) {
     progress(18, 'Loading circuit')
     await paint()
@@ -125,12 +134,22 @@ async function loadCircuit(token, initial = false) {
   }
 
   if (!engine) {
-    engine = createEngine(canvas, { mode: preset.mode, resolutionKey })
+    engine = createEngine(canvas, {
+      mode: preset.mode,
+      resolutionKey,
+      backend,
+      onCanvasChange(next) {
+        canvas = next
+        bindPhotoControls()
+      },
+    })
     // The pre-race choice also works when the browser blocks storage.
     engine.setResolution(initialResolution.mode)
   }
   const loaded = await engine.load(course, {
     mode: preset.mode,
+    // Low and a missing native sky use the existing WebGL 2 colour pipeline.
+    backend: sky ? undefined : 'webgl2',
     onProgress({ completed, total }) {
       if (!initial || token !== generation) return
       if (completed === total) progress(66, 'Building circuit')
@@ -140,12 +159,13 @@ async function loadCircuit(token, initial = false) {
   if (token !== generation) return
   engineMode = preset.mode
   appliedQuality = selected
+  if (!initial) drivers.forEach((item, i) => Object.assign(item, grid[i]))
   scene = loaded
   camera = scene.camera
-  updateVisibility = trackVisibility(scene.model, nextRotors)
+  updateVisibility = trackVisibility(scene.model, nextRotors, scene)
   guide = nextGuide
   const rain = !race.sunny && engineMode !== 'basic'
-  plume = rain || circuit.gravel ? spray(circuit.gravel, race.sunny, preset.scene === 'reduced') : null
+  plume = rain || circuit.gravel ? spray(circuit.gravel, race.sunny, reduced) : null
   beads = rain ? lens() : null
   base = remoteBase = null
   if (match) rival.parked = false
@@ -504,7 +524,7 @@ const actions = {
     stillFrames = 0
     const link = document.createElement('a')
     link.download = 'Rainline.png'
-    link.href = canvas.toDataURL()
+    link.href = engine.canvas.toDataURL()
     link.click()
   },
 }

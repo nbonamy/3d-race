@@ -11,6 +11,34 @@ import { Race } from '../src/race.js'
 import { selectCircuit } from '../src/track.js'
 import { trackVisibility } from '../src/visibility.js'
 
+test('switching detail keeps the full camera and environment index ready for a device loss', () => {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute([
+    0, 0, -180, 1, 0, -180, 0, 1, -180,
+    0, 0, 180, 1, 0, 180, 0, 1, 180,
+    0, 0, 0, 1, 0, 0, 0, 1, 0,
+  ], 3))
+  geometry.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8])
+  const camera = new PerspectiveCamera(55, 1.7, .1, 500)
+  const calls = []
+  const scene = { setDrawCells(cells, start) { calls.push([cells?.length, start]) } }
+  const update = trackVisibility({ geometry, traceCount: 6 }, [], scene)
+  const { index } = geometry
+  update(camera)
+  update(camera)
+  assert.equal(index.version, 0)
+  update(camera, null, true)
+  assert.deepEqual([...index.array.slice(geometry.drawRange.start)], [0, 1, 2, 6, 7, 8])
+  update(camera)
+  assert.deepEqual(calls, [[2, 6], [undefined, 6], [2, 6]])
+  assert.equal(geometry.drawRange.start, 0)
+  assert.deepEqual([...index.array], [0, 1, 2, 3, 4, 5, 6, 7, 8])
+  delete scene.setDrawCells
+  camera.rotation.y = Math.PI
+  update(camera)
+  assert.deepEqual([...index.array.slice(geometry.drawRange.start)], [3, 4, 5, 6, 7, 8])
+})
+
 test('culling includes the whole first capture, visible terrain, shadow casters and the movable suffix', () => {
   const geometry = new BufferGeometry()
   const vertices = []

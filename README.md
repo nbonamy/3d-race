@@ -83,6 +83,8 @@ With Node.js 22.12+ and a WebGL 2 browser, run `npm ci` and `npm start`. Open [t
 
 For development with live reload, use `npm run dev` on [port 5188](http://127.0.0.1:5188).
 
+High and Medium use WebGPU on supported devices. Rainline switches to WebGL 2 if WebGPU is unavailable or the device is lost. Low always uses WebGL 2. Add `?webgl2` to force WebGL 2 at any quality.
+
 `npm ci` installs the pinned [3D engine](https://github.com/nbonamy/3d) from GitHub. To test local engine edits, install dependencies in `../3d`, then run `npm run engine:local` here. Run `npm ci` again to restore the pinned version.
 
 | Control | Action |
@@ -125,6 +127,8 @@ After building, run `node tests/rally-drive.js` to drive all three stages in dry
 The shared analytics client counts each attempt from the start of driving and tracks active play time. Laps and reconnects continue the same attempt. Each multiplayer device counts its own participation. Rainline sends only the game mode and multiplayer flag to this client. The game works without it.
 
 For multiplayer and shared records, run the sibling `3d-games-server` on port 8787. After building, run `npm run multiplayer:test` to race two browser players through a full lap, rematch and connection recovery. Add `-- --stage` for the wet downhill and host recovery. Run `node tests/arcade.js` to exercise the local records API with a test lap.
+
+`npm run backends:test` checks the built game’s renderer selection, quality changes, touch controls and photo export. With a WebGPU adapter it also tests recovery after device loss.
 
 `npm run grid:test` checks independent brake lights and moving contact shadows for every two-car grid in HDR and basic mode.
 

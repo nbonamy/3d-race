@@ -56,7 +56,7 @@ function partition(geometry, first, end) {
   return cells
 }
 
-export function trackVisibility(model, rotors = []) {
+export function trackVisibility(model, rotors = [], scene) {
   const { geometry, traceCount, terrain = [] } = model
   const terrainEnd = terrain.reduce((n, tile) => n + tile.indices.length, 0)
   const cells = terrain.concat(partition(geometry, terrainEnd, traceCount))
@@ -71,6 +71,7 @@ export function trackVisibility(model, rotors = []) {
   const pose = new Matrix4(), next = new Box3()
   const { index } = geometry
   index.setUsage(DynamicDrawUsage)
+  let spatial = false
   const view = new Frustum(), rear = new Frustum(), light = new Frustum(), clip = new Matrix4()
   let first = true, previousDetail, previousRear = false
   // Cache a slightly wider view than the one drawn. Check every frame for
@@ -94,6 +95,26 @@ export function trackVisibility(model, rotors = []) {
     }
   }
   return (camera, shadow, reduced = false, seconds = 0, mirror = null) => {
+    // Let the engine cull the fixed cells per camera. Keep the streamed
+    // index for detail changes, terrain LODs and WebGL2 recovery.
+    const direct = !reduced && !terrain.length && !!scene?.setDrawCells
+    if (direct !== spatial) {
+      // The first redraw after device loss can happen before the next
+      // visibility update. Never leave a stale reduced view in the model.
+      if (direct && !first) {
+        let start = 0
+        for (const cell of cells) {
+          index.array.set(cell.indices, start)
+          start += cell.indices.length
+        }
+        geometry.setDrawRange(0, index.count)
+        index.clearUpdateRanges()
+        index.needsUpdate = true
+      }
+      scene.setDrawCells?.(direct ? cells : null, traceCount)
+      spatial = direct
+      previousDetail = undefined
+    }
     camera.updateMatrixWorld()
     frusta(camera, shadow, .01, mirror) // Includes subpixel projection jitter.
     const visible = box => view.intersectsBox(box) || (!!shadow && light.intersectsBox(box)) || (!!mirror && rear.intersectsBox(box))
@@ -112,6 +133,7 @@ export function trackVisibility(model, rotors = []) {
       first = false
       return
     }
+    if (spatial) return
     const draw = (cell, margin) => visible(cell.bounds) &&
       (!reduced || !cell.detail || cell.bounds.distanceToPoint(camera.position) < 400 + margin)
     if (previousDetail === reduced && previousRear === !!mirror) {

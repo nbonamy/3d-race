@@ -8,6 +8,7 @@
     "build": "vite build",
     "test": "node --test tests/*.test.js",
     "smoke": "node tests/drive.js",
+    "backends:test": "node tests/backends.js",
     "audio:test": "node tests/audio.js",
     "multiplayer:test": "node tests/multiplayer.js",
     "grid:test": "node tests/grid.js",
@@ -16,7 +17,7 @@
   "dependencies": {
     "@fontsource/barlow": "^5",
     "@fontsource/barlow-condensed": "^5",
-    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#7ac77b273ecb63ea47b0845f2ec6126c088148e7",
+    "@nbonamy/3d": "git+https://github.com/nbonamy/3d.git#61253369e44eceece749866843704f3fc2696406",
     "three": "0.187.0"
   },
   "devDependencies": {
