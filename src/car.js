@@ -37,7 +37,7 @@ const sides = [-1, 1],
 export function vehicle(open = false, { alternate = false, remote = false } = {}) {
   const spec = getCar(open), axles = axleZ(spec.id)
   open = spec.open
-  const driver = open ? makeDriver() : null
+  const driver = open ? makeDriver(true) : null
   return {
     open,
     carId: spec.id,

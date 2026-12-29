@@ -46,8 +46,10 @@ for (const spec of garage.filter((car) => !car.open)) {
       const left = driver.rig.bone('-1wrist').getWorldPosition(new Vector3())
       for (const arm of driver.arms) {
         const grip = arm.grip.clone().applyMatrix4(wheel.matrixWorld)
+        const anchor = driver.rig.bone(arm.side + 'grip').getWorldPosition(new Vector3())
         const wrist = driver.rig.bone(arm.side + 'wrist').getWorldPosition(new Vector3())
-        assert.ok(wrist.distanceTo(grip) < 0.00001)
+        assert.ok(anchor.distanceTo(grip) < 0.00001)
+        assert.ok(Math.abs(wrist.distanceTo(grip) - arm.wrist.distanceTo(arm.contact)) < 0.00001)
         assert.equal(arm.mesh.skeleton, driver.steering.mesh.skeleton)
       }
       if (previous) assert.ok(left.distanceTo(previous) > 0.04)

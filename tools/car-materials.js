@@ -152,6 +152,15 @@ try {
     output.data.set(panels.data)
     output.data.set(atlas.data, panels.data.length)
   }
+  const { handArt } = await import('./hand-art.js')
+  const glove = PNG.sync.read(Buffer.from((await page.evaluate(handArt, open)).split(',')[1], 'base64'))
+  const width = open ? 1280 : 1848
+  const offset = open ? 584 + 2048 * 1280 : 0
+  for (let y = 0; y < 256; y++) {
+    const row = y * 2048 * 4
+    output.data.set(glove.data.subarray(row, row + width * 4), offset * 4 + row)
+    output.data.set(glove.data.subarray(row + 1864 * 4, row + 2048 * 4), (open ? 1280 * 2048 * 4 : 0) + row + 1864 * 4)
+  }
 } finally {
   await browser.close()
 }

@@ -1,5 +1,8 @@
+import { gripX, openInset, gripRadius } from './cars/hand.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { halo } from './cars/halo.js'
-import { LatheGeometry, PlaneGeometry, Vector2 } from 'three'
+import { CapsuleGeometry, LatheGeometry, PlaneGeometry, Vector2 } from 'three'
 import { wingMirror } from './cars/onboard.js'
 import { tyreRadius, tyreWidth } from './ride.js'
 import { lettering, wrapLettering } from './lettering.js'
@@ -444,10 +447,17 @@ export function steeringWheel(b) {
   const gunmetal = [.062, .069, .081, 24]
   const keys = [[.014,.21,.067,27], [.02,.12,.65,27], [.72,.05,.024,27], [.94,.59,.008,27]]
   const face = (x,y,z,r,h,mat,n=12) => b.cyl(x,y,z,r,h,mat,r,[Math.PI/2,0,0],n)
-  b.round(0,.001,0,.291,.153,.046,.017,fibre,null,2)
-  b.round(0,-.053,0,.217,.078,.044,.019,fibre,null,1)
-  b.round(0,.022,.021,.162,.097,.022,.009,gunmetal,null,1)
-  b.round(0,.023,.028,.159,.094,.012,.006,black,null,1)
+  // RoundedBoxGeometry repeats all three vertices per triangle. Share
+  // identical corners before they go into the steering wheel's skin.
+  function housing(x, y, z, width, height, depth, radius, finish, steps) {
+    const part = new RoundedBoxGeometry(width, height, depth, steps, radius)
+    b.emit(mergeVertices(part, 1e-6).translate(x, y, z), finish)
+  }
+  // Keep a real opening on each side of the display for the folded thumb.
+  housing(0,.001,0,.179,.153,.041,.009,fibre,2)
+  housing(0,-.053,0,.217,.078,.044,.019,fibre,1)
+  housing(0,.022,.021,.162,.097,.022,.009,gunmetal,1)
+  housing(0,.023,.028,.159,.094,.012,.006,black,1)
   const lcd = new PlaneGeometry(.144,.064)
   const uv = lcd.attributes.uv
   for(let i=0;i<4;i++) uv.setXY(i, uv.getX(i) * 576/2048, 1 - (1280 + 256*(1-uv.getY(i)))/3072)
@@ -457,20 +467,21 @@ export function steeringWheel(b) {
     face(i * .0108, .058, .0352, .0035, .001, [.017,.015,.017,8], 8)
   }
   for(const s of sides) {
-    b.round(s*.148, -.003, 0, .039,.159,.052,.018,black,null,1)
-    // Thumb guards and paddle tips sit behind the white print on the grips.
-    b.round(s*.125,.024,-.032,.073,.087,.013,.005,gunmetal,null,1)
-    for (const [i,[x,y]] of [[.094,.056],[.108,.033],[.09,.016],[.088,-.007]].entries()) {
-      face(s*x,y,.024,.0097,.007,gunmetal)
-      face(s*x,y,.029,.0072,.006,keys[(i+(s>0?2:0))%4])
+    housing(s*.116,.065,0,.078,.024,.035,.01,fibre,2)
+    housing(s*.113,-.035,.001,.076,.064,.030,.012,fibre,2)
+    const radius=gripRadius*.001
+    const handle = new CapsuleGeometry(radius, .159 - 2 * radius, 4, 24)
+    b.emit(handle.translate(s * (gripX - openInset) * .001, -.003, .004), black)
+    housing(s*.108,.008,-.041,.051,.098,.009,.004,gunmetal,2)
+    for (const [i,[x,y]] of [[.09,.052],[.089,.029],[.0875,-.001],[.09,-.022]].entries()) {
+      face(s*x,y,.021,.008,.016,gunmetal)
+      face(s*x,y,.029,.0063,.006,keys[(i+(s>0?2:0))%4])
       face(s*x,y,.0327,.003,.001,i===0 ? ivory : black, 6)
     }
     for (const y of [-.018,.061]) {
       face(s*.075,y,.034,.0021,.001,chrome,6)
       face(s*.075,y,.035,.001,.001,black,6)
     }
-    for (let j=0;j<3;j++)
-      face(s*.091,.025-.0093*j,.026,.0026,.001,ivory,7)
     // Rotary brake balance and differential controls. Colour-coded sectors
     // are painted on their surrounds and the raised tabs cast their own shade.
     for(const [x,y,r] of [[.071,-.049,.016],[.029,-.05,.019]]) {

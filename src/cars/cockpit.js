@@ -107,7 +107,6 @@ export function buildCabin(b, car) {
     glove: id === 'a110' ? 2 : id === 'tr010' || id === 'yaris' ? 1 : 0,
     cloth: id === 'a110' ? [0.01, 0.036, 0.087] : [0.018, 0.019, 0.024],
     trim: accent,
-    accent: id === 'amg-gt3' ? [0.52, 0.561, 0.616] : id === 'gt3-rs' ? [0.077, 0.079, 0.089] : accent,
   }
   display.spec = car.spec
   b.movable(cabin.shell, () => consoleBody(b, cabin))

@@ -67,7 +67,8 @@ test('both gloved hands stay on the grips without stretching, even at full lock 
       for (const arm of car.arms) {
         const get = (name) => driver.rig.bone(arm.side + name).getWorldPosition(new Vector3())
         const grip = arm.grip.clone().applyMatrix4(car.steeringPose)
-        assert.ok(get('wrist').distanceTo(grip) < 0.00001)
+        assert.ok(get('grip').distanceTo(grip) < 0.00001)
+        assert.ok(Math.abs(get('wrist').distanceTo(grip) - arm.wrist.distanceTo(arm.contact)) < 0.00001)
         assert.ok(Math.abs(get('elbow').distanceTo(get('shoulder')) - arm.elbow.distanceTo(arm.shoulder)) < 0.00001)
         assert.ok(Math.abs(get('wrist').distanceTo(get('elbow')) - arm.wrist.distanceTo(arm.elbow)) < 0.00001)
         assert.ok(arm.mesh.skeleton === car.steering.mesh.skeleton)

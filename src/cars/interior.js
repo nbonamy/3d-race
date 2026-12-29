@@ -1,4 +1,5 @@
-import { CircleGeometry, PlaneGeometry } from 'three'
+import { CatmullRomCurve3, CircleGeometry, PlaneGeometry, TubeGeometry, Vector3 } from 'three'
+import { gripX, gripRadius as handleRadius } from './hand.js'
 import { feedSettings, mirrorUV } from './onboard.js'
 
 const pi = Math.PI,
@@ -105,13 +106,18 @@ function rim(b, c) {
       t = v * tau
     const radius = 0.016 + 0.0055 * Math.pow(Math.sin(a), 12) + lift
     const k = 0.158 + radius * Math.cos(t)
+    const y=k*Math.cos(a)
+    const uGrip=Math.min(1,Math.max(0,(Math.abs(y)-.042)/.048))
+    const blend=1-uGrip*uGrip*(3-2*uGrip)
+    const gripRadius=handleRadius*.001+lift
+    const x=k*Math.sin(a)
     return [
-      k * Math.sin(a),
-      Math.max(flat ? -0.135 + radius * Math.cos(t) : -1, k * Math.cos(a)),
-      0.004 + radius * Math.sin(t),
+      x+(Math.sign(x)*(gripX*.001+gripRadius*Math.cos(t))-x)*blend,
+      Math.max(flat ? -0.135 + radius * Math.cos(t) : -1,y),
+      0.004+(radius+(gripRadius-radius)*blend)*Math.sin(t),
     ]
   }
-  const suede = new PlaneGeometry(1, 1, 80, 12)
+  const suede = new PlaneGeometry(1, 1, 96, 20)
   const { position, uv } = suede.attributes
   for (let i = 0; i < position.count; i++) position.setXYZ(i, ...at(uv.getX(i), uv.getY(i)))
   suede.computeVertexNormals()
@@ -137,43 +143,44 @@ export function steering(b, c) {
   disk(b, 0, 0, -0.028, 0.047, 0.006, [...c.accent, 24], 24)
   if (!proto && !amg) rim(b, c)
   else {
+    const xGrip=gripX*.001
     for (const s of sides) {
       const rail = [
         [0.063, -0.042],
         [0.132, -0.085],
         [0.153, -0.066],
-        [0.16, -0.024],
-        [0.159, 0.038],
-        [0.147, 0.082],
-        [0.126, 0.076],
-        [0.097, 0.045],
+        [xGrip, -0.033],
+        [xGrip, -0.018],
+        [xGrip, 0.019],
+        [xGrip, 0.039],
+        [0.157, 0.058],
+        [0.145, 0.079],
+        [0.118, 0.078],
+        [0.083, 0.058],
       ]
-      b.tube(
-        rail.map(([x, y]) => [x * s, y, 0.005]),
-        0.019,
-        amg ? [0.12, 0.128, 0.139, 8] : [0.036, 0.029, 0.035, 8],
-        false,
-        28,
-      )
-      b.round(0.139 * s, 0.062, -0.002, 0.033, 0.039, 0.033, 0.016, satin, null, 1)
+      const spine=new CatmullRomCurve3(rail.map(([x,y])=>new Vector3(x*s,y,.004)))
+      b.emit(new TubeGeometry(spine,54,handleRadius*.001,20,false),
+        amg ? [0.12, 0.128, 0.139, 8] : [0.036, 0.029, 0.035, 8])
+      b.round(0.131 * s, 0.072, -0.002, 0.043, 0.031, 0.033, 0.014, satin, null, 2)
     }
   }
   for (const s of sides) {
     if (!rally) {
-      b.round(s * 0.119, 0.009, -0.039, 0.044, 0.136, 0.013, 0.006, fibre, [0, 0, -s * 0.09], 1)
-      b.box(s * 0.12, 0.063, -0.032, 0.013, 0.002, 0.001, ivory)
-      if (s > 0) b.box(s * 0.12, 0.063, -0.032, 0.002, 0.013, 0.001, ivory)
+      b.round(s * 0.115, 0.009, -0.043, 0.042, 0.136, 0.013, 0.006, fibre, [0, 0, -s * 0.09], 1)
+      b.box(s * 0.12, 0.063, -0.036, 0.013, 0.002, 0.001, ivory)
+      if (s > 0) b.box(s * 0.12, 0.063, -0.036, 0.002, 0.013, 0.001, ivory)
     }
   }
   if (proto || alpine) {
-    b.round(0, 0.005, -0.004, 0.257, 0.131, 0.035, 0.017, carbon, null, 1)
+    b.round(0, 0.005, -0.004, 0.204, 0.131, 0.035, 0.017, carbon, null, 1)
     b.round(0, -0.041, -0.003, 0.173, 0.125, 0.032, 0.014, fibre, null, 1)
     if (alpine) for (const s of sides) stroke(b, [s * 0.035, -0.065, 0], [s * 0.079, -0.115, 0], 0.014, satin)
     for (const s of sides) {
+      b.round(s * .121, -.014, -.001, .076, .043, .024, .011, carbon, [0,0,-s*.13], 2)
       for (let i = 0; i < 4; i++)
         toggle(
           b,
-          s * (0.092 + 0.015 * Math.sin((i * pi) / 3)),
+          s * (0.09 + 0.004 * Math.sin((i * pi) / 3)),
           0.059 - 0.031 * i,
           0.017,
           0.0086,
@@ -187,27 +194,30 @@ export function steering(b, c) {
     return
   }
   for (const s of sides) {
-    b.round(s * 0.088, 0.001, -0.006, 0.14, 0.064, 0.03, 0.014, road || amg ? satin : fibre, [0, 0, s * 0.12], 1)
+    const finish = road || amg ? satin : fibre
+    b.round(s * .065, .001, -.006, .094, .064, .03, .014, finish, [0,0,s*.12], 2)
+    b.round(s * .121, -.009, -.001, .074, .034, .024, .011, finish, [0,0,-s*.135], 2)
     if (!amg) {
       const x = rally ? 0.058 : 0.041
       stroke(b, [s * 0.021, -0.024, -0.006], [s * x, road ? -0.137 : -0.124, 0.003], 0.014, carbon)
       stroke(b, [s * 0.021, -0.027, 0.007], [s * x, road ? -0.137 : -0.124, 0.011], 0.0032, road ? silver : satin)
     }
     if (road) {
-      b.round(s * 0.084, 0.004, 0.011, 0.078, 0.036, 0.014, 0.006, black, [0, 0, 0.09 * s], 1)
+      b.round(s * 0.080, 0.004, 0.011, 0.057, 0.036, 0.014, 0.006, black, [0, 0, 0.09 * s], 1)
       disk(b, s * 0.087, 0.006, 0.02, 0.011, 0.004, plastic)
       b.box(s * 0.087, 0.008, 0.024, 0.013, 0.002, 0.002, silver)
       for (let j = 0; j < 3; j++) b.box(s * 0.063, 0.011 - j * 0.008, 0.02, 0.012, 0.002, 0.001, greyKey)
       selector(b, s * 0.083, -0.049, 0.009, 0.017, 0.16 * s, black)
     } else {
       for (const [j, [x, y]] of [
-        [0.107, 0.046],
+        [amg ? 0.081 : 0.094, amg ? 0.051 : 0.047],
         [0.076, 0.023],
         [0.095, -0.016],
-        [0.063, -0.041],
+        [amg ? 0.058 : 0.063, -0.041],
       ].entries()) {
         b.rod([s * 0.066, 0.002, -0.008], [s * x, y, -0.007], 0.018, carbon, 0.016, 7)
-        toggle(b, x * s, y, 0.011, 0.0095, buttonColours[(j + (s < 0 ? 2 : 0)) % 4])
+        if (amg) disk(b, x * s, y, 0.015, 0.012, 0.019, satin)
+        toggle(b, x * s, y, amg ? 0.025 : 0.011, 0.0095, buttonColours[(j + (s < 0 ? 2 : 0)) % 4])
       }
       if (amg) selector(b, s * 0.111, -0.046, 0.003, 0.014, 0.32 * s, satin)
       if (rally) stroke(b, [s * 0.072, -0.02, 0], [s * 0.067, -0.134, 0.003], 0.006, satin)
